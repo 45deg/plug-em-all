@@ -253,17 +253,22 @@ export class StageScene {
       return;
     }
     if (stageId === 'stage-4') {
-      this.targetAzimuth = 1.58;
-      this.targetPolar = 0.72;
-      this.targetDistance = 6.6;
-      this.targetCameraTarget.set(0.0, -0.1, strip.centerZ);
+      // Zoom right onto the 3-pin grounded plug (monitor)!
+      const mon = this.game.getDevice('monitor');
+      const tx = mon?.homePosition.x ?? 0.02;
+      const tz = mon?.homePosition.z ?? -2.45;
+      this.targetAzimuth = 1.95;
+      this.targetPolar = 0.88;
+      this.targetDistance = 4.6;
+      this.targetCameraTarget.set(tx, -0.36, tz);
       return;
     }
     if (stageId === 'stage-5') {
-      this.targetAzimuth = 1.62;
-      this.targetPolar = 0.86;
-      this.targetDistance = 6.8;
-      this.targetCameraTarget.set(-0.4, -0.12, 0.9);
+      // Frame the tiny 3-outlet strip in the foreground with all 8 plugs lined up behind it!
+      this.targetAzimuth = 0.14;
+      this.targetPolar = 0.96;
+      this.targetDistance = 6.2;
+      this.targetCameraTarget.set(0.0, -0.25, -0.8);
       return;
     }
     if (stageId === 'stage-6') {
@@ -271,8 +276,8 @@ export class StageScene {
       this.currentAzimuth = this.normalizeAngleNear(this.currentAzimuth, az);
       this.targetAzimuth = az;
       this.targetPolar = 0.94;
-      this.targetDistance = 5.6;
-      this.targetCameraTarget.set(0.0, -0.18, strip.centerZ - 0.3);
+      this.targetDistance = 5.4;
+      this.targetCameraTarget.set(0.0, -0.18, strip.centerZ - 0.25);
       return;
     }
   }
