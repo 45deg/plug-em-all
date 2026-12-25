@@ -73,7 +73,7 @@ describe('JP/EN localization and SNS share intent builders', () => {
 
     const enPayload = { ...jaPayload, lang: 'en' as const, isNewBest: false };
     const enClip = buildClipboardShareText(enPayload);
-    expect(enClip).toContain('First Desk');
+    expect(enClip).toContain('Hello, Outlet!');
     expect(enClip).toContain('Rank S');
     expect(enClip).toContain('5 moves');
     expect(enClip).toContain(url);
