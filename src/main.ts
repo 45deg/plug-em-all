@@ -145,6 +145,7 @@ let copyResetTimer = 0;
 let shareImageResetTimer = 0;
 let comboCount = 0;
 let comboHideTimer = 0;
+let confirmModalMode: 'data' | 'board' = 'data';
 let lastSnapshotDataUrl = '';
 let lastResultCardDataUrl = '';
 let lastClearSnap: GameSnapshot | null = null;
@@ -1021,15 +1022,29 @@ btnStatsClose.addEventListener('click', () => {
   hideStatsModal();
 });
 
-btnStatsReset.addEventListener('click', () => {
+function openConfirmModal(mode: 'data' | 'board'): void {
+  confirmModalMode = mode;
   const isJa = lang === 'ja';
-  confirmResetHeadingEl.textContent = isJa ? 'データをリセット？' : 'Reset All Data?';
-  confirmResetDescEl.textContent = isJa
-    ? 'これまでのクリア記録・ベストタイム・スタッツ・アチーブメントがすべて消去されます。'
-    : 'All cleared stages, best times, stats, and achievements will be permanently erased.';
-  btnConfirmResetYes.textContent = isJa ? '消去する' : 'Reset';
-  btnConfirmResetNo.textContent = isJa ? 'やめる' : 'Cancel';
+  if (mode === 'data') {
+    confirmResetHeadingEl.textContent = isJa ? 'データをリセット？' : 'Reset All Data?';
+    confirmResetDescEl.textContent = isJa
+      ? 'これまでのクリア記録・ベストタイム・スタッツ・アチーブメントがすべて消去されます。'
+      : 'All cleared stages, best times, stats, and achievements will be permanently erased.';
+    btnConfirmResetYes.textContent = isJa ? '消去する' : 'Reset';
+    btnConfirmResetNo.textContent = isJa ? 'やめる' : 'Cancel';
+  } else {
+    confirmResetHeadingEl.textContent = isJa ? '盤面をリセット？' : 'Reset Board?';
+    confirmResetDescEl.textContent = isJa
+      ? 'プラグとアダプターを初期位置に戻します。'
+      : 'Return all plugs and adapters to their starting positions.';
+    btnConfirmResetYes.textContent = isJa ? 'リセット' : 'Reset';
+    btnConfirmResetNo.textContent = isJa ? '続ける' : 'Keep Playing';
+  }
   confirmResetOverlayEl.classList.remove('hidden');
+}
+
+btnStatsReset.addEventListener('click', () => {
+  openConfirmModal('data');
 });
 
 btnConfirmResetNo.addEventListener('click', () => {
@@ -1037,11 +1052,17 @@ btnConfirmResetNo.addEventListener('click', () => {
 });
 
 btnConfirmResetYes.addEventListener('click', () => {
-  clearAllProgress();
-  selectedStageId = STAGES[0].id;
   confirmResetOverlayEl.classList.add('hidden');
-  renderStatsModal();
-  renderTitleScreen();
+  if (confirmModalMode === 'data') {
+    clearAllProgress();
+    selectedStageId = STAGES[0].id;
+    renderStatsModal();
+    renderTitleScreen();
+  } else {
+    resetCombo();
+    game.resetStage(true);
+    stageScene.resetCamera();
+  }
 });
 
 confirmResetOverlayEl.addEventListener('click', (e) => {
@@ -1068,12 +1089,16 @@ btnTutDoneTitle.addEventListener('click', () => showTitleScreen());
 
 // Top HUD buttons
 btnReset.addEventListener('click', () => {
-  if (screen === 'title') return;
+  if (screen === 'title' || screen === 'countdown') return;
   if (screen === 'tutorial') {
     tutorial.replayCurrentStep();
     return;
   }
-  startStageWithCountdown(activeStage, false);
+  if (screen === 'cleared') {
+    startStageWithCountdown(activeStage, false);
+    return;
+  }
+  openConfirmModal('board');
 });
 
 btnCamera.addEventListener('click', () => {
