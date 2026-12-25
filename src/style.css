@@ -804,6 +804,14 @@ textarea {
   font-size: 16px;
 }
 
+.stage-list-hint {
+  font-size: 13px;
+  font-weight: 700;
+  color: #64748b;
+  text-align: center;
+  margin-bottom: 6px;
+}
+
 .daily-bar {
   width: 100%;
   display: flex;

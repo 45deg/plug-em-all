@@ -68,8 +68,8 @@ const titleOverlayEl = document.getElementById('title-overlay')!;
 const titleKickerEl = document.getElementById('title-kicker')!;
 const titleJpSubtitleEl = document.getElementById('title-jp-subtitle')!;
 const titleProgressPillEl = document.getElementById('title-progress-pill')!;
+const titleStageHintEl = document.getElementById('title-stage-hint')!;
 const titleStageListEl = document.getElementById('title-stage-list')!;
-const btnTitlePlay = document.getElementById('btn-title-play') as HTMLButtonElement;
 const btnDailyPlay = document.getElementById('btn-daily-play') as HTMLButtonElement;
 const dailyPlayTitleEl = document.getElementById('daily-play-title')!;
 const dailyPlayMetaEl = document.getElementById('daily-play-meta')!;
@@ -247,7 +247,7 @@ function applyLanguageUI(): void {
   titleJpSubtitleEl.textContent = t.titleSubtitle || '\u00A0';
   titleJpSubtitleEl.style.visibility = t.titleSubtitle ? 'visible' : 'hidden';
   titleJpSubtitleEl.classList.remove('hidden');
-  btnTitlePlay.textContent = t.playButton;
+  titleStageHintEl.textContent = lang === 'ja' ? 'ステージをタップしてスタート' : 'Tap a stage to start';
   btnTitleTutorial.textContent = t.tutorialButton;
   btnTitleStats.textContent = lang === 'ja' ? '📊 スタッツ' : '📊 Stats';
 
@@ -1095,11 +1095,6 @@ btnLangJa.addEventListener('click', () => setLanguage('ja'));
 btnLangEn.addEventListener('click', () => setLanguage('en'));
 
 // Title Screen buttons
-btnTitlePlay.addEventListener('click', () => {
-  const stage = STAGES.find((s) => s.id === selectedStageId) ?? STAGES[0];
-  startStageWithCountdown(stage, true);
-});
-
 btnDailyPlay.addEventListener('click', () => {
   if (!isDailyUnlocked()) return;
   const entry = dailyEntries[dailyIndex];
