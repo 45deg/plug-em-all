@@ -700,7 +700,8 @@ export function buildPlugVisual(device: DeviceDefinition, mode: PortType): PlugV
 function buildAdapterPortVisual(
   port: AdapterPortDefinition,
   lightBrick: boolean,
-  ownerData: Record<string, unknown>
+  ownerData: Record<string, unknown>,
+  compactPlate = false
 ): { group: THREE.Group; ringMat: THREE.MeshBasicMaterial; plateMat?: THREE.MeshStandardMaterial } {
   const portGroup = new THREE.Group();
   portGroup.position.set(port.localOffset.x, port.localOffset.y, port.localOffset.z);
@@ -760,11 +761,13 @@ function buildAdapterPortVisual(
       color: lightBrick ? 0xe2e8f0 : 0x333740,
       roughness: 0.55,
     });
-    const plateSize = hasGround ? 0.64 : 0.54;
-    const plate = new THREE.Mesh(new THREE.BoxGeometry(plateSize, 0.02, plateSize), plateMat);
-    plate.position.y = 0.004;
-    plate.userData = ownerData;
-    portGroup.add(plate);
+    if (!compactPlate) {
+      const plateSize = hasGround ? 0.64 : 0.54;
+      const plate = new THREE.Mesh(new THREE.BoxGeometry(plateSize, 0.02, plateSize), plateMat);
+      plate.position.y = 0.004;
+      plate.userData = ownerData;
+      portGroup.add(plate);
+    }
 
     const slotZ = hasGround ? -0.06 : 0;
     const bladeSlotGeo = new THREE.BoxGeometry(0.06, 0.028, 0.22);
@@ -781,8 +784,8 @@ function buildAdapterPortVisual(
       groundHole.userData = ownerData;
       portGroup.add(groundHole);
     }
-    ringInner = 0.36;
-    ringOuter = 0.46;
+    ringInner = compactPlate ? 0.24 : 0.36;
+    ringOuter = compactPlate ? 0.32 : 0.46;
   }
 
   const ringGeo = new THREE.RingGeometry(ringInner, ringOuter, 4);
@@ -924,19 +927,23 @@ export function buildAdapterVisual(adapter: AdapterDefinition): AdapterVisual {
       }
     };
 
-    const plugTop = new THREE.Vector3(0, 0.44, 0);
-    addRibs(new THREE.Vector3(0, 0.48, 0), 'y', 3);
+    const plugBox = adapter.boxes.find((b) => b.part === 'body' && Math.abs(b.cx) < 0.05 && Math.abs(b.cz) < 0.05);
+    const plugTopY = plugBox ? plugBox.cy + plugBox.h / 2 : 0.6;
+    const plugTop = new THREE.Vector3(0, plugTopY - 0.02, 0);
+    addRibs(new THREE.Vector3(0, plugTopY + 0.02, 0), 'y', 3);
 
     if (adapter.ports.length === 1) {
       const p = adapter.ports[0].localOffset;
-      const headBackZ = p.z - 0.48;
+      const headBox = adapter.boxes.find((b) => b.part === 'body' && b.cz > 0.6);
+      const headDepth = headBox ? headBox.d : 0.6;
+      const headBackZ = p.z - headDepth;
       const pts = [
         plugTop,
-        new THREE.Vector3(0, p.y * 0.8, 0.04),
-        new THREE.Vector3(0, p.y, Math.max(0.24, headBackZ * 0.45)),
+        new THREE.Vector3(0, Math.max(plugTopY + 0.08, p.y * 0.85), 0.04),
+        new THREE.Vector3(0, p.y, Math.max(0.22, headBackZ * 0.45)),
         new THREE.Vector3(p.x, p.y, headBackZ + 0.04),
       ];
-      addCordTube(pts, 0.074);
+      addCordTube(pts, 0.068);
       addRibs(new THREE.Vector3(p.x, p.y, headBackZ + 0.02), 'z', 3);
     } else {
       // Y-splitter: stem from male plug to hub, then two curved arms to each female head
@@ -950,15 +957,19 @@ export function buildAdapterVisual(adapter: AdapterDefinition): AdapterVisual {
       addCordTube(
         [
           plugTop,
-          new THREE.Vector3(0, hub.y * 0.78, hubBackZ * 0.35),
+          new THREE.Vector3(0, Math.max(plugTopY + 0.08, hub.y * 0.85), hubBackZ * 0.35),
           new THREE.Vector3(0, hub.y, hubBackZ + 0.03),
         ],
-        0.072
+        0.068
       );
 
       for (const port of adapter.ports) {
         const p = port.localOffset;
-        const headBackZ = p.z - 0.46;
+        const headBox = adapter.boxes.find(
+          (b) => b.part === 'body' && b.cz > 0.6 && Math.abs(b.cx - p.x) < 0.1
+        );
+        const headDepth = headBox ? headBox.d : 0.6;
+        const headBackZ = p.z - headDepth;
         const sx = Math.sign(p.x) || 1;
         addCordTube(
           [
@@ -966,7 +977,7 @@ export function buildAdapterVisual(adapter: AdapterDefinition): AdapterVisual {
             new THREE.Vector3(p.x * 0.55, p.y, (hubFrontZ + headBackZ) * 0.5),
             new THREE.Vector3(p.x, p.y, headBackZ + 0.04),
           ],
-          0.066
+          0.062
         );
         addRibs(new THREE.Vector3(p.x, p.y, headBackZ + 0.02), 'z', 3);
       }
@@ -975,7 +986,7 @@ export function buildAdapterVisual(adapter: AdapterDefinition): AdapterVisual {
 
   const portRingMats = new Map<string, THREE.MeshBasicMaterial>();
   for (const port of adapter.ports) {
-    const built = buildAdapterPortVisual(port, light, ownerData);
+    const built = buildAdapterPortVisual(port, light, ownerData, isExtensionCord);
     portRingMats.set(port.id, built.ringMat);
     if (built.plateMat) bodyMaterials.push(built.plateMat);
     root.add(built.group);

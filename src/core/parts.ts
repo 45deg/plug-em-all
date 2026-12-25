@@ -594,15 +594,18 @@ export function createShortBentExtension(opts: {
   initialRotation?: RotationStep;
 }): AdapterDefinition {
   const color = opts.color ?? '#f4f4f5';
-  const rise = opts.rise ?? 0.92;
-  const reach = opts.reach ?? 1.02;
-  const plugH = 0.46;
-  const headW = 0.56;
-  const headH = 0.44;
-  const headD = 0.48;
+  const rise = opts.rise ?? 1.06;
+  const reach = opts.reach ?? 1.12;
+  // Exact dimensions matching createPlain2PinPlug (w: 0.44, length: 0.6, d: 0.4)
+  const plugW = 0.44;
+  const plugH = 0.6;
+  const plugD = 0.4;
+  const headW = 0.44;
+  const headH = 0.4;
+  const headD = 0.6;
   const headCenterZ = reach;
-  const vertLen = Math.max(0.2, rise - plugH);
-  const horizLen = Math.max(0.3, reach - headD / 2);
+  const vertLen = Math.max(0.18, rise - plugH);
+  const horizLen = Math.max(0.28, reach - headD / 2);
   return {
     id: opts.id,
     name: '短い延長コード',
@@ -612,9 +615,9 @@ export function createShortBentExtension(opts: {
     initialRotation: opts.initialRotation ?? 0,
     homePosition: opts.homePosition,
     boxes: [
-      { cx: 0, cy: plugH / 2, cz: 0, w: 0.42, h: plugH, d: 0.36, part: 'body' },
-      { cx: 0, cy: plugH + vertLen / 2, cz: 0, w: 0.16, h: vertLen, d: 0.16, part: 'cable', color, collidable: true },
-      { cx: 0, cy: rise, cz: horizLen / 2, w: 0.16, h: 0.16, d: horizLen, part: 'cable', color, collidable: true },
+      { cx: 0, cy: plugH / 2, cz: 0, w: plugW, h: plugH, d: plugD, part: 'body' },
+      { cx: 0, cy: plugH + vertLen / 2, cz: 0, w: 0.15, h: vertLen, d: 0.15, part: 'cable', color, collidable: true },
+      { cx: 0, cy: rise, cz: horizLen / 2, w: 0.15, h: 0.15, d: horizLen, part: 'cable', color, collidable: true },
       { cx: 0, cy: rise, cz: headCenterZ, w: headW, h: headH, d: headD, part: 'body' },
     ],
     ports: [
@@ -644,18 +647,21 @@ export function createYSplitterExtension(opts: {
   initialRotation?: RotationStep;
 }): AdapterDefinition {
   const color = opts.color ?? '#f4f4f5';
-  const rise = opts.rise ?? 0.88;
-  const reach = opts.reach ?? 1.28;
+  const rise = opts.rise ?? 1.02;
+  const reach = opts.reach ?? 1.38;
   const spread = opts.spread ?? 0.56;
-  const plugH = 0.46;
-  const hubZ = reach * 0.44;
+  // Exact dimensions matching createPlain2PinPlug (w: 0.44, length: 0.6, d: 0.4)
+  const plugW = 0.44;
+  const plugH = 0.6;
+  const plugD = 0.4;
+  const hubZ = reach * 0.4;
   const hubH = 0.24;
   const hubW = 0.42;
-  const hubD = 0.44;
-  const headW = 0.54;
-  const headH = 0.42;
-  const headD = 0.46;
-  const armLen = Math.max(0.28, reach - headD / 2 - (hubZ + hubD / 2));
+  const hubD = 0.42;
+  const headW = 0.44;
+  const headH = 0.4;
+  const headD = 0.6;
+  const armLen = Math.max(0.24, reach - headD / 2 - (hubZ + hubD / 2));
   const armCenterZ = hubZ + hubD / 2 + armLen / 2;
   return {
     id: opts.id,
@@ -666,8 +672,8 @@ export function createYSplitterExtension(opts: {
     initialRotation: opts.initialRotation ?? 0,
     homePosition: opts.homePosition,
     boxes: [
-      { cx: 0, cy: plugH / 2, cz: 0, w: 0.42, h: plugH, d: 0.36, part: 'body' },
-      { cx: 0, cy: plugH + (rise - plugH) / 2, cz: hubZ * 0.28, w: 0.16, h: Math.max(0.2, rise - plugH), d: 0.16, part: 'cable', color, collidable: true },
+      { cx: 0, cy: plugH / 2, cz: 0, w: plugW, h: plugH, d: plugD, part: 'body' },
+      { cx: 0, cy: plugH + (rise - plugH) / 2, cz: hubZ * 0.28, w: 0.15, h: Math.max(0.18, rise - plugH), d: 0.15, part: 'cable', color, collidable: true },
       { cx: 0, cy: rise, cz: hubZ, w: hubW, h: hubH, d: hubD, part: 'body' },
       { cx: -spread * 0.72, cy: rise, cz: armCenterZ, w: 0.15, h: 0.15, d: armLen, part: 'cable', color, collidable: true },
       { cx: spread * 0.72, cy: rise, cz: armCenterZ, w: 0.15, h: 0.15, d: armLen, part: 'cable', color, collidable: true },
