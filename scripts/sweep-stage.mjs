@@ -186,14 +186,14 @@ function applyMutation(stage, key, value) {
   throw new Error(`Unknown mutation target: ${kind}`);
 }
 
-function formatTable(rows) {
+function formatTable(rows, achievements) {
   if (rows.length === 0) return '(該当なし)';
   const headers = [
     'Variant',
     'Valid',
     'Patterns',
     'Rate',
-    'Mono',
+    ...achievements.map((a) => a.shortLabel),
     'PlugCol',
     'ObsCol',
     'ms',
@@ -204,7 +204,10 @@ function formatTable(rows) {
     String(r.validSolutionCount),
     String(r.uniqueSocketAssignmentCount),
     `${r.ratePct.toFixed(2)}%`,
-    r.monoCount > 0 ? `🎨 ${r.monoCount}` : '0',
+    ...achievements.map((a) => {
+      const c = r.achievements[a.id] ?? 0;
+      return c > 0 ? String(c) : '0';
+    }),
     String(r.plugCollisions),
     String(r.obstacleCollisions),
     r.elapsedMs.toFixed(1),
@@ -236,7 +239,9 @@ try {
   const { STAGES } = await server.ssrLoadModule('/src/core/stages.ts');
   const parts = await server.ssrLoadModule('/src/core/parts.ts');
   const { analyzeStageSolutions } = await server.ssrLoadModule('/src/core/solver.ts');
-  const { isSolutionMonochromeFaces } = await server.ssrLoadModule('/src/core/achievements.ts');
+  const { SPECIAL_ACHIEVEMENTS, summarizeStageAchievements } = await server.ssrLoadModule(
+    '/src/core/achievements.ts'
+  );
 
   let variants = [];
 
@@ -276,10 +281,7 @@ try {
   const results = [];
   for (const v of variants) {
     const res = analyzeStageSolutions(v.stage, { sampleCount: 0, maxSolutionsToStore: 5000 });
-    const monoCount = res.solutions.reduce(
-      (acc, sol) => acc + (isSolutionMonochromeFaces(v.stage, sol) ? 1 : 0),
-      0
-    );
+    const achievements = summarizeStageAchievements(v.stage, res.solutions);
     const ratePct = res.solutionRate * 100;
     let status = '⚠️ EASY';
     if (res.validSolutionCount === 0) {
@@ -297,7 +299,7 @@ try {
       uniqueSocketAssignmentCount: res.uniqueSocketAssignmentCount,
       totalPinAlignedCombinations: res.totalPinAlignedCombinations,
       ratePct,
-      monoCount,
+      achievements,
       plugCollisions: res.failureBreakdown.plugToPlugCollision,
       obstacleCollisions: res.failureBreakdown.obstacleCollision,
       elapsedMs: res.elapsedMs,
@@ -319,7 +321,7 @@ try {
     console.log(
       `🔬 Sweep Results (${variants.length} variants, target: ${args.minRate}%..${args.targetRate}%)\n`
     );
-    console.log(formatTable(displayRows));
+    console.log(formatTable(displayRows, SPECIAL_ACHIEVEMENTS));
     const targetCount = results.filter((r) => r.status === '🎯 TARGET').length;
     console.log(`\n🎯 Target hits: ${targetCount} / ${results.length}`);
   }

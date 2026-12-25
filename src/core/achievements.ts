@@ -4,6 +4,16 @@ import type { StageSolution } from './solver';
 
 export const ACHIEVEMENT_MONOCHROME_FACES = 'monochrome-faces';
 
+export interface AchievementDefinition {
+  id: string;
+  labelJa: string;
+  labelEn: string;
+  /** Short column header for CLI sweep tables. */
+  shortLabel: string;
+  checkSnapshot: (snap: GameSnapshot) => boolean;
+  checkSolution: (stage: StageDefinition, solution: StageSolution) => boolean;
+}
+
 function isLightHex(hex: string): boolean {
   const clean = hex.replace('#', '');
   if (clean.length !== 6) return false;
@@ -13,15 +23,7 @@ function isLightHex(hex: string): boolean {
   return r * 0.299 + g * 0.587 + b * 0.114 > 0.65;
 }
 
-/**
- * Evaluate secret achievements earned on a cleared board.
- * - `monochrome-faces`: Every occupied face (socket normal) of the power strip has
- *   all of its plugged devices & adapters in the same color tone (all white OR all black).
- */
-export function evaluateClearAchievements(snap: GameSnapshot): string[] {
-  if (!snap.isCleared) return [];
-  const unlocked: string[] = [];
-
+function checkMonochromeFacesSnapshot(snap: GameSnapshot): boolean {
   const socketById = new Map(snap.stage.strip.sockets.map((s) => [s.id, s]));
   const adapterDefById = new Map(snap.stage.adapters.map((a) => [a.id, a]));
   const deviceDefById = new Map(snap.stage.devices.map((d) => [d.id, d]));
@@ -64,18 +66,15 @@ export function evaluateClearAchievements(snap: GameSnapshot): string[] {
   }
 
   for (const p of Object.values(snap.placements)) {
-    const rootSockId = p.socketId ?? (p.hostAdapterId ? resolveAdapterRootSocketId(p.hostAdapterId) : null);
+    const rootSockId =
+      p.socketId ?? (p.hostAdapterId ? resolveAdapterRootSocketId(p.hostAdapterId) : null);
     const def = deviceDefById.get(p.deviceId);
     if (rootSockId && def) {
       addToFace(rootSockId, def.color);
     }
   }
 
-  if (faceTones.size > 0 && Array.from(faceTones.values()).every((tones) => tones.size === 1)) {
-    unlocked.push(ACHIEVEMENT_MONOCHROME_FACES);
-  }
-
-  return unlocked;
+  return faceTones.size > 0 && Array.from(faceTones.values()).every((tones) => tones.size === 1);
 }
 
 /**
@@ -120,4 +119,63 @@ export function isSolutionMonochromeFaces(
   }
 
   return faceTones.size > 0 && Array.from(faceTones.values()).every((tones) => tones.size === 1);
+}
+
+/**
+ * Registry of all special board-state achievements.
+ * Adding a new entry here automatically enables:
+ * - Runtime detection on clear (`evaluateClearAchievements`)
+ * - Solvability verification in `npm run verify-stages`
+ * - Per-variant solvability reporting in `npm run sweep-stage`
+ */
+export const SPECIAL_ACHIEVEMENTS: AchievementDefinition[] = [
+  {
+    id: ACHIEVEMENT_MONOCHROME_FACES,
+    labelJa: '🎨 全面カラー統一',
+    labelEn: '🎨 Monochrome Faces',
+    shortLabel: 'Mono',
+    checkSnapshot: checkMonochromeFacesSnapshot,
+    checkSolution: isSolutionMonochromeFaces,
+  },
+];
+
+/**
+ * Evaluate all registered special achievements earned on a cleared board.
+ */
+export function evaluateClearAchievements(snap: GameSnapshot): string[] {
+  if (!snap.isCleared) return [];
+  return SPECIAL_ACHIEVEMENTS.filter((ach) => ach.checkSnapshot(snap)).map((ach) => ach.id);
+}
+
+/**
+ * Evaluate which registered special achievements a solver `StageSolution` satisfies.
+ */
+export function evaluateSolutionAchievements(
+  stage: StageDefinition,
+  solution: StageSolution
+): string[] {
+  return SPECIAL_ACHIEVEMENTS.filter((ach) => ach.checkSolution(stage, solution)).map(
+    (ach) => ach.id
+  );
+}
+
+/**
+ * Count how many solutions in `solutions` satisfy each registered special achievement.
+ */
+export function summarizeStageAchievements(
+  stage: StageDefinition,
+  solutions: StageSolution[]
+): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const ach of SPECIAL_ACHIEVEMENTS) {
+    counts[ach.id] = 0;
+  }
+  for (const sol of solutions) {
+    for (const ach of SPECIAL_ACHIEVEMENTS) {
+      if (ach.checkSolution(stage, sol)) {
+        counts[ach.id] += 1;
+      }
+    }
+  }
+  return counts;
 }

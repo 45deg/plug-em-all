@@ -86,7 +86,9 @@ try {
     analyzeStageSolutions,
     formatStageAnalysis,
   } = await server.ssrLoadModule('/src/core/solver.ts');
-  const { isSolutionMonochromeFaces } = await server.ssrLoadModule('/src/core/achievements.ts');
+  const { SPECIAL_ACHIEVEMENTS, summarizeStageAchievements } = await server.ssrLoadModule(
+    '/src/core/achievements.ts'
+  );
 
   const cores = os.availableParallelism();
   console.log(`🚀 Plug 'Em All 並列ステージ検証ツール (利用可能CPUコア数: ${cores})`);
@@ -105,13 +107,17 @@ try {
           { sampleCount: 10, maxSolutionsToStore: 5000 }
         );
     console.log(formatStageAnalysis(result));
-    const monoCount = result.solutions.reduce(
-      (acc, sol) => acc + (isSolutionMonochromeFaces(stage, sol) ? 1 : 0),
-      0
-    );
-    console.log(
-      `🎨 全面カラー統一 (monochrome-faces): ${monoCount > 0 ? `達成可能 (${monoCount} 解)` : '達成不可 (0 解)'}\n`
-    );
+    const achCounts = summarizeStageAchievements(stage, result.solutions);
+    if (SPECIAL_ACHIEVEMENTS.length > 0) {
+      console.log(' [特殊アチーブメント達成可能性]');
+      for (const ach of SPECIAL_ACHIEVEMENTS) {
+        const count = achCounts[ach.id] ?? 0;
+        console.log(
+          `   - ${ach.labelJa} (${ach.id}): ${count > 0 ? `達成可能 (${count} 解)` : '達成不可 (0 解)'}`
+        );
+      }
+      console.log('');
+    }
     if (result.validSolutionCount === 0) {
       hasUnsolvable = true;
     }
