@@ -1183,12 +1183,20 @@ export class StageScene {
     this.syncFromSnapshot(this.latestSnapshot, false);
   }
 
+  private onTouchEndBlockZoom = (e: TouchEvent): void => {
+    // Block iOS/iPadOS Safari double-tap zoom on the WebGL canvas without affecting PointerEvents
+    if (e.touches.length === 0) {
+      e.preventDefault();
+    }
+  };
+
   private bindEvents(): void {
     const dom = this.renderer.domElement;
     dom.style.touchAction = 'none';
 
     dom.addEventListener('pointerdown', this.onPointerDown);
     dom.addEventListener('contextmenu', this.onContextMenu);
+    dom.addEventListener('touchend', this.onTouchEndBlockZoom, { passive: false });
     window.addEventListener('pointermove', this.onPointerMove);
     window.addEventListener('pointerup', this.onPointerUp);
     window.addEventListener('pointercancel', this.onPointerUp);
@@ -1558,6 +1566,7 @@ export class StageScene {
     const dom = this.renderer.domElement;
     dom.removeEventListener('pointerdown', this.onPointerDown);
     dom.removeEventListener('contextmenu', this.onContextMenu);
+    dom.removeEventListener('touchend', this.onTouchEndBlockZoom);
     window.removeEventListener('pointermove', this.onPointerMove);
     window.removeEventListener('pointerup', this.onPointerUp);
     window.removeEventListener('pointercancel', this.onPointerUp);

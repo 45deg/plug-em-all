@@ -1150,6 +1150,28 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
+// Prevent iOS/iPadOS Safari double-tap zoom & pinch-zoom (since Safari ignores user-scalable=no)
+let lastTouchEndMs = 0;
+document.addEventListener(
+  'touchend',
+  (e) => {
+    const now = Date.now();
+    const target = e.target as HTMLElement | null;
+    const isInteractive = Boolean(target?.closest('button, a, input, select, textarea'));
+    if (now - lastTouchEndMs < 320 && !isInteractive) {
+      e.preventDefault();
+    }
+    lastTouchEndMs = now;
+  },
+  { passive: false }
+);
+const preventSafariGesture = (e: Event): void => {
+  e.preventDefault();
+};
+document.addEventListener('gesturestart', preventSafariGesture, { passive: false });
+document.addEventListener('gesturechange', preventSafariGesture, { passive: false });
+document.addEventListener('gestureend', preventSafariGesture, { passive: false });
+
 // Boot directly into Title Screen with live 3D desk backdrop!
 mountStage(STAGES[0]);
 applyLanguageUI();
