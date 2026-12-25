@@ -239,14 +239,45 @@ export class StageScene {
 
   public moveToClearShowcaseAndCapture(onArrived: (screenshotDataUrl: string) => void): void {
     const strip = this.game.getStage().strip;
-    const showcaseAzimuth = 0.44;
-    const showcasePolar = 0.84;
-    const showcaseTarget = new THREE.Vector3(strip.centerX, 0.24, strip.centerZ);
+    const hasNegZSide = strip.sockets.some((s) => (s.normal?.z ?? 0) < -0.5);
+    const hasPosZSide = strip.sockets.some((s) => (s.normal?.z ?? 0) > 0.5);
+
+    // Position the showcase camera so side-mounted sockets/plugs are clearly visible!
+    let showcaseAzimuth = 0.44;
+    let showcasePolar = 0.84;
+    let targetZ = strip.centerZ;
+    let targetY = 0.24;
+    let fitW = 3.7;
+    let fitH = 2.6;
+
+    if (hasNegZSide && !hasPosZSide) {
+      showcaseAzimuth = Math.PI - 0.52;
+      showcasePolar = 0.94;
+      targetZ = strip.centerZ - 0.42;
+      targetY = 0.12;
+      fitW = 4.15;
+      fitH = 2.85;
+    } else if (hasPosZSide && !hasNegZSide) {
+      showcaseAzimuth = 0.52;
+      showcasePolar = 0.94;
+      targetZ = strip.centerZ + 0.42;
+      targetY = 0.12;
+      fitW = 4.15;
+      fitH = 2.85;
+    } else if (hasNegZSide && hasPosZSide) {
+      showcaseAzimuth = Math.PI / 2 - 0.28;
+      showcasePolar = 0.82;
+      targetY = 0.18;
+      fitW = 4.4;
+      fitH = 3.0;
+    }
+
+    const showcaseTarget = new THREE.Vector3(strip.centerX, targetY, targetZ);
 
     const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
     const aspect = Math.max(this.camera.aspect, 0.4);
-    const fitByWidth = 3.7 / (tanHalfFov * aspect);
-    const fitByHeight = 2.6 / tanHalfFov;
+    const fitByWidth = fitW / (tanHalfFov * aspect);
+    const fitByHeight = fitH / tanHalfFov;
     const showcaseDistance = THREE.MathUtils.clamp(Math.max(fitByWidth, fitByHeight), 8.2, 18.0);
 
     const fromAzimuth = this.normalizeAngleNear(this.currentAzimuth, showcaseAzimuth);
