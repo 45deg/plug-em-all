@@ -2,7 +2,6 @@ import './style.css';
 import { SoundEffects } from './audio/sfx';
 import { evaluateClearAchievements, SPECIAL_ACHIEVEMENTS } from './core/achievements';
 import {
-  ARCHETYPE_LABELS,
   filterAvailableDailyEntries,
   getLocalDateKey,
   loadDailyManifest,
@@ -386,14 +385,13 @@ function renderDailyBar(): void {
   }
   const entry = dailyEntries[Math.max(0, Math.min(dailyIndex, dailyEntries.length - 1))];
   const ratePct = (entry.solutionRate * 100).toFixed(1);
-  const archLabel = ARCHETYPE_LABELS[entry.archetype]?.[isJa ? 'ja' : 'en'] ?? entry.archetype;
   btnDailyPlay.disabled = false;
   btnDailyPrev.disabled = dailyEntries.length <= 1;
   btnDailyNext.disabled = dailyEntries.length <= 1;
   btnDailyRand.disabled = dailyEntries.length <= 1;
   dailyPlayMetaEl.textContent = isJa
-    ? `${entry.dateKey} · ${archLabel} · 正解率 ${ratePct}% (${entry.patterns}通り)`
-    : `${entry.dateKey} · ${archLabel} · ${ratePct}% (${entry.patterns} patterns)`;
+    ? `${entry.dateKey} · 正解率 ${ratePct}%`
+    : `${entry.dateKey} · ${ratePct}%`;
 }
 
 void loadDailyManifest().then((manifest) => {
