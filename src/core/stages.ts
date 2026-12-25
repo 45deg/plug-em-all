@@ -240,12 +240,12 @@ export const STAGE_2: StageDefinition = {
   ],
 };
 
-const S3_STRIP_Z = 1.25;
+const S3_STRIP_Z = 0.0;
 const S3_SIDE_Z = S3_STRIP_Z - 0.74;
 const S3_DESK_Y = -0.72;
-// Left-to-right on screen: Strip (Z=1.25) -> Selectable Chargers (Z=-1.45, clear of side-mounted plugs!) -> Required Devices (Z=-3.05, cables trail freely right!)
-const S3_CHARGERS_Z = -1.45;
-const S3_DEVICES_Z = -3.05;
+// Left-to-right on screen: Selectable Chargers (Z=2.05) -> Power Strip (Z=0.0) -> Required Devices (Z=-2.45, cables trail freely right!)
+const S3_CHARGERS_Z = 2.05;
+const S3_DEVICES_Z = -2.45;
 
 export const STAGE_3: StageDefinition = {
   id: 'stage-3',
