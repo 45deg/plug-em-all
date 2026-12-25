@@ -1,5 +1,12 @@
 import * as THREE from 'three';
 import { getClearShowcasePreset, getIntroCameraPreset } from './cameraPresets';
+import {
+  composeWorldQuat,
+  getAdapterRestingQuat,
+  resolveRootRestingQuat,
+  RESTING_BLANK_SIDE_QUAT,
+  RESTING_SIDEWAYS_QUAT,
+} from './restingPose';
 import { getActiveVariant, getAdapterPortWorldNormal, getRestingGroundOffset, getSeatedAnchorOffset } from '../core/collision';
 import type { GameSnapshot, GameStateManager } from '../core/gameState';
 import {
@@ -56,21 +63,6 @@ interface CameraTransition {
 const SNAP_RADIUS = 1.05;
 const ADAPTER_PORT_SNAP_RADIUS = 1.1;
 const DRAG_THRESHOLD_PX = 8;
-const RESTING_SIDEWAYS_QUAT = new THREE.Quaternion().setFromEuler(
-  new THREE.Euler(-Math.PI / 2, 0, 0, 'XYZ')
-);
-// Lays blank -X face flat on the desk for adapters whose side ports are on ±Z (e.g. 3-way triple taps)
-const RESTING_BLANK_SIDE_QUAT = new THREE.Quaternion().setFromEuler(
-  new THREE.Euler(0, 0, Math.PI / 2, 'XYZ')
-);
-
-function getAdapterRestingQuat(
-  ports: { normal?: { x: number; y: number; z: number } }[]
-): THREE.Quaternion {
-  const hasZPort = ports.some((p) => Math.abs(p.normal?.z ?? 0) > 0.5);
-  const hasXPort = ports.some((p) => Math.abs(p.normal?.x ?? 0) > 0.5);
-  return hasZPort && !hasXPort ? RESTING_BLANK_SIDE_QUAT : RESTING_SIDEWAYS_QUAT;
-}
 
 export class StageScene {
   private container: HTMLElement;
@@ -569,18 +561,9 @@ export class StageScene {
   }
 
   private getRootRestingQuat(adapterId: string): THREE.Quaternion {
-    let curr: string | null = adapterId;
-    let rootId = adapterId;
-    const visited = new Set<string>();
-    while (curr && !visited.has(curr)) {
-      visited.add(curr);
-      rootId = curr;
-      const st: GameSnapshot['adapters'][string] | undefined = this.latestSnapshot.adapters[curr];
-      if (!st || !st.hostAdapterId || st.socketId) break;
-      curr = st.hostAdapterId;
-    }
-    const rootAd = this.game.getAdapter(rootId);
-    return rootAd ? getAdapterRestingQuat(rootAd.ports) : RESTING_SIDEWAYS_QUAT;
+    return resolveRootRestingQuat(adapterId, this.latestSnapshot.adapters, (id) =>
+      this.game.getAdapter(id)
+    );
   }
 
   private isAdapterTreeRestingOnDesk(adapterId: string): boolean {
@@ -642,11 +625,8 @@ export class StageScene {
         const guestVisual = this.plugVisuals.get(occ.id);
         if (guestPlacement && guestVisual) {
           const nextOri = multiplyOrientation(deltaOri, guestPlacement.orientation);
-          const childQuat = prefixQuat
-            ? prefixQuat.clone().multiply(orientationToQuaternion(nextOri))
-            : orientationToQuaternion(nextOri);
           this.plugTargetPos.set(occ.id, childPos);
-          this.plugTargetQuat.set(occ.id, childQuat);
+          this.plugTargetQuat.set(occ.id, composeWorldQuat(nextOri, prefixQuat));
           guestVisual.setCableCompact(false);
         }
       } else {
@@ -654,9 +634,7 @@ export class StageScene {
         const childVisual = this.adapterVisuals.get(occ.id);
         if (childState && childVisual) {
           const nextOri = multiplyOrientation(deltaOri, childState.orientation);
-          const childQuat = prefixQuat
-            ? prefixQuat.clone().multiply(orientationToQuaternion(nextOri))
-            : orientationToQuaternion(nextOri);
+          const childQuat = composeWorldQuat(nextOri, prefixQuat);
           this.adapterTargetPos.set(occ.id, childPos);
           this.adapterTargetQuat.set(occ.id, childQuat);
           childVisual.prongsGroup.visible = false;
@@ -741,7 +719,7 @@ export class StageScene {
             pos.z += slotOff.z;
           }
           if (portPose.isSidewaysOnDesk) {
-            quat.copy(this.getRootRestingQuat(adState.hostAdapterId)).multiply(oriQuat);
+            quat.copy(composeWorldQuat(adState.orientation, this.getRootRestingQuat(adState.hostAdapterId)));
           } else {
             quat.copy(oriQuat);
           }
@@ -844,7 +822,7 @@ export class StageScene {
             pos.z += slotOff.z;
           }
           if (portPose.isSidewaysOnDesk) {
-            quat.copy(this.getRootRestingQuat(placement.hostAdapterId)).multiply(oriQuat);
+            quat.copy(composeWorldQuat(placement.orientation, this.getRootRestingQuat(placement.hostAdapterId)));
             visual.setCableCompact(true);
           } else {
             quat.copy(oriQuat);
@@ -1146,12 +1124,12 @@ export class StageScene {
         const portPose = this.getAdapterPortWorldPose(adapterId, portId)!;
         const portNormal = getAdapterPortWorldNormal(port, hostState.orientation);
         const alignedOri = alignOrientationToNormal(placement.orientation, portNormal);
-        const alignedQuat = orientationToQuaternion(alignedOri);
         const preview = this.game.previewDeviceOnAdapter(id, adapterId, portId);
         const isBad = preview.wouldCollide || preview.wrongOrientation;
-        const ghostQuat = portPose.isSidewaysOnDesk
-          ? this.getRootRestingQuat(adapterId).clone().multiply(alignedQuat)
-          : alignedQuat.clone();
+        const ghostQuat = composeWorldQuat(
+          alignedOri,
+          portPose.isSidewaysOnDesk ? this.getRootRestingQuat(adapterId) : undefined
+        );
         targetQuat = ghostQuat;
         targetPos.set(
           THREE.MathUtils.lerp(hitPos.x, portPose.pos.x, 0.55),
