@@ -381,6 +381,15 @@ export class StageScene {
     };
   }
 
+  public zoomBy(deltaDistance: number): void {
+    this.cameraTransition = null;
+    this.targetDistance = THREE.MathUtils.clamp(
+      this.targetDistance + deltaDistance,
+      5.0,
+      24.0
+    );
+  }
+
   public setTitleOrbit(enabled: boolean): void {
     this.titleOrbitEnabled = enabled;
     if (!enabled) {
@@ -1448,11 +1457,7 @@ export class StageScene {
 
   private onWheel = (e: WheelEvent): void => {
     e.preventDefault();
-    this.targetDistance = THREE.MathUtils.clamp(
-      this.targetDistance + e.deltaY * 0.007,
-      5.0,
-      20.0
-    );
+    this.zoomBy(e.deltaY * 0.007);
   };
 
   public resize = (): void => {

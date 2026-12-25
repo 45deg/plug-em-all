@@ -278,6 +278,44 @@ textarea {
   transform: scale(0.92);
 }
 
+/* Floating Zoom +/- Controls (bottom-right, thumb-friendly for mobile) */
+.zoom-controls {
+  position: absolute;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.zoom-btn {
+  appearance: none;
+  border: 1px solid var(--border-soft);
+  background: var(--surface);
+  color: var(--text-main);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: var(--shadow-card);
+  touch-action: manipulation;
+  transition: transform 0.1s ease, background 0.15s ease;
+}
+
+.zoom-btn:hover {
+  background: #ffffff;
+}
+
+.zoom-btn:active {
+  transform: scale(0.92);
+}
+
 /* Alert Chip (only visible when warning/error occurs) */
 .status-banner {
   padding: 8px 18px;

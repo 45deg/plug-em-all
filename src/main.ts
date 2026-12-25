@@ -50,6 +50,9 @@ const btnReset = document.getElementById('btn-reset') as HTMLButtonElement;
 const btnCamera = document.getElementById('btn-camera') as HTMLButtonElement;
 const btnMute = document.getElementById('btn-mute') as HTMLButtonElement;
 const btnHome = document.getElementById('btn-home') as HTMLButtonElement;
+const zoomControlsEl = document.getElementById('zoom-controls')!;
+const btnZoomIn = document.getElementById('btn-zoom-in') as HTMLButtonElement;
+const btnZoomOut = document.getElementById('btn-zoom-out') as HTMLButtonElement;
 
 const titleOverlayEl = document.getElementById('title-overlay')!;
 const titleKickerEl = document.getElementById('title-kicker')!;
@@ -197,6 +200,7 @@ function startTutorialMode(): void {
   tutorialCompleteOverlayEl.classList.add('hidden');
   titleOverlayEl.classList.add('hidden');
   hudTopEl.classList.remove('hidden');
+  zoomControlsEl.classList.add('hidden');
   tutorialPanelEl.classList.remove('hidden');
   screen = 'tutorial';
 
@@ -235,6 +239,8 @@ function applyLanguageUI(): void {
   btnCamera.title = t.cameraTooltip;
   btnMute.title = t.muteTooltip;
   btnHome.title = t.homeTooltip;
+  btnZoomIn.title = lang === 'ja' ? 'ズームイン' : 'Zoom in';
+  btnZoomOut.title = lang === 'ja' ? 'ズームアウト' : 'Zoom out';
   btnReturnResult.textContent = t.returnResult;
 
   resultKickerEl.textContent = t.resultKicker;
@@ -476,6 +482,7 @@ function showTitleScreen(): void {
   clearLastResultData();
   screen = 'title';
   hudTopEl.classList.add('hidden');
+  zoomControlsEl.classList.add('hidden');
   statusBannerEl.classList.add('hidden');
   game.restartFresh();
   stageScene.setInteractionLocked(true);
@@ -506,6 +513,7 @@ function startStageWithCountdown(stage: StageDefinition, freshRestart: boolean):
   clearLastResultData();
   titleOverlayEl.classList.add('hidden');
   hudTopEl.classList.remove('hidden');
+  zoomControlsEl.classList.add('hidden');
   selectedStageId = stage.id;
   screen = 'countdown';
 
@@ -551,6 +559,7 @@ function startStageWithCountdown(stage: StageDefinition, freshRestart: boolean):
     triggerCountdownVisual('GO!', 'go');
     sfx.playCountdownGo();
     stageScene.setInteractionLocked(false);
+    zoomControlsEl.classList.remove('hidden');
     game.startRun();
 
     const hideId = window.setTimeout(() => {
@@ -653,6 +662,7 @@ function renderUI(snap: GameSnapshot, event?: GameEvent): void {
         break;
       case 'cleared': {
         screen = 'cleared';
+        zoomControlsEl.classList.add('hidden');
         stageScene.setInteractionLocked(true);
         sfx.playClear();
         incrementStats({
@@ -1102,6 +1112,14 @@ btnReset.addEventListener('click', () => {
 
 btnCamera.addEventListener('click', () => {
   stageScene.resetCamera();
+});
+
+btnZoomIn.addEventListener('click', () => {
+  stageScene.zoomBy(-2.2);
+});
+
+btnZoomOut.addEventListener('click', () => {
+  stageScene.zoomBy(2.2);
 });
 
 btnMute.addEventListener('click', () => {
