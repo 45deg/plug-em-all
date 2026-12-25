@@ -1010,6 +1010,9 @@ export class StageScene {
 
         const portPose = this.getAdapterPortWorldPose(ad.id, port.id);
         if (!portPose) continue;
+        // Skip hidden ports pointing straight down into the desk surface to prevent accidental buried snaps
+        const deskY = this.latestSnapshot.stage.strip.deskY ?? -this.latestSnapshot.stage.strip.height;
+        if (portPose.pos.y < deskY + 0.08 && portPose.outwardNormal.y < -0.5) continue;
         const dist = useScreen
           ? projectDist(portPose.pos.x, portPose.pos.y, portPose.pos.z)
           : Math.hypot(worldPos.x - portPose.pos.x, worldPos.z - portPose.pos.z);
@@ -1565,10 +1568,14 @@ export class StageScene {
           !isDragged &&
           this.hoveredTarget?.kind === 'adapter' &&
           this.hoveredTarget.id === adapterId;
-        if (isConflict) visual.setHighlight('conflict', this.elapsedClock);
-        else if (isDragged || isDemoHi) visual.setHighlight('selected', this.elapsedClock);
-        else if (isHovered) visual.setHighlight('hover', this.elapsedClock);
-        else visual.setHighlight('none', 0);
+        const deskY = this.latestSnapshot.stage.strip.deskY ?? -this.latestSnapshot.stage.strip.height;
+        const isBuried =
+          visual.root.position.y < deskY - 0.02 ||
+          Boolean(ev?.collidingWith.includes('__desk-surface__'));
+        if (isConflict || isBuried) visual.setHighlight('conflict', this.elapsedClock, isBuried);
+        else if (isDragged || isDemoHi) visual.setHighlight('selected', this.elapsedClock, false);
+        else if (isHovered) visual.setHighlight('hover', this.elapsedClock, false);
+        else visual.setHighlight('none', 0, false);
 
         const popKey = `adapter:${adapterId}`;
         const pop = this.popAnim.get(popKey);
@@ -1612,10 +1619,14 @@ export class StageScene {
           !isDragged &&
           this.hoveredTarget?.kind === 'device' &&
           this.hoveredTarget.id === deviceId;
-        if (isConflict) visual.setHighlight('conflict', this.elapsedClock);
-        else if (isDragged || isDemoHi) visual.setHighlight('selected', this.elapsedClock);
-        else if (isHovered) visual.setHighlight('hover', this.elapsedClock);
-        else visual.setHighlight('none', 0);
+        const deskY = this.latestSnapshot.stage.strip.deskY ?? -this.latestSnapshot.stage.strip.height;
+        const isBuried =
+          visual.root.position.y < deskY - 0.02 ||
+          Boolean(evalItem?.collidingWith.includes('__desk-surface__'));
+        if (isConflict || isBuried) visual.setHighlight('conflict', this.elapsedClock, isBuried);
+        else if (isDragged || isDemoHi) visual.setHighlight('selected', this.elapsedClock, false);
+        else if (isHovered) visual.setHighlight('hover', this.elapsedClock, false);
+        else visual.setHighlight('none', 0, false);
 
         const popKey = `device:${deviceId}`;
         const pop = this.popAnim.get(popKey);

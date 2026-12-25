@@ -35,7 +35,7 @@ export interface PlugVisual {
   prongsGroup: THREE.Group;
   cableGroup: THREE.Group;
   setCableCompact: (compact: boolean) => void;
-  setHighlight: (mode: PlugHighlightMode, pulsePhase?: number) => void;
+  setHighlight: (mode: PlugHighlightMode, pulsePhase?: number, xray?: boolean) => void;
   dispose: () => void;
 }
 
@@ -48,7 +48,7 @@ export interface AdapterVisual {
   outlineMaterial: THREE.MeshBasicMaterial;
   prongsGroup: THREE.Group;
   portRingMats: Map<string, THREE.MeshBasicMaterial>;
-  setHighlight: (mode: PlugHighlightMode, pulsePhase?: number) => void;
+  setHighlight: (mode: PlugHighlightMode, pulsePhase?: number, xray?: boolean) => void;
   dispose: () => void;
 }
 
@@ -259,7 +259,11 @@ export function buildPlugVisual(device: DeviceDefinition, mode: PortType): PlugV
     cableGroup.scale.set(1, compact ? 0.22 : 1, 1);
   };
 
-  const setHighlight = (highlightMode: PlugHighlightMode, pulsePhase = 0): void => {
+  const setHighlight = (highlightMode: PlugHighlightMode, pulsePhase = 0, xray = false): void => {
+    outlineMaterial.depthTest = !xray;
+    outlineMaterial.transparent = xray;
+    outlineMaterial.opacity = xray ? 0.65 : 1;
+    outlineGroup.renderOrder = xray ? 20 : 0;
     if (highlightMode === 'none') {
       outlineGroup.visible = false;
       for (const m of bodyMaterials) {
@@ -724,7 +728,11 @@ export function buildAdapterVisual(adapter: AdapterDefinition): AdapterVisual {
     root.add(wireGroup);
   }
 
-  const setHighlight = (highlightMode: PlugHighlightMode, pulsePhase = 0): void => {
+  const setHighlight = (highlightMode: PlugHighlightMode, pulsePhase = 0, xray = false): void => {
+    outlineMaterial.depthTest = !xray;
+    outlineMaterial.transparent = xray;
+    outlineMaterial.opacity = xray ? 0.65 : 1;
+    outlineGroup.renderOrder = xray ? 20 : 0;
     if (highlightMode === 'none') {
       outlineGroup.visible = false;
       for (const m of bodyMaterials) {
