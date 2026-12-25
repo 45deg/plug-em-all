@@ -30,5 +30,6 @@ npm run sweep-stage -- --stage stage-2 --set top-ac-gap=0.78,0.86 --target-rate 
 ## 技術スタック
 Vite / TypeScript / Three.js / Vitest / GitHub Pages
 
-## Author
-© 2026 Tokoro — [Bluesky (@tokor.org)](https://bsky.app/profile/tokor.org)
+## Author & License
+© 2026 Tokoro — [Bluesky (@tokor.org)](https://bsky.app/profile/tokor.org)  
+Released under the [MIT License](LICENSE).
