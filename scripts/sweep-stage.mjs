@@ -193,6 +193,7 @@ function formatTable(rows) {
     'Valid',
     'Patterns',
     'Rate',
+    'Mono',
     'PlugCol',
     'ObsCol',
     'ms',
@@ -203,6 +204,7 @@ function formatTable(rows) {
     String(r.validSolutionCount),
     String(r.uniqueSocketAssignmentCount),
     `${r.ratePct.toFixed(2)}%`,
+    r.monoCount > 0 ? `🎨 ${r.monoCount}` : '0',
     String(r.plugCollisions),
     String(r.obstacleCollisions),
     r.elapsedMs.toFixed(1),
@@ -234,6 +236,7 @@ try {
   const { STAGES } = await server.ssrLoadModule('/src/core/stages.ts');
   const parts = await server.ssrLoadModule('/src/core/parts.ts');
   const { analyzeStageSolutions } = await server.ssrLoadModule('/src/core/solver.ts');
+  const { isSolutionMonochromeFaces } = await server.ssrLoadModule('/src/core/achievements.ts');
 
   let variants = [];
 
@@ -272,7 +275,11 @@ try {
 
   const results = [];
   for (const v of variants) {
-    const res = analyzeStageSolutions(v.stage, { sampleCount: 0, maxSolutionsToStore: 0 });
+    const res = analyzeStageSolutions(v.stage, { sampleCount: 0, maxSolutionsToStore: 5000 });
+    const monoCount = res.solutions.reduce(
+      (acc, sol) => acc + (isSolutionMonochromeFaces(v.stage, sol) ? 1 : 0),
+      0
+    );
     const ratePct = res.solutionRate * 100;
     let status = '⚠️ EASY';
     if (res.validSolutionCount === 0) {
@@ -290,6 +297,7 @@ try {
       uniqueSocketAssignmentCount: res.uniqueSocketAssignmentCount,
       totalPinAlignedCombinations: res.totalPinAlignedCombinations,
       ratePct,
+      monoCount,
       plugCollisions: res.failureBreakdown.plugToPlugCollision,
       obstacleCollisions: res.failureBreakdown.obstacleCollision,
       elapsedMs: res.elapsedMs,

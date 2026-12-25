@@ -86,6 +86,7 @@ try {
     analyzeStageSolutions,
     formatStageAnalysis,
   } = await server.ssrLoadModule('/src/core/solver.ts');
+  const { isSolutionMonochromeFaces } = await server.ssrLoadModule('/src/core/achievements.ts');
 
   const cores = os.availableParallelism();
   console.log(`🚀 Plug 'Em All 並列ステージ検証ツール (利用可能CPUコア数: ${cores})`);
@@ -96,14 +97,21 @@ try {
       (ad) => ad.ports.length > 1 || ad.ports.some((p) => p.type === 'ac')
     );
     const result = needsMultiPortSolver
-      ? analyzeStageSolutions(stage, { sampleCount: 10, maxSolutionsToStore: 200 })
+      ? analyzeStageSolutions(stage, { sampleCount: 10, maxSolutionsToStore: 5000 })
       : await solveStageParallel(
           prepareStageSearchModel(stage),
           createShardsForStage,
           mergeShardResults,
-          { sampleCount: 10, maxSolutionsToStore: 200 }
+          { sampleCount: 10, maxSolutionsToStore: 5000 }
         );
     console.log(formatStageAnalysis(result));
+    const monoCount = result.solutions.reduce(
+      (acc, sol) => acc + (isSolutionMonochromeFaces(stage, sol) ? 1 : 0),
+      0
+    );
+    console.log(
+      `🎨 全面カラー統一 (monochrome-faces): ${monoCount > 0 ? `達成可能 (${monoCount} 解)` : '達成不可 (0 解)'}\n`
+    );
     if (result.validSolutionCount === 0) {
       hasUnsolvable = true;
     }

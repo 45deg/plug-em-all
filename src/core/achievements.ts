@@ -1,4 +1,6 @@
 import type { GameSnapshot } from './gameState';
+import type { StageDefinition } from './types';
+import type { StageSolution } from './solver';
 
 export const ACHIEVEMENT_MONOCHROME_FACES = 'monochrome-faces';
 
@@ -74,4 +76,48 @@ export function evaluateClearAchievements(snap: GameSnapshot): string[] {
   }
 
   return unlocked;
+}
+
+/**
+ * Check whether a solver `StageSolution` satisfies the `monochrome-faces` secret achievement.
+ */
+export function isSolutionMonochromeFaces(
+  stage: StageDefinition,
+  solution: StageSolution
+): boolean {
+  const socketById = new Map(stage.strip.sockets.map((s) => [s.id, s]));
+  const adapterDefById = new Map(stage.adapters.map((a) => [a.id, a]));
+  const deviceDefById = new Map(stage.devices.map((d) => [d.id, d]));
+
+  const faceTones = new Map<string, Set<'light' | 'dark'>>();
+  const addToFace = (socketId: string, hex: string): void => {
+    const sock = socketById.get(socketId);
+    if (!sock) return;
+    const n = sock.normal ?? { x: 0, y: 1, z: 0 };
+    const key = `${n.x},${n.y},${n.z}`;
+    let set = faceTones.get(key);
+    if (!set) {
+      set = new Set();
+      faceTones.set(key, set);
+    }
+    set.add(isLightHex(hex) ? 'light' : 'dark');
+  };
+
+  for (const entry of solution.entries) {
+    const dev = deviceDefById.get(entry.deviceId);
+    if (dev) {
+      addToFace(entry.socketId, dev.color);
+    }
+    if (entry.adapterChain && entry.adapterChain.length > 0) {
+      for (const link of entry.adapterChain) {
+        const ad = adapterDefById.get(link.adapterId);
+        if (ad) addToFace(entry.socketId, ad.color);
+      }
+    } else if (entry.adapterId) {
+      const ad = adapterDefById.get(entry.adapterId);
+      if (ad) addToFace(entry.socketId, ad.color);
+    }
+  }
+
+  return faceTones.size > 0 && Array.from(faceTones.values()).every((tones) => tones.size === 1);
 }
