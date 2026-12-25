@@ -690,6 +690,91 @@ textarea {
   transform: scale(0.97);
 }
 
+.title-stats-btn {
+  width: 100%;
+  padding: 10px 18px;
+  font-size: 16px;
+}
+
+.stats-card {
+  max-width: 400px;
+  gap: 14px;
+}
+
+.stats-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.stat-tile {
+  background: #f8fafc;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.stat-tile-value {
+  font-size: 22px;
+  font-weight: 800;
+  color: #0f172a;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-tile-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.stats-ach-section {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.stats-ach-title {
+  font-size: 14px;
+  font-weight: 800;
+  color: #475569;
+  text-align: center;
+}
+
+.stats-ach-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.stats-ach-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: #f1f5f9;
+  font-size: 15px;
+  font-weight: 700;
+  color: #334155;
+}
+
+.stats-ach-row.unlocked {
+  background: linear-gradient(135deg, #fef9c3 0%, #fde68a 100%);
+  color: #78350f;
+  border: 1.5px solid #facc15;
+}
+
+.stats-ach-count {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
 .title-hint {
   font-size: 15px;
   font-weight: 500;

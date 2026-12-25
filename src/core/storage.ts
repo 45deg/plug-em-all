@@ -13,10 +13,22 @@ export interface StageRecord {
   lastClearedAt: number | null;
 }
 
+export interface PlayerStats {
+  totalClears: number;
+  totalPlayTimeMs: number;
+  totalTaps: number;
+  totalDrags: number;
+  totalCollisions: number;
+  totalUsbWrongWay: number;
+  totalResets: number;
+  achievementCounts: Record<string, number>;
+}
+
 export interface ProgressStoreData {
   version: 1;
   stages: Record<string, StageRecord>;
   achievements?: string[];
+  stats?: PlayerStats;
 }
 
 export interface StorageLike {
@@ -42,6 +54,19 @@ function getDefaultStorage(): StorageLike | null {
   return null;
 }
 
+export function createEmptyStats(): PlayerStats {
+  return {
+    totalClears: 0,
+    totalPlayTimeMs: 0,
+    totalTaps: 0,
+    totalDrags: 0,
+    totalCollisions: 0,
+    totalUsbWrongWay: 0,
+    totalResets: 0,
+    achievementCounts: {},
+  };
+}
+
 export function createEmptyStageRecord(stageId: string): StageRecord {
   return {
     stageId,
@@ -62,10 +87,24 @@ export function loadProgress(storage: StorageLike | null = getDefaultStorage()):
     if (!raw) return { version: 1, stages: {} };
     const parsed = JSON.parse(raw) as Partial<ProgressStoreData>;
     if (parsed && parsed.version === 1 && parsed.stages && typeof parsed.stages === 'object') {
+      const s = parsed.stats;
       return {
         version: 1,
         stages: { ...parsed.stages },
         achievements: Array.isArray(parsed.achievements) ? [...parsed.achievements] : [],
+        stats: {
+          totalClears: typeof s?.totalClears === 'number' ? s.totalClears : 0,
+          totalPlayTimeMs: typeof s?.totalPlayTimeMs === 'number' ? s.totalPlayTimeMs : 0,
+          totalTaps: typeof s?.totalTaps === 'number' ? s.totalTaps : 0,
+          totalDrags: typeof s?.totalDrags === 'number' ? s.totalDrags : 0,
+          totalCollisions: typeof s?.totalCollisions === 'number' ? s.totalCollisions : 0,
+          totalUsbWrongWay: typeof s?.totalUsbWrongWay === 'number' ? s.totalUsbWrongWay : 0,
+          totalResets: typeof s?.totalResets === 'number' ? s.totalResets : 0,
+          achievementCounts:
+            s?.achievementCounts && typeof s.achievementCounts === 'object'
+              ? { ...s.achievementCounts }
+              : {},
+        },
       };
     }
   } catch {
@@ -125,22 +164,51 @@ export function recordStageClear(
   return { record: updated, isNewBest, prevBestTimeMs };
 }
 
+export function loadStats(storage: StorageLike | null = getDefaultStorage()): PlayerStats {
+  const data = loadProgress(storage);
+  return data.stats ?? createEmptyStats();
+}
+
+export function incrementStats(
+  delta: Partial<Omit<PlayerStats, 'achievementCounts'>>,
+  storage: StorageLike | null = getDefaultStorage()
+): PlayerStats {
+  const data = loadProgress(storage);
+  const curr = data.stats ?? createEmptyStats();
+  const next: PlayerStats = {
+    totalClears: curr.totalClears + (delta.totalClears ?? 0),
+    totalPlayTimeMs: curr.totalPlayTimeMs + (delta.totalPlayTimeMs ?? 0),
+    totalTaps: curr.totalTaps + (delta.totalTaps ?? 0),
+    totalDrags: curr.totalDrags + (delta.totalDrags ?? 0),
+    totalCollisions: curr.totalCollisions + (delta.totalCollisions ?? 0),
+    totalUsbWrongWay: curr.totalUsbWrongWay + (delta.totalUsbWrongWay ?? 0),
+    totalResets: curr.totalResets + (delta.totalResets ?? 0),
+    achievementCounts: { ...curr.achievementCounts },
+  };
+  data.stats = next;
+  saveProgress(data, storage);
+  return next;
+}
+
 export function unlockAchievements(
   ids: string[],
   storage: StorageLike | null = getDefaultStorage()
 ): { newlyUnlocked: string[]; allUnlocked: string[] } {
   const data = loadProgress(storage);
   const set = new Set<string>(data.achievements ?? []);
+  const stats = data.stats ?? createEmptyStats();
   const newlyUnlocked: string[] = [];
   for (const id of ids) {
     if (!set.has(id)) {
       set.add(id);
       newlyUnlocked.push(id);
     }
+    stats.achievementCounts[id] = (stats.achievementCounts[id] ?? 0) + 1;
   }
   const allUnlocked = Array.from(set);
-  if (newlyUnlocked.length > 0) {
+  if (ids.length > 0) {
     data.achievements = allUnlocked;
+    data.stats = stats;
     saveProgress(data, storage);
   }
   return { newlyUnlocked, allUnlocked };

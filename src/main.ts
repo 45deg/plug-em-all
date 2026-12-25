@@ -17,7 +17,9 @@ import {
 import { STAGES } from './core/stages';
 import {
   getStageRecord,
+  incrementStats,
   loadProgress,
+  loadStats,
   recordStageClear,
   unlockAchievements,
   type ClearRecordResult,
@@ -56,6 +58,14 @@ const titleStageListEl = document.getElementById('title-stage-list')!;
 const titleHintEl = document.getElementById('title-hint')!;
 const btnTitlePlay = document.getElementById('btn-title-play') as HTMLButtonElement;
 const btnTitleTutorial = document.getElementById('btn-title-tutorial') as HTMLButtonElement;
+const btnTitleStats = document.getElementById('btn-title-stats') as HTMLButtonElement;
+const statsOverlayEl = document.getElementById('stats-overlay')!;
+const statsKickerEl = document.getElementById('stats-kicker')!;
+const statsHeadingEl = document.getElementById('stats-heading')!;
+const statsGridEl = document.getElementById('stats-grid')!;
+const statsAchTitleEl = document.getElementById('stats-ach-title')!;
+const statsAchListEl = document.getElementById('stats-ach-list')!;
+const btnStatsClose = document.getElementById('btn-stats-close') as HTMLButtonElement;
 const btnLangJa = document.getElementById('btn-lang-ja') as HTMLButtonElement;
 const btnLangEn = document.getElementById('btn-lang-en') as HTMLButtonElement;
 
@@ -218,6 +228,7 @@ function applyLanguageUI(): void {
   titleJpSubtitleEl.classList.toggle('hidden', !t.titleSubtitle);
   btnTitlePlay.textContent = t.playButton;
   btnTitleTutorial.textContent = t.tutorialButton;
+  btnTitleStats.textContent = lang === 'ja' ? '📊 スタッツ' : '📊 Stats';
   titleHintEl.textContent = t.titleHint;
 
   movesPillEl.title = t.hudMovesTooltip;
@@ -296,6 +307,54 @@ function mountStage(stage: StageDefinition): void {
       },
     };
   }
+}
+
+function renderStatsModal(): void {
+  const s = loadStats();
+  const isJa = lang === 'ja';
+  statsKickerEl.textContent = 'PLAYER STATS';
+  statsHeadingEl.textContent = isJa ? 'プレイ統計' : 'Player Stats';
+  statsAchTitleEl.textContent = isJa ? '特殊アチーブメント達成回数' : 'Special Achievements';
+  btnStatsClose.textContent = isJa ? '閉じる' : 'Close';
+
+  const tiles = [
+    { label: isJa ? '総クリア回数' : 'Total Clears', value: `${s.totalClears}` },
+    { label: isJa ? '総クリア時間' : 'Total Time', value: formatTimeMs(s.totalPlayTimeMs) },
+    { label: isJa ? 'タップ（回転）' : 'Taps (Rotate)', value: `${s.totalTaps}` },
+    { label: isJa ? 'ドラッグ回数' : 'Drags', value: `${s.totalDrags}` },
+    { label: isJa ? '干渉回数' : 'Collisions', value: `${s.totalCollisions}` },
+    { label: isJa ? 'USB裏表ミス' : 'USB Flip Fails', value: `${s.totalUsbWrongWay}` },
+    { label: isJa ? 'リセット回数' : 'Resets', value: `${s.totalResets}` },
+  ];
+
+  statsGridEl.innerHTML = tiles
+    .map(
+      (tile) => `
+      <div class="stat-tile">
+        <div class="stat-tile-value">${tile.value}</div>
+        <div class="stat-tile-label">${tile.label}</div>
+      </div>`
+    )
+    .join('');
+
+  statsAchListEl.innerHTML = SPECIAL_ACHIEVEMENTS.map((ach) => {
+    const count = s.achievementCounts[ach.id] ?? 0;
+    const label = isJa ? ach.labelJa : ach.labelEn;
+    return `
+      <div class="stats-ach-row${count > 0 ? ' unlocked' : ''}">
+        <span>${label}</span>
+        <span class="stats-ach-count">${count}${isJa ? '回' : '×'}</span>
+      </div>`;
+  }).join('');
+}
+
+function showStatsModal(): void {
+  renderStatsModal();
+  statsOverlayEl.classList.remove('hidden');
+}
+
+function hideStatsModal(): void {
+  statsOverlayEl.classList.add('hidden');
 }
 
 function renderTitleScreen(): void {
@@ -499,13 +558,26 @@ function renderUI(snap: GameSnapshot, event?: GameEvent): void {
   }
 
   if (event) {
+    const isPlaying = screen === 'playing';
     switch (event.type) {
       case 'placed':
       case 'placed_on_adapter':
       case 'adapter_placed':
-      case 'adapter_placed_on_adapter':
+      case 'adapter_placed_on_adapter': {
+        const isUsbWrongWay =
+          'wrongOrientation' in event &&
+          Boolean(event.wrongOrientation) &&
+          'deviceId' in event &&
+          game.getSnapshot().placements[event.deviceId]?.mode === 'usb-a';
+        if (isPlaying) {
+          incrementStats({
+            totalDrags: 1,
+            totalCollisions: event.valid ? 0 : 1,
+            totalUsbWrongWay: isUsbWrongWay ? 1 : 0,
+          });
+        }
         if (event.valid) {
-          if (screen === 'playing') {
+          if (isPlaying) {
             comboCount += 1;
             sfx.playSnap(comboCount);
             triggerComboPop(comboCount);
@@ -517,8 +589,15 @@ function renderUI(snap: GameSnapshot, event?: GameEvent): void {
           sfx.playConflict();
         }
         break;
+      }
       case 'rotated':
       case 'adapter_rotated':
+        if (isPlaying) {
+          incrementStats({
+            totalTaps: 1,
+            totalCollisions: event.valid ? 0 : 1,
+          });
+        }
         if (event.valid) {
           sfx.playRotate();
         } else {
@@ -528,6 +607,9 @@ function renderUI(snap: GameSnapshot, event?: GameEvent): void {
         break;
       case 'unplugged':
       case 'adapter_unplugged':
+        if (isPlaying) {
+          incrementStats({ totalDrags: 1 });
+        }
         resetCombo();
         sfx.playUnplug();
         break;
@@ -535,6 +617,10 @@ function renderUI(snap: GameSnapshot, event?: GameEvent): void {
         screen = 'cleared';
         stageScene.setInteractionLocked(true);
         sfx.playClear();
+        incrementStats({
+          totalClears: 1,
+          totalPlayTimeMs: event.clearTimeMs,
+        });
         const saved = recordStageClear(
           stage.id,
           event.clearTimeMs,
@@ -550,6 +636,9 @@ function renderUI(snap: GameSnapshot, event?: GameEvent): void {
         break;
       }
       case 'reset':
+        if (isPlaying) {
+          incrementStats({ totalResets: 1 });
+        }
         resetCombo();
         hideResultModal();
         stageScene.resetCamera();
@@ -882,6 +971,18 @@ btnTitlePlay.addEventListener('click', () => {
 
 btnTitleTutorial.addEventListener('click', () => {
   startTutorialMode();
+});
+
+btnTitleStats.addEventListener('click', () => {
+  showStatsModal();
+});
+
+btnStatsClose.addEventListener('click', () => {
+  hideStatsModal();
+});
+
+statsOverlayEl.addEventListener('click', (e) => {
+  if (e.target === statsOverlayEl) hideStatsModal();
 });
 
 // Tutorial controls

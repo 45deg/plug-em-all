@@ -106,6 +106,9 @@
               <button type="button" class="secondary-btn title-tutorial-btn" id="btn-title-tutorial">
                 📖 チュートリアル
               </button>
+              <button type="button" class="secondary-btn title-stats-btn" id="btn-title-stats">
+                📊 スタッツ
+              </button>
             </div>
 
             <div class="title-hint" id="title-hint">
@@ -124,6 +127,20 @@
                 Bluesky (@tokor.org)
               </a>
             </div>
+          </div>
+        </div>
+
+        <!-- Stats Modal Overlay -->
+        <div class="result-overlay hidden" id="stats-overlay">
+          <div class="result-card stats-card">
+            <div class="result-kicker" id="stats-kicker">PLAYER STATS</div>
+            <h2 class="result-heading" id="stats-heading">プレイ統計</h2>
+            <div class="stats-grid" id="stats-grid"></div>
+            <div class="stats-ach-section">
+              <div class="stats-ach-title" id="stats-ach-title">特殊アチーブメント達成回数</div>
+              <div class="stats-ach-list" id="stats-ach-list"></div>
+            </div>
+            <button type="button" class="primary-btn" id="btn-stats-close">閉じる</button>
           </div>
         </div>
 
