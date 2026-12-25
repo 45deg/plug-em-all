@@ -832,7 +832,10 @@ export class StageScene {
       const occ = this.game.getSocketOccupant(socket.id);
       if (occ && !(occ.kind === kind && occ.id === id)) continue;
 
-      const dist = Math.hypot(worldPos.x - socket.x, worldPos.z - socket.z);
+      const n = socket.normal ?? { x: 0, y: 1, z: 0 };
+      const snapX = socket.x + n.x * 0.28;
+      const snapZ = socket.z + n.z * 0.28;
+      const dist = Math.hypot(worldPos.x - snapX, worldPos.z - snapZ);
       if (dist < bestSocketDist) {
         bestSocketDist = dist;
         bestSocketId = socket.id;

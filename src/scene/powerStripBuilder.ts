@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { buildSocketBaseOrientation, orientationToQuaternion } from '../core/orientation';
 import type { DeviceDefinition, PowerStripDefinition, SocketDefinition } from '../core/types';
 
 export interface SocketVisual {
@@ -67,19 +68,27 @@ export function buildPowerStripVisual(
   basePlate.receiveShadow = true;
   root.add(basePlate);
 
-  // Subtle recessed USB bay accent on the right end
-  const usbAccentMat = new THREE.MeshStandardMaterial({
-    color: 0xe6edf6,
-    roughness: 0.72,
-    flatShading: true,
-  });
-  const usbZone = new THREE.Mesh(
-    new THREE.BoxGeometry(1.06, 0.014, strip.depth - 0.18),
-    usbAccentMat
+  // Subtle recessed USB bay accent around top-mounted USB sockets (if any)
+  const topUsbSockets = strip.sockets.filter(
+    (s) => s.type !== 'ac' && (!s.normal || s.normal.y > 0.5)
   );
-  usbZone.position.set(2.36, 0.007, strip.centerZ);
-  usbZone.receiveShadow = true;
-  root.add(usbZone);
+  if (topUsbSockets.length > 0) {
+    const minUsbX = Math.min(...topUsbSockets.map((s) => s.x));
+    const maxUsbX = Math.max(...topUsbSockets.map((s) => s.x));
+    const usbBayW = Math.max(1.02, maxUsbX - minUsbX + 0.86);
+    const usbAccentMat = new THREE.MeshStandardMaterial({
+      color: 0xe6edf6,
+      roughness: 0.72,
+      flatShading: true,
+    });
+    const usbZone = new THREE.Mesh(
+      new THREE.BoxGeometry(usbBayW, 0.014, strip.depth - 0.18),
+      usbAccentMat
+    );
+    usbZone.position.set((minUsbX + maxUsbX) / 2, 0.007, strip.centerZ);
+    usbZone.receiveShadow = true;
+    root.add(usbZone);
+  }
 
   // Straight power strip supply cord exiting the left end (-X): solid shaft + smooth fade-out tail
   const cordMat = new THREE.MeshStandardMaterial({
@@ -190,9 +199,15 @@ export function buildPowerStripVisual(
   for (const socket of strip.sockets) {
     const sockGroup = new THREE.Group();
     sockGroup.position.set(socket.x, socket.y, socket.z);
+    const baseOri = buildSocketBaseOrientation(
+      socket.normal ?? { x: 0, y: 1, z: 0 },
+      socket.baseRotation ?? 0
+    );
+    sockGroup.quaternion.copy(orientationToQuaternion(baseOri));
 
     if (socket.type === 'ac') {
-      const plate = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.02, 0.74), plateMat);
+      const plateH = socket.normal && Math.abs(socket.normal.y) < 0.5 ? 0.58 : 0.74;
+      const plate = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.02, plateH), plateMat);
       plate.position.y = 0.01;
       plate.receiveShadow = true;
       sockGroup.add(plate);
@@ -205,9 +220,11 @@ export function buildPowerStripVisual(
       slotR.position.set(0.14, 0.014, -0.06);
       sockGroup.add(slotR);
 
-      const groundHole = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.026, 8), slotMat);
-      groundHole.position.set(0, 0.014, 0.21);
-      sockGroup.add(groundHole);
+      if (socket.supports3Pin !== false) {
+        const groundHole = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.026, 8), slotMat);
+        groundHole.position.set(0, 0.014, 0.21);
+        sockGroup.add(groundHole);
+      }
 
       const hitMesh = new THREE.Mesh(
         new THREE.BoxGeometry(0.86, 0.16, 0.96),

@@ -103,6 +103,7 @@ const btnShareThreads = document.getElementById('btn-share-threads') as HTMLButt
 const btnShareLine = document.getElementById('btn-share-line') as HTMLButtonElement;
 const btnShareCopy = document.getElementById('btn-share-copy') as HTMLButtonElement;
 
+const btnNextStage = document.getElementById('btn-next-stage') as HTMLButtonElement;
 const btnRetry = document.getElementById('btn-retry') as HTMLButtonElement;
 const btnDownloadShot = document.getElementById('btn-download-shot') as HTMLButtonElement;
 const btnInspect = document.getElementById('btn-inspect') as HTMLButtonElement;
@@ -227,6 +228,7 @@ function applyLanguageUI(): void {
   btnShareCopy.textContent = t.copyLabel;
   btnShareCopy.classList.remove('copied');
 
+  btnNextStage.textContent = t.nextStageBtn;
   btnRetry.textContent = t.retryBtn;
   btnDownloadShot.textContent = t.saveShotBtn;
   btnInspect.textContent = t.inspectBtn;
@@ -577,6 +579,11 @@ function populateResultTexts(snap: GameSnapshot, saved: ClearRecordResult): void
   btnShareImage.classList.remove('copied');
   btnShareCopy.textContent = t.copyLabel;
   btnShareCopy.classList.remove('copied');
+
+  const curIdx = STAGES.findIndex((s) => s.id === snap.stage.id);
+  const hasNext = curIdx >= 0 && curIdx < STAGES.length - 1;
+  btnNextStage.classList.toggle('hidden', !hasNext);
+  btnRetry.className = hasNext ? 'secondary-btn' : 'primary-btn';
 }
 
 function clearResultAnimations(): void {
@@ -859,6 +866,13 @@ btnShareCopy.addEventListener('click', () => {
 });
 
 // Result modal buttons
+btnNextStage.addEventListener('click', () => {
+  const curIdx = STAGES.findIndex((s) => s.id === activeStage.id);
+  if (curIdx >= 0 && curIdx < STAGES.length - 1) {
+    startStageWithCountdown(STAGES[curIdx + 1], true);
+  }
+});
+
 btnRetry.addEventListener('click', () => {
   startStageWithCountdown(activeStage, true);
 });

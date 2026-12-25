@@ -96,6 +96,7 @@ export interface UIStrings {
   shareImageCopied: string;
   copyLabel: string;
   copiedLabel: string;
+  nextStageBtn: string;
   retryBtn: string;
   saveShotBtn: string;
   inspectBtn: string;
@@ -174,6 +175,7 @@ const STRINGS: Record<Language, UIStrings> = {
     shareImageCopied: '✓ 画像コピー済 (Ctrl+Vで貼付)',
     copyLabel: '📋 コピー',
     copiedLabel: '✓ コピー済',
+    nextStageBtn: '▶ 次のステージへ',
     retryBtn: '⚡ もう一度挑戦',
     saveShotBtn: '📸 保存',
     inspectBtn: '👀 盤面',
@@ -250,6 +252,7 @@ const STRINGS: Record<Language, UIStrings> = {
     shareImageCopied: '✓ Image Copied (Ctrl+V)',
     copyLabel: '📋 Copy',
     copiedLabel: '✓ Copied!',
+    nextStageBtn: '▶ Next Stage',
     retryBtn: '⚡ Play Again',
     saveShotBtn: '📸 Save',
     inspectBtn: '👀 Board',
