@@ -804,6 +804,76 @@ textarea {
   font-size: 16px;
 }
 
+.daily-bar {
+  width: 100%;
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.daily-play-btn {
+  flex: 1;
+  min-width: 0;
+  border: 1.5px solid #f59e0b;
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+  color: #78350f;
+  border-radius: 14px;
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  cursor: pointer;
+  transition: transform 0.1s ease, filter 0.15s ease;
+}
+
+.daily-play-btn:hover {
+  filter: brightness(0.98);
+}
+
+.daily-play-btn:active {
+  transform: scale(0.97);
+}
+
+.daily-play-title {
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.daily-play-meta {
+  font-size: 12px;
+  font-weight: 700;
+  color: #92400e;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.daily-nav-btn {
+  flex-shrink: 0;
+  width: 38px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #334155;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: transform 0.1s ease, background 0.15s ease;
+}
+
+.daily-nav-btn:hover {
+  background: #f1f5f9;
+}
+
+.daily-nav-btn:active {
+  transform: scale(0.92);
+}
+
 .stats-card {
   max-width: 400px;
   gap: 14px;

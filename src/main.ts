@@ -1,6 +1,12 @@
 import './style.css';
 import { SoundEffects } from './audio/sfx';
 import { evaluateClearAchievements, SPECIAL_ACHIEVEMENTS } from './core/achievements';
+import {
+  generateDailyStage,
+  getTodayDateKey,
+  shiftDateKey,
+  type GeneratedDailyResult,
+} from './core/dailyGenerator';
 import { formatTimeMs, GameStateManager, type GameEvent, type GameSnapshot } from './core/gameState';
 import {
   buildClipboardShareText,
@@ -61,6 +67,12 @@ const titleJpSubtitleEl = document.getElementById('title-jp-subtitle')!;
 const titleProgressPillEl = document.getElementById('title-progress-pill')!;
 const titleStageListEl = document.getElementById('title-stage-list')!;
 const btnTitlePlay = document.getElementById('btn-title-play') as HTMLButtonElement;
+const btnDailyPlay = document.getElementById('btn-daily-play') as HTMLButtonElement;
+const dailyPlayTitleEl = document.getElementById('daily-play-title')!;
+const dailyPlayMetaEl = document.getElementById('daily-play-meta')!;
+const btnDailyPrev = document.getElementById('btn-daily-prev') as HTMLButtonElement;
+const btnDailyNext = document.getElementById('btn-daily-next') as HTMLButtonElement;
+const btnDailyRand = document.getElementById('btn-daily-rand') as HTMLButtonElement;
 const btnTitleTutorial = document.getElementById('btn-title-tutorial') as HTMLButtonElement;
 const btnTitleStats = document.getElementById('btn-title-stats') as HTMLButtonElement;
 const statsOverlayEl = document.getElementById('stats-overlay')!;
@@ -131,6 +143,8 @@ const resultFx = new ResultEffects(resultFxCanvasEl);
 let lang: Language = loadLanguage();
 let screen: AppScreen = 'title';
 let selectedStageId = STAGES[0].id;
+let dailyDateKey = getTodayDateKey();
+let currentDaily: GeneratedDailyResult | null = null;
 let activeStage: StageDefinition = STAGES[0];
 let game: GameStateManager;
 let stageScene: StageScene;
@@ -365,7 +379,20 @@ function hideStatsModal(): void {
   statsOverlayEl.classList.add('hidden');
 }
 
+function renderDailyBar(): void {
+  if (!currentDaily || currentDaily.dateKey !== dailyDateKey) {
+    currentDaily = generateDailyStage(dailyDateKey);
+  }
+  const isJa = lang === 'ja';
+  const ratePct = (currentDaily.solutionRate * 100).toFixed(1);
+  dailyPlayTitleEl.textContent = isJa ? '📅 デイリーチャレンジ' : '📅 Daily Challenge';
+  dailyPlayMetaEl.textContent = isJa
+    ? `${dailyDateKey} · 正解率 ${ratePct}% (${currentDaily.patterns}通り)`
+    : `${dailyDateKey} · ${ratePct}% (${currentDaily.patterns} patterns)`;
+}
+
 function renderTitleScreen(): void {
+  renderDailyBar();
   const t = getStrings(lang);
   const progress = loadProgress();
   const clearedCount = STAGES.filter((s) => progress.stages[s.id]?.cleared).length;
@@ -660,7 +687,7 @@ function startStageWithCountdown(stage: StageDefinition, freshRestart: boolean):
 function renderUI(snap: GameSnapshot, event?: GameEvent): void {
   const t = getStrings(lang);
   const { stage, evaluation } = snap;
-  stageBadgeEl.textContent = `STAGE ${stage.number}`;
+  stageBadgeEl.textContent = stage.number > 0 ? `STAGE ${stage.number}` : 'DAILY';
 
   timerPillEl.classList.toggle('running', snap.timerRunning);
   timerPillEl.classList.toggle('cleared', snap.isCleared);
@@ -829,7 +856,10 @@ function populateResultTexts(snap: GameSnapshot, saved: ClearRecordResult): void
   const t = getStrings(lang);
   const rank = snap.rank ?? 'C';
   const clearMs = snap.clearTimeMs ?? snap.elapsedMs;
-  resultHeadingEl.textContent = t.stageClearHeading(snap.stage.number);
+  resultHeadingEl.textContent =
+    snap.stage.number > 0
+      ? t.stageClearHeading(snap.stage.number)
+      : `${getStageDisplayTitle(snap.stage, lang)} CLEAR!`;
   resultRankEl.textContent = rank;
   resultRankEl.className = `rank-badge rank-${rank}`;
   resultTimeEl.textContent = formatTimeMs(clearMs);
@@ -1107,6 +1137,32 @@ btnLangEn.addEventListener('click', () => setLanguage('en'));
 btnTitlePlay.addEventListener('click', () => {
   const stage = STAGES.find((s) => s.id === selectedStageId) ?? STAGES[0];
   startStageWithCountdown(stage, true);
+});
+
+btnDailyPlay.addEventListener('click', () => {
+  if (!currentDaily || currentDaily.dateKey !== dailyDateKey) {
+    currentDaily = generateDailyStage(dailyDateKey);
+  }
+  startStageWithCountdown(currentDaily.stage, true);
+});
+
+btnDailyPrev.addEventListener('click', () => {
+  dailyDateKey = shiftDateKey(dailyDateKey, -1);
+  currentDaily = null;
+  renderDailyBar();
+});
+
+btnDailyNext.addEventListener('click', () => {
+  dailyDateKey = shiftDateKey(dailyDateKey, 1);
+  currentDaily = null;
+  renderDailyBar();
+});
+
+btnDailyRand.addEventListener('click', () => {
+  const offset = Math.floor(Math.random() * 730) - 365;
+  dailyDateKey = shiftDateKey(dailyDateKey, offset === 0 ? 1 : offset);
+  currentDaily = null;
+  renderDailyBar();
 });
 
 btnTitleTutorial.addEventListener('click', () => {
