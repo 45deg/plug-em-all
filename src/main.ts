@@ -330,6 +330,7 @@ function renderStatsModal(): void {
     { label: isJa ? '干渉回数' : 'Collisions', value: `${s.totalCollisions}` },
     { label: isJa ? 'USB裏表ミス' : 'USB Flip Fails', value: `${s.totalUsbWrongWay}` },
     { label: isJa ? 'リセット回数' : 'Resets', value: `${s.totalResets}` },
+    { label: isJa ? '最大コンボ' : 'Max Combo', value: `${s.maxCombo}` },
   ];
 
   statsGridEl.innerHTML = tiles
@@ -605,6 +606,7 @@ function renderUI(snap: GameSnapshot, event?: GameEvent): void {
         if (event.valid) {
           if (isPlaying) {
             comboCount += 1;
+            incrementStats({ maxCombo: comboCount });
             sfx.playSnap(comboCount);
             triggerComboPop(comboCount);
           } else {
