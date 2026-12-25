@@ -72,7 +72,7 @@ export class TutorialController {
     }
   }
 
-  public goToStep(idx: number): void {
+  public goToStep(idx: number, continuous = false): void {
     const clamped = ((idx % TUTORIAL_STEP_COUNT) + TUTORIAL_STEP_COUNT) % TUTORIAL_STEP_COUNT;
     this.runToken += 1;
     for (const id of this.rafIds) cancelAnimationFrame(id);
@@ -86,7 +86,7 @@ export class TutorialController {
     this.deps.resetBtnEl.classList.remove('tutorial-pulse');
 
     const token = this.runToken;
-    void this.playStepLoop(clamped, token);
+    void this.playStepLoop(clamped, token, continuous);
   }
 
   public nextStep(): void {
@@ -294,14 +294,14 @@ export class TutorialController {
     return true;
   }
 
-  private async playStepLoop(stepIdx: number, token: number): Promise<void> {
-    const ok = await this.runStepOnce(stepIdx, token);
+  private async playStepLoop(stepIdx: number, token: number, continuous: boolean): Promise<void> {
+    const ok = await this.runStepOnce(stepIdx, token, continuous);
     if (!ok || !this.isAlive(token)) return;
-    if (!(await this.wait(950, token))) return;
+    if (!(await this.wait(850, token))) return;
     if (!this.isAlive(token)) return;
 
     if (stepIdx < TUTORIAL_STEP_COUNT - 1) {
-      this.goToStep(stepIdx + 1);
+      this.goToStep(stepIdx + 1, true);
     } else {
       // All 5 tutorial steps completed -> hide cursor & trigger completion modal!
       this.deps.cursorEl.classList.add('hidden');
@@ -311,17 +311,36 @@ export class TutorialController {
     }
   }
 
-  private async runStepOnce(stepIdx: number, token: number): Promise<boolean> {
+  private async runStepOnce(stepIdx: number, token: number, continuous: boolean): Promise<boolean> {
     const game = this.deps.getGame();
     const scene = this.deps.getScene();
 
     scene.clearDemoDrag();
     scene.setDemoHighlight(null);
-    game.restartFresh();
     this.deps.resetBtnEl.classList.remove('tutorial-pulse');
-    this.deps.cursorEl.classList.add('hidden');
 
-    if (!(await this.wait(280, token))) return false;
+    // Only reset the board when jumping manually to a step (or starting from Step 0).
+    // During continuous playback, every step inherits the previous step's live board state!
+    if (!continuous || stepIdx === 0) {
+      game.restartFresh();
+      this.deps.cursorEl.classList.add('hidden');
+      if (stepIdx === 2) {
+        game.placeDevice('lamp', 'ac-2', false);
+        game.placeDevice('monitor', 'ac-3', false);
+        game.placeDevice('laptop', 'ac-1', false);
+      } else if (stepIdx === 3) {
+        game.placeDevice('lamp', 'ac-2', false);
+        game.placeDevice('monitor', 'ac-3', false);
+        game.placeDevice('laptop', 'ac-1', false);
+        game.rotateDevice('laptop', false);
+        game.rotateDevice('laptop', false);
+      } else if (stepIdx === 4) {
+        game.placeDevice('lamp', 'ac-2', false);
+        game.placeDevice('monitor', 'ac-3', false);
+        game.placeDevice('laptop', 'ac-1', false);
+      }
+      if (!(await this.wait(280, token))) return false;
+    }
 
     switch (stepIdx) {
       case 0:
@@ -333,13 +352,13 @@ export class TutorialController {
       case 3:
         return this.stepUsbAndChargers(token);
       case 4:
-        return this.stepOrbitAndReset(token);
+        return this.stepResetThenOrbit(token);
       default:
         return false;
     }
   }
 
-  /** Step 1: Drag plugs onto outlets (clean 3/4 view centered on AC outlets & desk plugs) */
+  /** Step 1: Drag plugs onto outlets (leaves lamp on ac-2 & monitor on ac-3 for next step!) */
   private async stepDragAndDrop(token: number): Promise<boolean> {
     const game = this.deps.getGame();
     const scene = this.deps.getScene();
@@ -347,7 +366,7 @@ export class TutorialController {
     scene.setDemoCameraView(1.72, 0.8, 10.4, new THREE.Vector3(-0.35, -0.25, -0.05));
     if (!(await this.wait(320, token))) return false;
 
-    const ac1 = scene.getSocketWorldPos('ac-1')!;
+    const ac2 = scene.getSocketWorldPos('ac-2')!;
     if (!(await this.enterCursorFromCenterToWorld(() => scene.getDeviceCenterWorld('lamp')!, token))) {
       return false;
     }
@@ -356,17 +375,17 @@ export class TutorialController {
       return false;
     }
 
-    if (!(await this.animateDragEntity('device', 'lamp', ac1, 820, token))) return false;
+    if (!(await this.animateDragEntity('device', 'lamp', ac2, 820, token))) return false;
     scene.clearDemoDrag();
     scene.setDemoHighlight(null);
-    game.placeDevice('lamp', 'ac-1', false);
-    if (!(await this.holdCursorAtWorld(() => ac1, 480, token))) return false;
+    game.placeDevice('lamp', 'ac-2', false);
+    if (!(await this.holdCursorAtWorld(() => ac2, 420, token))) return false;
 
     // Slightly pan forward to frame monitor + ac-3 cleanly
     scene.setDemoCameraView(1.58, 0.78, 9.6, new THREE.Vector3(0.05, -0.18, 0.1));
     const monPos = scene.getDeviceCenterWorld('monitor')!;
     const ac3 = scene.getSocketWorldPos('ac-3')!;
-    if (!(await this.animateMoveCursorWorld(ac1, monPos, 460, token))) return false;
+    if (!(await this.animateMoveCursorWorld(ac2, monPos, 460, token))) return false;
     scene.setDemoHighlight({ kind: 'device', id: 'monitor' });
     if (!(await this.holdCursorAtWorld(() => scene.getDeviceCenterWorld('monitor')!, 260, token))) {
       return false;
@@ -376,25 +395,24 @@ export class TutorialController {
     scene.clearDemoDrag();
     scene.setDemoHighlight(null);
     game.placeDevice('monitor', 'ac-3', false);
-    return this.holdCursorAtWorld(() => ac3, 520, token);
+    return this.holdCursorAtWorld(() => ac3, 460, token);
   }
 
-  /** Step 2: Interference against red power switch -> auto close-up on the collision point! */
+  /** Step 2: Interference against red power switch -> leaves laptop on ac-1 for Step 3 to rotate! */
   private async stepInterference(token: number): Promise<boolean> {
     const game = this.deps.getGame();
     const scene = this.deps.getScene();
 
-    // Frame the back half of the desk + red switch + ac-1/ac-2
+    // Frame the back half of the desk + red switch + ac-1
     scene.setDemoCameraView(1.42, 0.78, 9.2, new THREE.Vector3(-1.55, -0.15, 0.1));
-    if (!(await this.wait(360, token))) return false;
+    if (!(await this.wait(320, token))) return false;
 
     const ac1 = scene.getSocketWorldPos('ac-1')!;
-    const ac2 = scene.getSocketWorldPos('ac-2')!;
     if (!(await this.enterCursorFromCenterToWorld(() => scene.getDeviceCenterWorld('laptop')!, token))) {
       return false;
     }
     scene.setDemoHighlight({ kind: 'device', id: 'laptop' });
-    if (!(await this.holdCursorAtWorld(() => scene.getDeviceCenterWorld('laptop')!, 300, token))) {
+    if (!(await this.holdCursorAtWorld(() => scene.getDeviceCenterWorld('laptop')!, 280, token))) {
       return false;
     }
 
@@ -405,35 +423,17 @@ export class TutorialController {
     game.placeDevice('laptop', 'ac-1', false);
 
     // Zoom & swing directly onto the red power switch collision so the overlap is unmistakable!
-    scene.setDemoCameraView(0.62, 0.66, 6.4, new THREE.Vector3(-2.0, 0.12, 0.8));
-    if (!(await this.holdCursorAtWorld(() => scene.getDeviceCenterWorld('laptop')!, 1450, token))) {
-      return false;
-    }
-
-    // Pull back slightly and slide laptop cleanly over to ac-2 -> conflict disappears!
-    scene.setDemoCameraView(0.88, 0.72, 7.6, new THREE.Vector3(-1.35, 0.08, 0.78));
-    if (!(await this.animateDragEntity('device', 'laptop', ac2, 780, token))) return false;
-    scene.clearDemoDrag();
-    scene.setDemoHighlight(null);
-    game.placeDevice('laptop', 'ac-2', false);
-    return this.holdCursorAtWorld(() => scene.getDeviceCenterWorld('laptop')!, 600, token);
+    // Leave laptop seated right here so Step 3 taps & rotates it in place without resetting!
+    scene.setDemoCameraView(0.58, 0.68, 6.2, new THREE.Vector3(-1.95, 0.14, 0.8));
+    return this.holdCursorAtWorld(() => scene.getDeviceCenterWorld('laptop')!, 1350, token);
   }
 
-  /** Step 3: Tap plug to rotate 90° (pins half-out!) -> 180° (flips clear of red switch!) */
+  /** Step 3: Tap laptop RIGHT IN PLACE on ac-1 (90° pins out -> 180° flips clear of red switch!) */
   private async stepTapRotate(token: number): Promise<boolean> {
-    const game = this.deps.getGame();
     const scene = this.deps.getScene();
 
-    // Immediately focus tightly on ac-1 & the red switch from an oblique low angle
-    // so both the switch collision and the lifted metal prongs at 90° are super clear!
-    game.placeDevice('laptop', 'ac-1', false);
     scene.setDemoCameraView(0.58, 0.68, 6.2, new THREE.Vector3(-1.95, 0.14, 0.8));
-    if (!(await this.wait(520, token))) return false;
-
-    if (!(await this.enterCursorFromCenterToWorld(() => scene.getDeviceCenterWorld('laptop')!, token))) {
-      return false;
-    }
-    if (!(await this.holdCursorAtWorld(() => scene.getDeviceCenterWorld('laptop')!, 320, token))) {
+    if (!(await this.holdCursorAtWorld(() => scene.getDeviceCenterWorld('laptop')!, 380, token))) {
       return false;
     }
 
@@ -446,7 +446,7 @@ export class TutorialController {
     // 2nd tap: 180° -> asymmetric body flips away from the red switch and drops in cleanly!
     if (!(await this.animateTapEntity('device', 'laptop', token))) return false;
     scene.setDemoHighlight(null);
-    return this.holdCursorAtWorld(() => scene.getDeviceCenterWorld('laptop')!, 750, token);
+    return this.holdCursorAtWorld(() => scene.getDeviceCenterWorld('laptop')!, 700, token);
   }
 
   /** Step 4: Close-up on USB connector pull -> close-up on upside-down USB-A flip -> swap charger! */
@@ -516,25 +516,43 @@ export class TutorialController {
     return this.holdCursorAtWorld(() => scene.getDeviceCenterWorld('earbuds')!, 600, token);
   }
 
-  /** Step 5: Sweep camera orbit smoothly + glide pointer up to ↺ Reset button */
-  private async stepOrbitAndReset(token: number): Promise<boolean> {
+  /** Step 5: FIRST tap ↺ Reset button to clear the board, THEN sweep camera orbit smoothly! */
+  private async stepResetThenOrbit(token: number): Promise<boolean> {
     const game = this.deps.getGame();
     const scene = this.deps.getScene();
 
     scene.resetCamera();
-    game.placeDevice('lamp', 'ac-1', false);
-    game.placeDevice('laptop', 'ac-2', false);
-    game.placeDevice('monitor', 'ac-3', false);
+    if (!(await this.wait(380, token))) return false;
+
+    // 1. Move animated pointer up to the ↺ Reset button & clear the board cleanly!
+    const btnPt = this.getElementCenterInViewport(this.deps.resetBtnEl);
+    this.deps.resetBtnEl.classList.add('tutorial-pulse');
+    if (!(await this.enterCursorFromCenterToScreen(btnPt.x, btnPt.y, token, 580))) return false;
+
+    this.setCursorScreen(btnPt.x, btnPt.y, true);
+    this.triggerRippleAt(btnPt.x, btnPt.y);
+    game.restartFresh();
+    if (!(await this.wait(360, token))) return false;
+    this.setCursorScreen(btnPt.x, btnPt.y, false);
+    this.deps.resetBtnEl.classList.remove('tutorial-pulse');
     if (!(await this.wait(420, token))) return false;
 
-    // Show sweeping camera orbit by dragging in guaranteed-empty upper desk space
-    // (works cleanly on both portrait phones and square PC frames without crossing any plugs!)
+    // 2. Sweep camera orbit smoothly by dragging in guaranteed-empty upper desk space!
     const w = this.deps.viewportEl.clientWidth || 400;
     const h = this.deps.viewportEl.clientHeight || 400;
     const startX = w * 0.5;
     const startY = Math.max(76, h * 0.2);
     const sweepAmp = Math.min(w * 0.16, 68);
-    if (!(await this.enterCursorFromCenterToScreen(startX, startY, token))) return false;
+    if (
+      !(await this.tween(520, token, (t) => {
+        const x = THREE.MathUtils.lerp(btnPt.x, startX, t);
+        const y = THREE.MathUtils.lerp(btnPt.y, startY, t);
+        this.setCursorScreen(x, y, false);
+      }))
+    ) {
+      return false;
+    }
+
     this.setCursorScreen(startX, startY, true);
     if (
       !(await this.tween(1150, token, (t) => {
@@ -547,28 +565,6 @@ export class TutorialController {
     }
     this.setCursorScreen(startX, startY, false);
     scene.resetCamera();
-    if (!(await this.wait(420, token))) return false;
-
-    // Move animated pointer right up to the ↺ Reset button in the top HUD!
-    const btnPt = this.getElementCenterInViewport(this.deps.resetBtnEl);
-    this.deps.resetBtnEl.classList.add('tutorial-pulse');
-    if (
-      !(await this.tween(680, token, (t) => {
-        const x = THREE.MathUtils.lerp(startX, btnPt.x, t);
-        const y = THREE.MathUtils.lerp(startY, btnPt.y, t);
-        this.setCursorScreen(x, y, false);
-      }))
-    ) {
-      return false;
-    }
-
-    // Tap the ↺ Reset button -> everything cleanly returns to the desk!
-    this.setCursorScreen(btnPt.x, btnPt.y, true);
-    this.triggerRippleAt(btnPt.x, btnPt.y);
-    game.restartFresh();
-    if (!(await this.wait(320, token))) return false;
-    this.setCursorScreen(btnPt.x, btnPt.y, false);
-    this.deps.resetBtnEl.classList.remove('tutorial-pulse');
-    return this.wait(650, token);
+    return this.wait(550, token);
   }
 }
