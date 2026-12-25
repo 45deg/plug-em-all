@@ -49,7 +49,7 @@ describe('JP/EN localization and SNS share intent builders', () => {
       gameUrl: url,
     };
     const jaMsg = buildShareMessage(jaPayload);
-    expect(jaMsg).toContain('基本のデスク');
+    expect(jaMsg).toContain('まずはここから');
     expect(jaMsg).toContain('00:05.93');
     expect(jaMsg).toContain('5手');
     expect(jaMsg).toContain('#PlugEmAll');
@@ -73,7 +73,7 @@ describe('JP/EN localization and SNS share intent builders', () => {
 
     const enPayload = { ...jaPayload, lang: 'en' as const, isNewBest: false };
     const enClip = buildClipboardShareText(enPayload);
-    expect(enClip).toContain('Basic Desk');
+    expect(enClip).toContain('First Desk');
     expect(enClip).toContain('Rank S');
     expect(enClip).toContain('5 moves');
     expect(enClip).toContain(url);
