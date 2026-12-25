@@ -21,12 +21,15 @@ import {
   type ClearRecordResult,
 } from './core/storage';
 import type { StageDefinition } from './core/types';
+import { ResultEffects } from './scene/ResultEffects';
 import { StageScene } from './scene/StageScene';
 import { TUTORIAL_STEP_COUNT, TutorialController } from './scene/TutorialController';
 
 type AppScreen = 'title' | 'tutorial' | 'countdown' | 'playing' | 'cleared';
 
 const viewportEl = document.getElementById('viewport')!;
+const playFxCanvasEl = document.getElementById('play-fx-canvas') as HTMLCanvasElement;
+const comboPopEl = document.getElementById('combo-pop')!;
 const hudTopEl = document.getElementById('hud-top')!;
 const stageBadgeEl = document.getElementById('stage-badge')!;
 const timerPillEl = document.getElementById('timer-pill')!;
@@ -77,6 +80,8 @@ const btnTutDoneReplay = document.getElementById('btn-tut-done-replay') as HTMLB
 const btnTutDoneTitle = document.getElementById('btn-tut-done-title') as HTMLButtonElement;
 
 const resultOverlayEl = document.getElementById('result-overlay')!;
+const resultFxCanvasEl = document.getElementById('result-fx-canvas') as HTMLCanvasElement;
+const resultCardEl = document.getElementById('result-card')!;
 const resultKickerEl = document.getElementById('result-kicker')!;
 const resultHeadingEl = document.getElementById('result-heading')!;
 const resultRankEl = document.getElementById('result-rank')!;
@@ -105,6 +110,8 @@ const btnResultTitle = document.getElementById('btn-result-title') as HTMLButton
 const btnReturnResult = document.getElementById('btn-return-result') as HTMLButtonElement;
 
 const sfx = new SoundEffects();
+const playFx = new ResultEffects(playFxCanvasEl);
+const resultFx = new ResultEffects(resultFxCanvasEl);
 let lang: Language = loadLanguage();
 let screen: AppScreen = 'title';
 let selectedStageId = STAGES[0].id;
@@ -113,7 +120,11 @@ let game: GameStateManager;
 let stageScene: StageScene;
 let unsubscribeGame: (() => void) | null = null;
 let countdownTimers: number[] = [];
+let resultAnimTimers: number[] = [];
+let resultRollRafId = 0;
 let copyResetTimer = 0;
+let comboCount = 0;
+let comboHideTimer = 0;
 let lastSnapshotDataUrl = '';
 let lastClearSnap: GameSnapshot | null = null;
 let lastClearSaved: ClearRecordResult | null = null;
@@ -322,7 +333,36 @@ function renderTitleScreen(): void {
   }
 }
 
+function resetCombo(): void {
+  comboCount = 0;
+  window.clearTimeout(comboHideTimer);
+  comboPopEl.classList.add('hidden');
+  comboPopEl.classList.remove('animate', 'tier-3', 'tier-4', 'tier-5');
+}
+
+function triggerComboPop(combo: number): void {
+  if (combo < 2 || screen !== 'playing') return;
+  const suffix = combo >= 5 ? ' ✨' : combo >= 4 ? ' 🔥' : combo >= 3 ? ' ⚡' : '!';
+  comboPopEl.textContent = `${combo} COMBO${suffix}`;
+  comboPopEl.classList.remove('hidden', 'animate', 'tier-3', 'tier-4', 'tier-5');
+  if (combo >= 5) comboPopEl.classList.add('tier-5');
+  else if (combo >= 4) comboPopEl.classList.add('tier-4');
+  else if (combo >= 3) comboPopEl.classList.add('tier-3');
+  void comboPopEl.offsetWidth;
+  comboPopEl.classList.add('animate');
+
+  playFx.sparkAt(0.5, 0.22, combo);
+
+  window.clearTimeout(comboHideTimer);
+  comboHideTimer = window.setTimeout(() => {
+    comboPopEl.classList.add('hidden');
+    comboPopEl.classList.remove('animate');
+  }, 860);
+}
+
 function showTitleScreen(): void {
+  resetCombo();
+  playFx.stop();
   tutorial.stop();
   tutorialPanelEl.classList.add('hidden');
   tutorialCompleteOverlayEl.classList.add('hidden');
@@ -438,16 +478,31 @@ function renderUI(snap: GameSnapshot, event?: GameEvent): void {
       case 'placed_on_adapter':
       case 'adapter_placed':
       case 'adapter_placed_on_adapter':
-        if (event.valid) sfx.playSnap();
-        else sfx.playConflict();
+        if (event.valid) {
+          if (screen === 'playing') {
+            comboCount += 1;
+            sfx.playSnap(comboCount);
+            triggerComboPop(comboCount);
+          } else {
+            sfx.playSnap(1);
+          }
+        } else {
+          resetCombo();
+          sfx.playConflict();
+        }
         break;
       case 'rotated':
       case 'adapter_rotated':
-        if (event.valid) sfx.playRotate();
-        else sfx.playConflict();
+        if (event.valid) {
+          sfx.playRotate();
+        } else {
+          resetCombo();
+          sfx.playConflict();
+        }
         break;
       case 'unplugged':
       case 'adapter_unplugged':
+        resetCombo();
         sfx.playUnplug();
         break;
       case 'cleared': {
@@ -467,6 +522,7 @@ function renderUI(snap: GameSnapshot, event?: GameEvent): void {
         break;
       }
       case 'reset':
+        resetCombo();
         hideResultModal();
         stageScene.resetCamera();
         break;
@@ -511,13 +567,82 @@ function populateResultTexts(snap: GameSnapshot, saved: ClearRecordResult): void
   if (usbDirect > 0) bonuses.push(t.bonusDirectUsb(usbDirect));
 
   resultBonusesEl.innerHTML = bonuses
-    .map((label) => `<span class="bonus-tag">${label}</span>`)
+    .map(
+      (label, i) =>
+        `<span class="bonus-tag" style="animation-delay: ${460 + i * 95}ms">${label}</span>`
+    )
     .join('');
 
   btnShareImage.textContent = t.shareWithImageBtn;
   btnShareImage.classList.remove('copied');
   btnShareCopy.textContent = t.copyLabel;
   btnShareCopy.classList.remove('copied');
+}
+
+function clearResultAnimations(): void {
+  cancelAnimationFrame(resultRollRafId);
+  for (const id of resultAnimTimers) window.clearTimeout(id);
+  resultAnimTimers = [];
+  resultFx.stop();
+  resultCardEl.classList.remove('slam');
+  resultRankEl.classList.remove('rank-slam');
+}
+
+function playResultDopamineSequence(snap: GameSnapshot, saved: ClearRecordResult): void {
+  clearResultAnimations();
+  const clearMs = snap.clearTimeMs ?? snap.elapsedMs;
+  const rank = snap.rank ?? 'C';
+
+  // 1. Immediate confetti + electric sparks cannon burst!
+  resultFx.burst(rank, saved.isNewBest);
+
+  // 2. Slot-machine time roll-up (00:00.00 -> clearMs over 460ms with rising digital tick SFX!)
+  const rollDuration = 460;
+  const startTime = performance.now();
+  let lastTickStep = -1;
+  resultRankEl.style.opacity = '0';
+
+  const rollFrame = (now: number): void => {
+    const raw = Math.min(1, (now - startTime) / rollDuration);
+    const eased = 1 - Math.pow(1 - raw, 3);
+    resultTimeEl.textContent = formatTimeMs(Math.round(clearMs * eased));
+
+    const tickStep = Math.floor(raw * 10);
+    if (tickStep > lastTickStep && raw < 1) {
+      lastTickStep = tickStep;
+      sfx.playResultTick(raw);
+    }
+
+    if (raw < 1) {
+      resultRollRafId = requestAnimationFrame(rollFrame);
+      return;
+    }
+
+    // 3. Final lock-in: Rank stamp SLAM + card micro-shake + bass/chime impact!
+    resultTimeEl.textContent = formatTimeMs(clearMs);
+    resultRankEl.style.opacity = '';
+    resultRankEl.classList.remove('rank-slam');
+    resultCardEl.classList.remove('slam');
+    void resultRankEl.offsetWidth;
+    resultRankEl.classList.add('rank-slam');
+    resultCardEl.classList.add('slam');
+    sfx.playRankSlam(rank === 'S' || rank === 'A' || saved.isNewBest);
+
+    // Extra second celebratory burst for S rank or NEW BEST!
+    if (rank === 'S' || saved.isNewBest) {
+      resultFx.burst(rank, saved.isNewBest);
+    }
+  };
+  resultRollRafId = requestAnimationFrame(rollFrame);
+
+  // 4. Staggered bonus pop SFX synced with each bonus-tag CSS pop-in!
+  const bonusCount = resultBonusesEl.children.length;
+  for (let i = 0; i < bonusCount; i++) {
+    const tid = window.setTimeout(() => {
+      if (screen === 'cleared') sfx.playBonusPop(i);
+    }, 460 + i * 95);
+    resultAnimTimers.push(tid);
+  }
 }
 
 function showResultModal(snap: GameSnapshot, saved: ClearRecordResult): void {
@@ -531,6 +656,7 @@ function showResultModal(snap: GameSnapshot, saved: ClearRecordResult): void {
     resultSnapshotEl.src = lastSnapshotDataUrl;
     populateResultTexts(snap, saved);
     resultOverlayEl.classList.remove('hidden');
+    playResultDopamineSequence(snap, saved);
   };
 
   stageScene.moveToClearShowcaseAndCapture(openModalWithShot);
@@ -544,6 +670,7 @@ function showResultModal(snap: GameSnapshot, saved: ClearRecordResult): void {
 }
 
 function hideResultModal(): void {
+  clearResultAnimations();
   resultOverlayEl.classList.add('hidden');
   btnReturnResult.classList.add('hidden');
 }

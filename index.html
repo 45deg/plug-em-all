@@ -43,6 +43,8 @@
       <div class="game-frame">
         <!-- 3D WebGL Viewport (100% pure direct-manipulation play area) -->
         <div id="viewport" class="viewport"></div>
+        <canvas class="play-fx-canvas" id="play-fx-canvas" aria-hidden="true"></canvas>
+        <div class="combo-pop hidden" id="combo-pop" aria-live="polite"></div>
 
         <!-- Minimal Top HUD (hidden on Title Screen) -->
         <header class="hud-top hidden" id="hud-top">
@@ -180,7 +182,8 @@
 
         <!-- Stage Clear Overlay -->
         <div class="result-overlay hidden" id="result-overlay">
-          <div class="result-card">
+          <canvas class="result-fx-canvas" id="result-fx-canvas" aria-hidden="true"></canvas>
+          <div class="result-card" id="result-card">
             <div class="result-kicker" id="result-kicker">ALL PLUGGED IN!</div>
             <h2 class="result-heading" id="result-heading">STAGE 1 CLEAR</h2>
 

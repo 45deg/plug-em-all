@@ -85,6 +85,59 @@ textarea {
   cursor: grabbing;
 }
 
+/* In-game No-Mistake Combo FX */
+.play-fx-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 12;
+}
+
+.combo-pop {
+  position: absolute;
+  top: max(68px, calc(env(safe-area-inset-top) + 58px));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 13;
+  pointer-events: none;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  padding: 5px 16px;
+  border-radius: 999px;
+  color: #ffffff;
+  background: linear-gradient(135deg, #0284c7 0%, #38bdf8 100%);
+  box-shadow: 0 8px 22px rgba(2, 132, 199, 0.38);
+  white-space: nowrap;
+}
+
+.combo-pop.tier-3 {
+  font-size: 22px;
+  background: linear-gradient(135deg, #f59e0b 0%, #facc15 100%);
+  color: #0f172a;
+  box-shadow: 0 10px 26px rgba(245, 158, 11, 0.45);
+}
+
+.combo-pop.tier-4 {
+  font-size: 24px;
+  background: linear-gradient(135deg, #ef4444 0%, #f59e0b 100%);
+  color: #ffffff;
+  box-shadow: 0 10px 28px rgba(239, 68, 68, 0.5);
+}
+
+.combo-pop.tier-5 {
+  font-size: 26px;
+  background: linear-gradient(135deg, #a855f7 0%, #ec4899 50%, #f59e0b 100%);
+  color: #ffffff;
+  box-shadow: 0 12px 32px rgba(236, 72, 153, 0.55);
+}
+
+.combo-pop.animate {
+  animation: combo-burst 0.85s cubic-bezier(0.16, 1.4, 0.3, 1) forwards;
+}
+
 /* Minimal Single-Row Top HUD */
 .hud-top {
   position: absolute;
@@ -909,7 +962,18 @@ textarea {
   animation: fade-in 0.22s ease;
 }
 
+.result-fx-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 32;
+}
+
 .result-card {
+  position: relative;
+  z-index: 31;
   width: 100%;
   max-width: 500px;
   max-height: 94%;
@@ -924,6 +988,10 @@ textarea {
   gap: 12px;
   transform: rotate(0.05deg);
   animation: pop-up 0.24s ease-out;
+}
+
+.result-card.slam {
+  animation: card-slam 0.28s cubic-bezier(0.22, 1.4, 0.36, 1);
 }
 
 .result-kicker {
@@ -953,6 +1021,8 @@ textarea {
 }
 
 .rank-badge {
+  position: relative;
+  overflow: hidden;
   width: 64px;
   height: 64px;
   border-radius: 18px;
@@ -963,6 +1033,30 @@ textarea {
   color: #ffffff;
   background: linear-gradient(135deg, #f59e0b 0%, #ef4444 100%);
   box-shadow: 0 8px 18px rgba(245, 158, 11, 0.35);
+}
+
+.rank-badge.rank-slam {
+  animation: rank-stamp 0.42s cubic-bezier(0.16, 1.38, 0.3, 1);
+}
+
+.rank-badge.rank-S::after {
+  content: '';
+  position: absolute;
+  inset: -40% -60%;
+  background: linear-gradient(
+    115deg,
+    transparent 35%,
+    rgba(255, 255, 255, 0.72) 50%,
+    transparent 65%
+  );
+  animation: sheen-sweep 1.8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.rank-badge.rank-S {
+  box-shadow:
+    0 10px 26px rgba(245, 158, 11, 0.55),
+    0 0 0 3px rgba(250, 204, 21, 0.45);
 }
 
 .rank-badge.rank-A {
@@ -1004,6 +1098,7 @@ textarea {
   background: linear-gradient(135deg, #f59e0b 0%, #ef4444 100%);
   color: #ffffff;
   letter-spacing: 0.03em;
+  animation: best-bounce 0.55s cubic-bezier(0.2, 1.45, 0.35, 1), best-glow 1.4s ease-in-out infinite;
 }
 
 .result-best-sub {
@@ -1073,6 +1168,9 @@ textarea {
   border-radius: 999px;
   background: #f1f5f9;
   color: #334155;
+  opacity: 0;
+  transform: scale(0.7);
+  animation: bonus-pop 0.34s cubic-bezier(0.18, 1.45, 0.32, 1) forwards;
 }
 
 .snapshot-wrap {
@@ -1351,5 +1449,100 @@ textarea {
   100% {
     opacity: 0;
     transform: translate(-50%, -50%) scale(1.65);
+  }
+}
+
+@keyframes rank-stamp {
+  0% {
+    opacity: 0;
+    transform: scale(2.4) rotate(-14deg);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(0.92) rotate(3deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes card-slam {
+  0% {
+    transform: translateY(0) rotate(0.05deg);
+  }
+  25% {
+    transform: translateY(4px) scale(0.992) rotate(0.05deg);
+  }
+  65% {
+    transform: translateY(-2px) scale(1.005) rotate(0.05deg);
+  }
+  100% {
+    transform: rotate(0.05deg);
+  }
+}
+
+@keyframes sheen-sweep {
+  0% {
+    transform: translateX(-110%);
+  }
+  45%,
+  100% {
+    transform: translateX(130%);
+  }
+}
+
+@keyframes best-bounce {
+  0% {
+    opacity: 0;
+    transform: scale(0.4) translateY(-6px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes best-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 14px 3px rgba(245, 158, 11, 0.65);
+  }
+}
+
+@keyframes bonus-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.65) translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes combo-burst {
+  0% {
+    opacity: 0;
+    transform: translateX(-50%) scale(0.55) translateY(10px);
+  }
+  22% {
+    opacity: 1;
+    transform: translateX(-50%) scale(1.12) translateY(0);
+  }
+  42% {
+    opacity: 1;
+    transform: translateX(-50%) scale(1) translateY(0);
+  }
+  78% {
+    opacity: 1;
+    transform: translateX(-50%) scale(1) translateY(-4px);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-50%) scale(0.92) translateY(-14px);
   }
 }
