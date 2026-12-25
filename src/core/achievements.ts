@@ -210,7 +210,7 @@ export const SPECIAL_ACHIEVEMENTS: AchievementDefinition[] = [
   },
   {
     id: ACHIEVEMENT_FULL_SOCKETS,
-    labelJa: '🧩 満席御礼！',
+    labelJa: '🧩 全部挿せた！',
     labelEn: '🧩 Zero Empty Ports',
     shortLabel: 'Full',
     checkSnapshot: checkFullSocketsSnapshot,

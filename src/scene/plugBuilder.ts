@@ -856,6 +856,111 @@ export function buildAdapterVisual(adapter: AdapterDefinition): AdapterVisual {
   const prongsGroup = buildMetallicBlades(ownerData, adapter.pinType === 'ac-3pin');
   root.add(prongsGroup);
 
+  // Iconic 2P-to-3P conversion adapter visual: ribbed body, curved green/yellow ground wire & metallic Y-fork terminal
+  const is2Pto3P =
+    adapter.pinType === 'ac-2pin' &&
+    adapter.ports.length === 1 &&
+    adapter.ports[0].type === 'ac' &&
+    adapter.ports[0].supports3Pin !== false;
+  if (is2Pto3P) {
+    const wireGroup = new THREE.Group();
+    wireGroup.userData = ownerData;
+
+    // Subtle molded grip ribs along the black housing
+    const ribMat = new THREE.MeshStandardMaterial({
+      color: light ? 0xe2e8f0 : 0x1c1f24,
+      roughness: 0.68,
+      metalness: 0.04,
+    });
+    for (let i = -2; i <= 2; i++) {
+      const rib = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.032, 0.64), ribMat);
+      rib.position.set(0, 0.34 + i * 0.1, 0);
+      rib.userData = ownerData;
+      wireGroup.add(rib);
+    }
+
+    // Strain relief boot on the ground-hole (+Z) side of the housing
+    const bootMat = new THREE.MeshStandardMaterial({
+      color: light ? 0xcbd5e1 : 0x18181b,
+      roughness: 0.62,
+    });
+    const boot = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.092, 0.16, 10), bootMat);
+    boot.rotation.x = Math.PI / 2;
+    boot.position.set(0, 0.24, 0.4);
+    boot.castShadow = true;
+    boot.userData = ownerData;
+    wireGroup.add(boot);
+
+    // Green & yellow striped wire texture (classic Japanese grounding wire)
+    const stripeCanvas = document.createElement('canvas');
+    stripeCanvas.width = 64;
+    stripeCanvas.height = 64;
+    const sctx = stripeCanvas.getContext('2d')!;
+    sctx.fillStyle = '#facc15';
+    sctx.fillRect(0, 0, 64, 64);
+    sctx.fillStyle = '#16a34a';
+    sctx.fillRect(0, 0, 64, 24);
+    const wireTex = new THREE.CanvasTexture(stripeCanvas);
+    wireTex.wrapS = THREE.RepeatWrapping;
+    wireTex.wrapT = THREE.RepeatWrapping;
+    wireTex.repeat.set(1, 2);
+
+    // Smooth S-curve arching outward (+Z) and up (+Y) so it's unmistakable both on the desk and plugged in!
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0.24, 0.44),
+      new THREE.Vector3(0, 0.36, 0.72),
+      new THREE.Vector3(0.08, 0.62, 0.86),
+      new THREE.Vector3(0.02, 0.86, 0.64),
+      new THREE.Vector3(-0.08, 0.96, 0.38),
+    ]);
+    const wireGeo = new THREE.TubeGeometry(curve, 24, 0.036, 8, false);
+    const wireMat = new THREE.MeshStandardMaterial({
+      map: wireTex,
+      roughness: 0.42,
+      metalness: 0.04,
+    });
+    const wireMesh = new THREE.Mesh(wireGeo, wireMat);
+    wireMesh.castShadow = true;
+    wireMesh.userData = ownerData;
+    wireGroup.add(wireMesh);
+
+    // Silver metallic U-shaped spade/fork terminal (Y端子) at the tip of the ground wire
+    const forkMat = new THREE.MeshStandardMaterial({
+      color: 0xd4d4d8,
+      roughness: 0.22,
+      metalness: 0.92,
+    });
+    const endPt = curve.getPoint(1);
+    const tangent = curve.getTangent(1).normalize();
+    const forkGroup = new THREE.Group();
+    forkGroup.position.copy(endPt);
+    forkGroup.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tangent);
+    forkGroup.userData = ownerData;
+
+    const crimp = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.044, 0.11, 8), forkMat);
+    crimp.position.y = 0.04;
+    crimp.userData = ownerData;
+    forkGroup.add(crimp);
+
+    const baseBar = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.04, 0.026), forkMat);
+    baseBar.position.y = 0.1;
+    baseBar.userData = ownerData;
+    forkGroup.add(baseBar);
+
+    const tineL = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.12, 0.026), forkMat);
+    tineL.position.set(-0.058, 0.16, 0);
+    tineL.userData = ownerData;
+    forkGroup.add(tineL);
+
+    const tineR = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.12, 0.026), forkMat);
+    tineR.position.set(0.058, 0.16, 0);
+    tineR.userData = ownerData;
+    forkGroup.add(tineR);
+
+    wireGroup.add(forkGroup);
+    root.add(wireGroup);
+  }
+
   const setHighlight = (highlightMode: PlugHighlightMode, pulsePhase = 0): void => {
     if (highlightMode === 'none') {
       outlineGroup.visible = false;

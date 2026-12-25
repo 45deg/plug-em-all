@@ -396,12 +396,7 @@ export function create2Pto3PAdapter(opts: {
     pinType: 'ac-2pin',
     initialRotation: opts.initialRotation ?? 0,
     homePosition: opts.homePosition,
-    boxes: [
-      { cx: 0, cy: 0.34, cz: 0, w: 0.78, h: 0.68, d: 0.72, part: 'body' },
-      // Iconic green/yellow ground wire tab sticking slightly off the side
-      { cx: 0, cy: 0.36, cz: -0.44, w: 0.14, h: 0.14, d: 0.18, part: 'accent', color: '#22c55e' },
-      { cx: 0.12, cy: 0.36, cz: -0.52, w: 0.22, h: 0.1, d: 0.1, part: 'accent', color: '#eab308' },
-    ],
+    boxes: [{ cx: 0, cy: 0.34, cz: 0, w: 0.78, h: 0.68, d: 0.72, part: 'body' }],
     ports: [
       {
         id: 'ac-3p',
