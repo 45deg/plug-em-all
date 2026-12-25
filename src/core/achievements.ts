@@ -123,19 +123,73 @@ export function isSolutionMonochromeFaces(
 }
 
 function checkFullSocketsSnapshot(snap: GameSnapshot): boolean {
-  const used = new Set<string>();
+  const usedStripSockets = new Set<string>();
+  const usedAdapterPorts = new Set<string>();
+  const activeAdapterIds = new Set<string>();
+
   for (const ad of Object.values(snap.adapters)) {
-    if (ad.socketId) used.add(ad.socketId);
+    if (ad.socketId) {
+      usedStripSockets.add(ad.socketId);
+      activeAdapterIds.add(ad.adapterId);
+    } else if (ad.hostAdapterId && ad.hostPortId) {
+      usedAdapterPorts.add(`${ad.hostAdapterId}:${ad.hostPortId}`);
+      activeAdapterIds.add(ad.adapterId);
+    }
   }
   for (const p of Object.values(snap.placements)) {
-    if (p.socketId) used.add(p.socketId);
+    if (p.socketId) {
+      usedStripSockets.add(p.socketId);
+    } else if (p.hostAdapterId && p.hostPortId) {
+      usedAdapterPorts.add(`${p.hostAdapterId}:${p.hostPortId}`);
+    }
   }
-  return snap.stage.strip.sockets.length > 0 && used.size === snap.stage.strip.sockets.length;
+
+  if (snap.stage.strip.sockets.length === 0) return false;
+  if (usedStripSockets.size !== snap.stage.strip.sockets.length) return false;
+
+  for (const adId of activeAdapterIds) {
+    const def = snap.stage.adapters.find((a) => a.id === adId);
+    if (!def) continue;
+    for (const port of def.ports) {
+      if (!usedAdapterPorts.has(`${adId}:${port.id}`)) {
+        return false;
+      }
+    }
+  }
+  return true;
 }
 
 function isSolutionFullSockets(stage: StageDefinition, solution: StageSolution): boolean {
-  const used = new Set(solution.entries.map((e) => e.socketId));
-  return stage.strip.sockets.length > 0 && used.size === stage.strip.sockets.length;
+  const usedStripSockets = new Set<string>();
+  const usedAdapterPorts = new Set<string>();
+  const activeAdapterIds = new Set<string>();
+
+  for (const entry of solution.entries) {
+    usedStripSockets.add(entry.socketId);
+    if (entry.adapterChain && entry.adapterChain.length > 0) {
+      for (const link of entry.adapterChain) {
+        activeAdapterIds.add(link.adapterId);
+        usedAdapterPorts.add(`${link.adapterId}:${link.portId}`);
+      }
+    } else if (entry.adapterId && entry.portId) {
+      activeAdapterIds.add(entry.adapterId);
+      usedAdapterPorts.add(`${entry.adapterId}:${entry.portId}`);
+    }
+  }
+
+  if (stage.strip.sockets.length === 0) return false;
+  if (usedStripSockets.size !== stage.strip.sockets.length) return false;
+
+  for (const adId of activeAdapterIds) {
+    const def = stage.adapters.find((a) => a.id === adId);
+    if (!def) continue;
+    for (const port of def.ports) {
+      if (!usedAdapterPorts.has(`${adId}:${port.id}`)) {
+        return false;
+      }
+    }
+  }
+  return true;
 }
 
 /**
@@ -156,8 +210,8 @@ export const SPECIAL_ACHIEVEMENTS: AchievementDefinition[] = [
   },
   {
     id: ACHIEVEMENT_FULL_SOCKETS,
-    labelJa: '🧩 空きソケットなし',
-    labelEn: '🧩 Full House',
+    labelJa: '🧩 満席御礼！',
+    labelEn: '🧩 Zero Empty Ports',
     shortLabel: 'Full',
     checkSnapshot: checkFullSocketsSnapshot,
     checkSolution: isSolutionFullSockets,
