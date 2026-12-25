@@ -513,9 +513,10 @@ export class GameStateManager {
     };
 
     if (pinType === 'usb-a') {
+      const isFlipped = vec3Equal(axes.right, oppositeRight);
       return {
-        issueCode: 'wrong_orientation_usb_a',
-        reason: vec3Equal(axes.right, oppositeRight)
+        issueCode: isFlipped ? 'wrong_orientation_usb_a' : 'wrong_orientation_plug',
+        reason: isFlipped
           ? `USB-Aの裏表が${targetLabel}と逆です！タップで回転してください`
           : `USB-Aの向きが${targetLabel}と合いません！タップで回転してください`,
       };
