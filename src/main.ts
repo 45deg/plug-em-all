@@ -132,6 +132,12 @@ const btnGateLangJa = document.getElementById('btn-gate-lang-ja') as HTMLButtonE
 const btnGateLangEn = document.getElementById('btn-gate-lang-en') as HTMLButtonElement;
 const loadingOverlayEl = document.getElementById('loading-overlay')!;
 const loadingTextEl = document.getElementById('loading-text')!;
+const dailyUnlockOverlayEl = document.getElementById('daily-unlock-overlay')!;
+const dailyUnlockKickerEl = document.getElementById('daily-unlock-kicker')!;
+const dailyUnlockHeadingEl = document.getElementById('daily-unlock-heading')!;
+const dailyUnlockDescEl = document.getElementById('daily-unlock-desc')!;
+const btnDailyUnlockPlay = document.getElementById('btn-daily-unlock-play') as HTMLButtonElement;
+const btnDailyUnlockClose = document.getElementById('btn-daily-unlock-close') as HTMLButtonElement;
 const tutDoneHeadingEl = document.getElementById('tut-done-heading')!;
 const tutDoneDescEl = document.getElementById('tut-done-desc')!;
 const btnTutDoneReplay = document.getElementById('btn-tut-done-replay') as HTMLButtonElement;
@@ -259,6 +265,7 @@ function startTutorialMode(): void {
 }
 
 let activeShareHash: string | null = null;
+let pendingDailyUnlockNotice = false;
 let pendingSharedGate: {
   kind: 'daily' | 'random' | 'stage1';
   label: string;
@@ -709,6 +716,21 @@ function showTitleScreen(): void {
   stageScene.setTitleOrbit(true);
   renderTitleScreen();
   titleOverlayEl.classList.remove('hidden');
+  if (pendingDailyUnlockNotice) {
+    pendingDailyUnlockNotice = false;
+    const isJa = lang === 'ja';
+    dailyUnlockKickerEl.textContent = 'CONGRATULATIONS!';
+    dailyUnlockHeadingEl.textContent = isJa
+      ? '🎉 デイリーが解放されました！'
+      : '🎉 Daily Challenge Unlocked!';
+    dailyUnlockDescEl.textContent = isJa
+      ? '全6ステージクリアおめでとうございます！毎日新しい応用パズルに挑戦できます。'
+      : 'Congrats on clearing all 6 stages! Try a brand-new challenge every day.';
+    btnDailyUnlockPlay.textContent = isJa ? '📅 本日のデイリーを遊ぶ' : "📅 Play Today's Daily";
+    btnDailyUnlockClose.textContent = isJa ? 'とじる' : 'Close';
+    btnDailyUnlockPlay.disabled = dailyEntries.length === 0;
+    dailyUnlockOverlayEl.classList.remove('hidden');
+  }
 }
 
 function triggerCountdownVisual(label: string, mode: 'digit' | 'go' | 'intro'): void {
@@ -896,12 +918,17 @@ function renderUI(snap: GameSnapshot, event?: GameEvent): void {
           totalClears: 1,
           totalPlayTimeMs: event.clearTimeMs,
         });
+        const wasAllCleared = STAGES.every((s) => Boolean(loadProgress().stages[s.id]?.cleared));
         const saved = recordStageClear(
           stage.id,
           event.clearTimeMs,
           event.rank,
           snap.moveCount
         );
+        const nowAllCleared = STAGES.every((s) => Boolean(loadProgress().stages[s.id]?.cleared));
+        if (!wasAllCleared && nowAllCleared) {
+          pendingDailyUnlockNotice = true;
+        }
         const earned = evaluateClearAchievements(snap);
         if (earned.length > 0) unlockAchievements(earned);
         lastClearSnap = snap;
@@ -1432,6 +1459,17 @@ btnInspect.addEventListener('click', () => {
 btnReturnResult.addEventListener('click', () => {
   btnReturnResult.classList.add('hidden');
   resultOverlayEl.classList.remove('hidden');
+});
+
+btnDailyUnlockPlay.addEventListener('click', () => {
+  dailyUnlockOverlayEl.classList.add('hidden');
+  const todayKey = getLocalDateKey();
+  const entry = dailyEntries.find((e) => e.dateKey === todayKey) ?? dailyEntries[dailyEntries.length - 1];
+  if (entry) launchDailyStage(entry.dateKey);
+});
+
+btnDailyUnlockClose.addEventListener('click', () => {
+  dailyUnlockOverlayEl.classList.add('hidden');
 });
 
 btnResultTitle.addEventListener('click', () => {
