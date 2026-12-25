@@ -99,3 +99,8 @@ npm run sweep-stage -- --spec ./path/to/sweep.mjs --target-rate 15 --sort
     * Windows LF/CRLF is normalized by `.gitattributes` (`* text=auto eol=lf`).
     * After changing `src/core/`, stages, or achievements, run `npm test`, `npm run build`, and `npm run verify-stages`.
     * Do not push to `origin/main` unless the user explicitly asks (pushing triggers GitHub Pages deploy).
+
+---
+
+## Attribution / Derivatives
+If you create a derivative work, fork, or adaptation based on this repository, please include clear credit to the original author (**© 2026 Tokoro**) and a link back to the original repository: https://github.com/tokoro10g/plug-em-all
