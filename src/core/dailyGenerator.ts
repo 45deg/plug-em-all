@@ -198,7 +198,7 @@ function buildCandidate(
   let parMoves = 10;
   let rankThresholds = { S: 25_000, A: 42_000, B: 65_000 };
 
-  // Reusable Daily-exclusive part builders (distinct finishes by brick size tier!)
+  // Reusable Daily-exclusive part builders (distinct finishes + cable exit & prong rotation variety!)
   const makeBrick = (id: string, label: string, shortName: string, x: number, wMin: number, wMax: number) => {
     const color =
       id === 'lap-3'
@@ -206,6 +206,8 @@ function buildCandidate(
         : id === 'lap-2'
           ? pick(rng, BRICK_COLORS_SMALL)
           : pick(rng, BRICK_COLORS_LARGE);
+    const cableExitSide: 'side' | 'top' = rng() < 0.35 ? 'top' : 'side';
+    const crossProngs = rng() < 0.35;
     return createLargeWallWart({
       id,
       name: label,
@@ -216,6 +218,8 @@ function buildCandidate(
       width: randRange(rng, wMin, wMax),
       depth: randRange(rng, 0.72, 0.96),
       height: randRange(rng, 0.88, 1.32),
+      cableExitSide,
+      crossProngs,
     });
   };
 

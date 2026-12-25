@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   createComboUsbCharger,
+  createLargeWallWart,
   createPlain2PinPlug,
   createRotatedTopTripleTap,
   createShortBentExtension,
@@ -55,6 +56,25 @@ describe('part catalog & stage invariants', () => {
     const topPort = rtap.ports.find((p) => p.id === 'ac-top')!;
     expect(topPort.baseRotation).toBe(1);
     expect(rtap.ports).toHaveLength(3);
+
+    const topBrick = createLargeWallWart({
+      id: 'tb',
+      homePosition: { x: 0, y: 0, z: 0 },
+      cableExitSide: 'top',
+    });
+    expect(topBrick.variants.ac?.cableExit.dirY).toBe(1);
+    expect(topBrick.variants.ac?.cableExit.dirZ).toBe(0);
+
+    const crossBrick = createLargeWallWart({
+      id: 'cb',
+      homePosition: { x: 0, y: 0, z: 0 },
+      width: 1.4,
+      depth: 0.8,
+      crossProngs: true,
+    });
+    const cbBody = crossBrick.variants.ac!.boxes.find((b) => b.part === 'body')!;
+    expect(cbBody.w).toBe(0.8);
+    expect(cbBody.d).toBe(1.4);
   });
 
   it('keeps all 6 main stages internally consistent with unique IDs and distinct wall-wart colors', () => {

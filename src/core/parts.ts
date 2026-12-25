@@ -59,7 +59,7 @@ export function createPlain2PinPlug(
   };
 }
 
-/** Bulky matte-black 2-pin wall-wart AC adapter with side-exit cable. */
+/** Bulky matte wall-wart AC adapter with configurable cable exit ('side' | 'top') and blade orientation ('normal' | 'cross'). */
 export function createLargeWallWart(
   opts: PartPlacementOptions & {
     name?: string;
@@ -67,10 +67,31 @@ export function createLargeWallWart(
     width?: number;
     depth?: number;
     height?: number;
+    cableExitSide?: 'side' | 'top';
+    crossProngs?: boolean;
   }
 ): DeviceDefinition {
   const h = opts.height ?? 1.12;
-  const d = opts.depth ?? 0.84;
+  const rawW = opts.width ?? 1.24;
+  const rawD = opts.depth ?? 0.84;
+  const w = opts.crossProngs ? rawD : rawW;
+  const d = opts.crossProngs ? rawW : rawD;
+  const isTopExit = opts.cableExitSide === 'top';
+  const offsetX = opts.crossProngs ? 0 : -0.1;
+  const offsetZ = opts.crossProngs ? 0.1 : 0;
+
+  const cableBoot = isTopExit
+    ? { cx: offsetX, cy: h + 0.1, cz: offsetZ, w: 0.2, h: 0.2, d: 0.2, part: 'cable' as const, color: '#18181b' }
+    : opts.crossProngs
+      ? { cx: offsetX + w / 2 + 0.1, cy: Math.min(0.42, h * 0.42), cz: offsetZ, w: 0.2, h: 0.2, d: 0.2, part: 'cable' as const, color: '#18181b' }
+      : { cx: offsetX, cy: Math.min(0.42, h * 0.42), cz: offsetZ + d / 2 + 0.1, w: 0.2, h: 0.2, d: 0.2, part: 'cable' as const, color: '#18181b' };
+
+  const cableExit = isTopExit
+    ? { x: offsetX, y: h + 0.2, z: offsetZ, dirX: 0, dirY: 1, dirZ: 0, solidLength: 1.55, fadeLength: 0.75, radius: 0.052 }
+    : opts.crossProngs
+      ? { x: offsetX + w / 2 + 0.2, y: Math.min(0.42, h * 0.42), z: offsetZ, dirX: 1, dirY: 0, dirZ: 0, solidLength: 1.65, fadeLength: 0.75, radius: 0.052 }
+      : { x: offsetX, y: Math.min(0.42, h * 0.42), z: offsetZ + d / 2 + 0.2, dirX: 0, dirY: 0, dirZ: 1, solidLength: 1.65, fadeLength: 0.75, radius: 0.052 };
+
   return {
     id: opts.id,
     name: opts.name ?? '大型ACアダプター',
@@ -84,33 +105,18 @@ export function createLargeWallWart(
       ac: {
         mode: 'ac',
         pinType: 'ac-2pin',
-        label: '大型ACアダプター 2ピン',
+        label: isTopExit
+          ? '大型ACアダプター（上出し）'
+          : opts.crossProngs
+            ? '大型ACアダプター（横向き刃）'
+            : '大型ACアダプター 2ピン',
         allowedRotations: [0, 1, 2, 3],
         initialRotation: opts.initialRotation ?? 0,
         boxes: [
-          { cx: -0.1, cy: h / 2, cz: 0, w: opts.width ?? 1.24, h, d, part: 'body' },
-          {
-            cx: -0.1,
-            cy: Math.min(0.42, h * 0.42),
-            cz: d / 2 + 0.1,
-            w: 0.2,
-            h: 0.2,
-            d: 0.2,
-            part: 'cable',
-            color: '#18181b',
-          },
+          { cx: offsetX, cy: h / 2, cz: offsetZ, w, h, d, part: 'body' },
+          cableBoot,
         ],
-        cableExit: {
-          x: -0.1,
-          y: Math.min(0.42, h * 0.42),
-          z: d / 2 + 0.2,
-          dirX: 0,
-          dirY: 0,
-          dirZ: 1,
-          solidLength: 1.65,
-          fadeLength: 0.75,
-          radius: 0.052,
-        },
+        cableExit,
       },
     },
   };
