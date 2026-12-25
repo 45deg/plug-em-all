@@ -739,7 +739,7 @@ export class StageScene {
           ad.homePosition.y + 0.004 + groundOff,
           ad.homePosition.z
         );
-        quat.copy(restingQuat).multiply(oriQuat);
+        quat.copy(composeWorldQuat(adState.orientation, restingQuat));
         visual.prongsGroup.visible = true;
       }
 
@@ -852,7 +852,7 @@ export class StageScene {
           dev.homePosition.y + 0.004 + groundOff,
           dev.homePosition.z + offZ
         );
-        quat.copy(RESTING_SIDEWAYS_QUAT).multiply(oriQuat);
+        quat.copy(composeWorldQuat(placement.orientation, RESTING_SIDEWAYS_QUAT));
         visual.prongsGroup.visible = true;
         visual.setCableCompact(true);
       }
@@ -1198,12 +1198,9 @@ export class StageScene {
         const portPose = this.getAdapterPortWorldPose(adapterId, portId)!;
         const portNormal = getAdapterPortWorldNormal(port, hostState.orientation);
         alignedOri = alignOrientationToNormal(adState.orientation, portNormal);
-        const alignedQuat = orientationToQuaternion(alignedOri);
         const preview = this.game.previewAdapterOnAdapter(id, adapterId, portId);
-        const ghostQuat = portPose.isSidewaysOnDesk
-          ? this.getRootRestingQuat(adapterId).clone().multiply(alignedQuat)
-          : alignedQuat.clone();
         prefixQuat = portPose.isSidewaysOnDesk ? this.getRootRestingQuat(adapterId) : undefined;
+        const ghostQuat = composeWorldQuat(alignedOri, prefixQuat);
         targetQuat = ghostQuat;
         targetPos.set(
           THREE.MathUtils.lerp(hitPos.x, portPose.pos.x, 0.55),
