@@ -261,10 +261,11 @@ export function buildPlugVisual(device: DeviceDefinition, mode: PortType): PlugV
 
   const setHighlight = (highlightMode: PlugHighlightMode, pulsePhase = 0, xray = false): void => {
     outlineMaterial.depthTest = !xray;
+    outlineMaterial.depthWrite = !xray;
     outlineMaterial.transparent = xray;
-    outlineMaterial.opacity = xray ? 0.65 : 1;
-    outlineGroup.renderOrder = xray ? 20 : 0;
-    for (const o of outlineEntries) o.mesh.renderOrder = xray ? 20 : 0;
+    outlineMaterial.opacity = xray ? 0.78 : 1;
+    outlineGroup.renderOrder = xray ? 25 : 0;
+    for (const o of outlineEntries) o.mesh.renderOrder = xray ? 25 : 0;
     if (highlightMode === 'none') {
       outlineGroup.visible = false;
       for (const m of bodyMaterials) {
@@ -731,10 +732,11 @@ export function buildAdapterVisual(adapter: AdapterDefinition): AdapterVisual {
 
   const setHighlight = (highlightMode: PlugHighlightMode, pulsePhase = 0, xray = false): void => {
     outlineMaterial.depthTest = !xray;
+    outlineMaterial.depthWrite = !xray;
     outlineMaterial.transparent = xray;
-    outlineMaterial.opacity = xray ? 0.65 : 1;
-    outlineGroup.renderOrder = xray ? 20 : 0;
-    for (const o of outlineEntries) o.mesh.renderOrder = xray ? 20 : 0;
+    outlineMaterial.opacity = xray ? 0.78 : 1;
+    outlineGroup.renderOrder = xray ? 25 : 0;
+    for (const o of outlineEntries) o.mesh.renderOrder = xray ? 25 : 0;
     if (highlightMode === 'none') {
       outlineGroup.visible = false;
       for (const m of bodyMaterials) {

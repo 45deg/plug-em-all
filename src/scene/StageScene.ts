@@ -1583,8 +1583,14 @@ export class StageScene {
           this.hoveredTarget?.kind === 'adapter' &&
           this.hoveredTarget.id === adapterId;
         const deskY = this.latestSnapshot.stage.strip.deskY ?? -this.latestSnapshot.stage.strip.height;
+        const adSt = this.latestSnapshot.adapters[adapterId];
+        const hostPortPose =
+          adSt?.hostAdapterId && adSt?.hostPortId
+            ? this.getAdapterPortWorldPose(adSt.hostAdapterId, adSt.hostPortId)
+            : null;
         const isBuried =
           visual.root.position.y < deskY - 0.02 ||
+          Boolean(hostPortPose?.isSidewaysOnDesk && hostPortPose.outwardNormal.y < -0.5) ||
           Boolean(ev?.collidingWith.includes('__desk-surface__'));
         if (isConflict || isBuried) visual.setHighlight('conflict', this.elapsedClock, isBuried);
         else if (isDragged || isDemoHi) visual.setHighlight('selected', this.elapsedClock, false);
@@ -1634,8 +1640,14 @@ export class StageScene {
           this.hoveredTarget?.kind === 'device' &&
           this.hoveredTarget.id === deviceId;
         const deskY = this.latestSnapshot.stage.strip.deskY ?? -this.latestSnapshot.stage.strip.height;
+        const plSt = this.latestSnapshot.placements[deviceId];
+        const hostPortPose =
+          plSt?.hostAdapterId && plSt?.hostPortId
+            ? this.getAdapterPortWorldPose(plSt.hostAdapterId, plSt.hostPortId)
+            : null;
         const isBuried =
           visual.root.position.y < deskY - 0.02 ||
+          Boolean(hostPortPose?.isSidewaysOnDesk && hostPortPose.outwardNormal.y < -0.5) ||
           Boolean(evalItem?.collidingWith.includes('__desk-surface__'));
         if (isConflict || isBuried) visual.setHighlight('conflict', this.elapsedClock, isBuried);
         else if (isDragged || isDemoHi) visual.setHighlight('selected', this.elapsedClock, false);
