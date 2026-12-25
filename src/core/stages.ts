@@ -240,12 +240,12 @@ export const STAGE_2: StageDefinition = {
   ],
 };
 
-const S3_STRIP_Z = -0.92;
+const S3_STRIP_Z = 1.15;
 const S3_SIDE_Z = S3_STRIP_Z - 0.74;
 const S3_DESK_Y = -0.72;
-// Row 1 (devices that MUST be plugged in) and Row 2 (selectable chargers) clearly separated!
-const S3_DEVICES_Z = 0.68;
-const S3_CHARGERS_Z = 2.42;
+// Left-to-right on screen: Strip (Z=1.15) -> Selectable Chargers (Z=-0.75, no cables) -> Required Devices (Z=-2.25, cables trail freely right!)
+const S3_CHARGERS_Z = -0.75;
+const S3_DEVICES_Z = -2.25;
 
 export const STAGE_3: StageDefinition = {
   id: 'stage-3',
@@ -299,10 +299,10 @@ export const STAGE_3: StageDefinition = {
     ],
   },
   adapters: [
-    // Front row: selectable chargers (well spaced, zero overlap)
+    // Middle column: selectable chargers (no cables, well spaced along X with zero overlap)
     createDualUsbACharger({
       id: 'wide-dual',
-      homePosition: { x: -2.3, y: S3_DESK_Y, z: S3_CHARGERS_Z },
+      homePosition: { x: -2.35, y: S3_DESK_Y, z: S3_CHARGERS_Z },
       variant: 'white',
       initialRotation: 2,
     }),
@@ -314,40 +314,40 @@ export const STAGE_3: StageDefinition = {
     }),
     createSidePortUsbACharger({
       id: 'side-single',
-      homePosition: { x: 0.22, y: S3_DESK_Y, z: S3_CHARGERS_Z },
+      homePosition: { x: 0.18, y: S3_DESK_Y, z: S3_CHARGERS_Z },
       variant: 'white',
     }),
     createCompactCubeUsbACharger({
       id: 'cube-single',
-      homePosition: { x: 1.25, y: S3_DESK_Y, z: S3_CHARGERS_Z },
+      homePosition: { x: 1.18, y: S3_DESK_Y, z: S3_CHARGERS_Z },
       variant: 'black',
     }),
     createSingleUsbACharger({
       id: 'bulky-single',
-      homePosition: { x: 2.35, y: S3_DESK_Y, z: S3_CHARGERS_Z },
+      homePosition: { x: 2.3, y: S3_DESK_Y, z: S3_CHARGERS_Z },
       variant: 'white',
     }),
   ],
   devices: [
-    // Middle row: devices that MUST all be plugged in (well spaced, zero overlap)
+    // Right column: devices that MUST all be plugged in (cables trail cleanly out to the right!)
     createLargeWallWart({
       id: 'laptop',
       name: '大型ACアダプター',
       shortName: '大型AC',
-      homePosition: { x: -2.15, y: S3_DESK_Y, z: S3_DEVICES_Z },
+      homePosition: { x: -2.25, y: S3_DESK_Y, z: S3_DEVICES_Z },
       width: 1.3,
     }),
     createGrounded3PinPlug({
       id: 'monitor',
       name: 'モニター電源',
       shortName: 'モニター',
-      homePosition: { x: -0.78, y: S3_DESK_Y, z: S3_DEVICES_Z },
+      homePosition: { x: -0.92, y: S3_DESK_Y, z: S3_DEVICES_Z },
     }),
     createUsbACable({
       id: 'usb-1',
       name: '白USBケーブル1',
       shortName: '白USB1',
-      homePosition: { x: 0.35, y: S3_DESK_Y, z: S3_DEVICES_Z },
+      homePosition: { x: 0.18, y: S3_DESK_Y, z: S3_DEVICES_Z },
       variant: 'white',
       initialRotation: 0,
     }),
@@ -355,7 +355,7 @@ export const STAGE_3: StageDefinition = {
       id: 'usb-2',
       name: '黒USBケーブル',
       shortName: '黒USB',
-      homePosition: { x: 1.22, y: S3_DESK_Y, z: S3_DEVICES_Z },
+      homePosition: { x: 1.05, y: S3_DESK_Y, z: S3_DEVICES_Z },
       variant: 'black',
       initialRotation: 2,
     }),
@@ -363,7 +363,7 @@ export const STAGE_3: StageDefinition = {
       id: 'usb-3',
       name: '白USBケーブル2',
       shortName: '白USB2',
-      homePosition: { x: 2.1, y: S3_DESK_Y, z: S3_DEVICES_Z },
+      homePosition: { x: 1.92, y: S3_DESK_Y, z: S3_DEVICES_Z },
       variant: 'white',
       initialRotation: 2,
     }),
