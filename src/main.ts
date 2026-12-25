@@ -582,7 +582,7 @@ function renderTitleScreen(): void {
   STAGES.forEach((stage, idx) => {
     const rec = progress.stages[stage.id] ?? getStageRecord(stage.id);
     const prevStage = idx > 0 ? STAGES[idx - 1] : null;
-    const isUnlocked = !prevStage || Boolean(progress.stages[prevStage.id]?.cleared);
+    const isUnlocked = rec.cleared || !prevStage || Boolean(progress.stages[prevStage.id]?.cleared);
 
     const btn = document.createElement('button');
     btn.type = 'button';
