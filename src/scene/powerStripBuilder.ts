@@ -230,21 +230,24 @@ export function buildPowerStripVisual(
     sockGroup.quaternion.copy(orientationToQuaternion(baseOri));
 
     if (socket.type === 'ac') {
-      const plateH = socket.normal && Math.abs(socket.normal.y) < 0.5 ? 0.58 : 0.74;
+      const hasGround = socket.supports3Pin !== false;
+      const slotZ = hasGround ? -0.06 : 0;
+      const isSide = Boolean(socket.normal && Math.abs(socket.normal.y) < 0.5);
+      const plateH = hasGround ? (isSide ? 0.58 : 0.74) : isSide ? 0.48 : 0.56;
       const plate = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.02, plateH), plateMat);
       plate.position.y = 0.01;
       plate.receiveShadow = true;
       sockGroup.add(plate);
 
       const slotL = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.026, 0.25), slotMat);
-      slotL.position.set(-0.14, 0.014, -0.06);
+      slotL.position.set(-0.14, 0.014, slotZ);
       sockGroup.add(slotL);
 
       const slotR = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.026, 0.21), slotMat);
-      slotR.position.set(0.14, 0.014, -0.06);
+      slotR.position.set(0.14, 0.014, slotZ);
       sockGroup.add(slotR);
 
-      if (socket.supports3Pin !== false) {
+      if (hasGround) {
         const groundHole = new THREE.Mesh(createDShapeGroundHoleGeometry(0.06, 0.026), slotMat);
         groundHole.position.set(0, 0.014, 0.21);
         sockGroup.add(groundHole);

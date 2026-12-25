@@ -762,15 +762,17 @@ function buildAdapterPortVisual(
     plate.userData = ownerData;
     portGroup.add(plate);
 
+    const hasGround = port.supports3Pin !== false;
+    const slotZ = hasGround ? -0.06 : 0;
     const bladeSlotGeo = new THREE.BoxGeometry(0.06, 0.028, 0.22);
     for (const xPos of [-0.145, 0.145]) {
       const slot = new THREE.Mesh(bladeSlotGeo.clone(), slotDarkMat);
-      slot.position.set(xPos, 0.008, -0.06);
+      slot.position.set(xPos, 0.008, slotZ);
       slot.userData = ownerData;
       portGroup.add(slot);
     }
 
-    if (port.supports3Pin !== false) {
+    if (hasGround) {
       const groundHole = new THREE.Mesh(createDShapeGroundHoleGeometry(0.068, 0.028), slotDarkMat);
       groundHole.position.set(0, 0.008, 0.21);
       groundHole.userData = ownerData;
