@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { getClearShowcasePreset, getIntroCameraPreset } from './cameraPresets';
 import { getAdapterPortWorldNormal, getSeatedAnchorOffset } from '../core/collision';
 import type { GameSnapshot, GameStateManager } from '../core/gameState';
 import {
@@ -237,51 +238,17 @@ export class StageScene {
   public focusIntroCamera(stageId: string): void {
     this.cameraTransition = null;
     const strip = this.game.getStage().strip;
+    const monHome = this.game.getDevice('monitor')?.homePosition;
+    const preset = getIntroCameraPreset(stageId, strip, monHome);
+    if (!preset) return;
 
-    if (stageId === 'stage-2') {
-      const az = Math.PI - 0.46;
-      this.currentAzimuth = this.normalizeAngleNear(this.currentAzimuth, az);
-      this.targetAzimuth = az;
-      this.targetPolar = 1.0;
-      this.targetDistance = 6.4;
-      this.targetCameraTarget.set(-0.2, -0.22, strip.centerZ - 0.55);
-      return;
+    if (preset.normalizeAzimuth) {
+      this.currentAzimuth = this.normalizeAngleNear(this.currentAzimuth, preset.azimuth);
     }
-    if (stageId === 'stage-3') {
-      this.targetAzimuth = 1.72;
-      this.targetPolar = 0.82;
-      this.targetDistance = 7.4;
-      this.targetCameraTarget.set(0.0, -0.15, 1.55);
-      return;
-    }
-    if (stageId === 'stage-4') {
-      // Zoom right onto the 3-pin grounded plug (monitor)!
-      const mon = this.game.getDevice('monitor');
-      const tx = mon?.homePosition.x ?? 0.02;
-      const tz = mon?.homePosition.z ?? -2.45;
-      this.targetAzimuth = 1.95;
-      this.targetPolar = 0.88;
-      this.targetDistance = 4.6;
-      this.targetCameraTarget.set(tx, -0.36, tz);
-      return;
-    }
-    if (stageId === 'stage-5') {
-      // Frame the tiny 3-outlet strip in the foreground with all 8 plugs lined up behind it!
-      this.targetAzimuth = 0.14;
-      this.targetPolar = 0.96;
-      this.targetDistance = 6.2;
-      this.targetCameraTarget.set(0.0, -0.25, -0.8);
-      return;
-    }
-    if (stageId === 'stage-6') {
-      const az = Math.PI - 0.42;
-      this.currentAzimuth = this.normalizeAngleNear(this.currentAzimuth, az);
-      this.targetAzimuth = az;
-      this.targetPolar = 0.94;
-      this.targetDistance = 5.4;
-      this.targetCameraTarget.set(0.0, -0.18, strip.centerZ - 0.25);
-      return;
-    }
+    this.targetAzimuth = preset.azimuth;
+    this.targetPolar = preset.polar;
+    this.targetDistance = preset.distance;
+    this.targetCameraTarget.set(preset.target.x, preset.target.y, preset.target.z);
   }
 
   public captureScreenshot(): string {
@@ -319,45 +286,15 @@ export class StageScene {
 
   public moveToClearShowcaseAndCapture(onArrived: (screenshotDataUrl: string) => void): void {
     const strip = this.game.getStage().strip;
-    const hasNegZSide = strip.sockets.some((s) => (s.normal?.z ?? 0) < -0.5);
-    const hasPosZSide = strip.sockets.some((s) => (s.normal?.z ?? 0) > 0.5);
-
-    // Position the showcase camera so side-mounted sockets/plugs are clearly visible!
-    let showcaseAzimuth = 0.44;
-    let showcasePolar = 0.84;
-    let targetZ = strip.centerZ;
-    let targetY = 0.24;
-    let fitW = 3.7;
-    let fitH = 2.6;
-
-    if (hasNegZSide && !hasPosZSide) {
-      showcaseAzimuth = Math.PI - 0.52;
-      showcasePolar = 0.94;
-      targetZ = strip.centerZ - 0.42;
-      targetY = 0.12;
-      fitW = 4.15;
-      fitH = 2.85;
-    } else if (hasPosZSide && !hasNegZSide) {
-      showcaseAzimuth = 0.52;
-      showcasePolar = 0.94;
-      targetZ = strip.centerZ + 0.42;
-      targetY = 0.12;
-      fitW = 4.15;
-      fitH = 2.85;
-    } else if (hasNegZSide && hasPosZSide) {
-      showcaseAzimuth = Math.PI / 2 - 0.28;
-      showcasePolar = 0.82;
-      targetY = 0.18;
-      fitW = 4.4;
-      fitH = 3.0;
-    }
-
-    const showcaseTarget = new THREE.Vector3(strip.centerX, targetY, targetZ);
+    const preset = getClearShowcasePreset(strip);
+    const showcaseAzimuth = preset.azimuth;
+    const showcasePolar = preset.polar;
+    const showcaseTarget = new THREE.Vector3(preset.target.x, preset.target.y, preset.target.z);
 
     const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
     const aspect = Math.max(this.camera.aspect, 0.4);
-    const fitByWidth = fitW / (tanHalfFov * aspect);
-    const fitByHeight = fitH / tanHalfFov;
+    const fitByWidth = preset.fitW / (tanHalfFov * aspect);
+    const fitByHeight = preset.fitH / tanHalfFov;
     const showcaseDistance = THREE.MathUtils.clamp(Math.max(fitByWidth, fitByHeight), 8.2, 18.0);
 
     const fromAzimuth = this.normalizeAngleNear(this.currentAzimuth, showcaseAzimuth);

@@ -37,6 +37,8 @@ import { ResultEffects } from './scene/ResultEffects';
 import { renderResultCardDataUrl } from './scene/resultCardRenderer';
 import { StageScene } from './scene/StageScene';
 import { TUTORIAL_STEP_COUNT, TutorialController } from './scene/TutorialController';
+import { IssuePinOverlay } from './ui/issuePins';
+import { renderStatsModalContent } from './ui/statsRenderer';
 
 type AppScreen = 'title' | 'tutorial' | 'countdown' | 'playing' | 'cleared';
 
@@ -331,44 +333,19 @@ function mountStage(stage: StageDefinition): void {
 }
 
 function renderStatsModal(): void {
-  const s = loadStats();
-  const isJa = lang === 'ja';
-  statsKickerEl.textContent = 'PLAYER STATS';
-  statsHeadingEl.textContent = isJa ? 'プレイ統計' : 'Player Stats';
-  statsAchTitleEl.textContent = isJa ? '特殊アチーブメント達成回数' : 'Special Achievements';
-  btnStatsClose.textContent = isJa ? '閉じる' : 'Close';
-  btnStatsReset.textContent = isJa ? '🗑 データをリセット' : '🗑 Reset All Data';
-
-  const tiles = [
-    { label: isJa ? '総クリア回数' : 'Total Clears', value: `${s.totalClears}` },
-    { label: isJa ? '総クリア時間' : 'Total Time', value: formatTimeMs(s.totalPlayTimeMs) },
-    { label: isJa ? 'タップ（回転）' : 'Taps (Rotate)', value: `${s.totalTaps}` },
-    { label: isJa ? 'ドラッグ回数' : 'Drags', value: `${s.totalDrags}` },
-    { label: isJa ? '干渉回数' : 'Collisions', value: `${s.totalCollisions}` },
-    { label: isJa ? 'USB裏表ミス' : 'USB Flip Fails', value: `${s.totalUsbWrongWay}` },
-    { label: isJa ? 'リセット回数' : 'Resets', value: `${s.totalResets}` },
-    { label: isJa ? '最大コンボ' : 'Max Combo', value: `${s.maxCombo}` },
-  ];
-
-  statsGridEl.innerHTML = tiles
-    .map(
-      (tile) => `
-      <div class="stat-tile">
-        <div class="stat-tile-value">${tile.value}</div>
-        <div class="stat-tile-label">${tile.label}</div>
-      </div>`
-    )
-    .join('');
-
-  statsAchListEl.innerHTML = SPECIAL_ACHIEVEMENTS.map((ach) => {
-    const count = s.achievementCounts[ach.id] ?? 0;
-    const label = count > 0 ? (isJa ? ach.labelJa : ach.labelEn) : '???';
-    return `
-      <div class="stats-ach-row${count > 0 ? ' unlocked' : ''}">
-        <span>${label}</span>
-        <span class="stats-ach-count">${count}${isJa ? '回' : '×'}</span>
-      </div>`;
-  }).join('');
+  renderStatsModalContent(
+    {
+      kicker: statsKickerEl,
+      heading: statsHeadingEl,
+      achTitle: statsAchTitleEl,
+      closeBtn: btnStatsClose,
+      resetBtn: btnStatsReset,
+      grid: statsGridEl,
+      achList: statsAchListEl,
+    },
+    loadStats(),
+    lang
+  );
 }
 
 function showStatsModal(): void {
@@ -502,89 +479,14 @@ function clearShareTimers(): void {
   shareImageResetTimer = 0;
 }
 
-function formatShortIssueLabel(reason: string | undefined): string {
-  const isJa = lang === 'ja';
-  if (!reason) return isJa ? '干渉' : 'Blocked';
-  if (reason.includes('USB-Aの裏表')) return isJa ? 'USB裏表' : 'Flip USB';
-  if (reason.includes('プラグの向き') || reason.includes('ピンの向き')) {
-    return isJa ? '向き違い' : 'Rotate';
-  }
-  if (reason.includes('主電源スイッチ')) return isJa ? 'スイッチ干渉' : 'Switch!';
-  if (reason.includes('机の天板')) return isJa ? '机と干渉' : 'Desk!';
-  if (reason.includes('電源タップ本体')) return isJa ? 'タップ干渉' : 'Strip!';
-  if (reason.includes('隣のプラグ')) return isJa ? '隣と干渉' : 'Overlap';
-  return isJa ? '干渉' : 'Issue';
-}
-
-const issuePinEls = new Map<string, HTMLDivElement>();
-
-function clearIssuePins(): void {
-  for (const el of issuePinEls.values()) el.remove();
-  issuePinEls.clear();
-}
+const issuePinOverlay = new IssuePinOverlay(issuePinsLayerEl, viewportEl);
 
 function syncIssuePins(): void {
   if (!game || !stageScene || (screen !== 'playing' && screen !== 'tutorial')) {
-    if (issuePinEls.size > 0) clearIssuePins();
+    issuePinOverlay.clear();
     return;
   }
-  const snap = game.getSnapshot();
-  if (snap.isCleared) {
-    if (issuePinEls.size > 0) clearIssuePins();
-    return;
-  }
-
-  const activeKeys = new Set<string>();
-  const vw = viewportEl.clientWidth || 1;
-  const vh = viewportEl.clientHeight || 1;
-
-  const upsertPin = (key: string, label: string, worldPos: ReturnType<StageScene['getDeviceCenterWorld']>): void => {
-    if (!worldPos) return;
-    const pt = stageScene.projectWorldToViewport(worldPos);
-    if (pt.x < -40 || pt.x > vw + 40 || pt.y < -40 || pt.y > vh + 40) return;
-
-    activeKeys.add(key);
-    let el = issuePinEls.get(key);
-    if (!el) {
-      el = document.createElement('div');
-      el.className = 'issue-pin';
-      issuePinsLayerEl.appendChild(el);
-      issuePinEls.set(key, el);
-    }
-    const text = `⚠ ${label}`;
-    if (el.textContent !== text) el.textContent = text;
-    el.style.left = `${pt.x}px`;
-    el.style.top = `${Math.max(54, pt.y - 18)}px`;
-  };
-
-  for (const ev of Object.values(snap.evaluation.devices)) {
-    if (ev.status !== 'conflict' && ev.status !== 'wrong_orientation') continue;
-    const placement = snap.placements[ev.deviceId];
-    if (placement?.hostAdapterId) {
-      const hostEv = snap.evaluation.adapters[placement.hostAdapterId];
-      if (hostEv && hostEv.status === ev.status && hostEv.reason === ev.reason) continue;
-    }
-    const wp = stageScene.getDeviceCenterWorld(ev.deviceId);
-    upsertPin(`d:${ev.deviceId}`, formatShortIssueLabel(ev.reason), wp);
-  }
-
-  for (const ev of Object.values(snap.evaluation.adapters)) {
-    if (ev.status !== 'conflict' && ev.status !== 'wrong_orientation') continue;
-    const adState = snap.adapters[ev.adapterId];
-    if (adState?.hostAdapterId) {
-      const hostEv = snap.evaluation.adapters[adState.hostAdapterId];
-      if (hostEv && hostEv.status === ev.status && hostEv.reason === ev.reason) continue;
-    }
-    const wp = stageScene.getAdapterCenterWorld(ev.adapterId);
-    upsertPin(`a:${ev.adapterId}`, formatShortIssueLabel(ev.reason), wp);
-  }
-
-  for (const [k, el] of issuePinEls.entries()) {
-    if (!activeKeys.has(k)) {
-      el.remove();
-      issuePinEls.delete(k);
-    }
-  }
+  issuePinOverlay.sync(game.getSnapshot(), stageScene, lang);
 }
 
 function showTitleScreen(): void {
