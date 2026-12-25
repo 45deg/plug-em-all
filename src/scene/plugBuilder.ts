@@ -392,18 +392,19 @@ function buildMetallicBlades(ownerData: Record<string, unknown>, includeGroundPi
     roughness: 0.9,
   });
 
+  const bladeZ = includeGroundPin ? -0.06 : 0;
   const bladeGeo = createRoundedBoxGeometry(0.04, 0.3, 0.165, 0.012, 0.008);
   const bladeHoleGeo = new THREE.CylinderGeometry(0.028, 0.028, 0.048, 8);
   bladeHoleGeo.rotateZ(Math.PI / 2);
 
   for (const xPos of [-0.145, 0.145]) {
     const blade = new THREE.Mesh(bladeGeo.clone(), metalMat);
-    blade.position.set(xPos, -0.15, -0.06);
+    blade.position.set(xPos, -0.125, bladeZ);
     blade.userData = ownerData;
     group.add(blade);
 
     const tipHole = new THREE.Mesh(bladeHoleGeo.clone(), holeDarkMat);
-    tipHole.position.set(xPos, -0.22, -0.06);
+    tipHole.position.set(xPos, -0.195, bladeZ);
     tipHole.userData = ownerData;
     group.add(tipHole);
   }
@@ -415,11 +416,11 @@ function buildMetallicBlades(ownerData: Record<string, unknown>, includeGroundPi
       metalness: 0.92,
     });
     const groundPin = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.054, 0.36, 12), chromeMat);
-    groundPin.position.set(0, -0.18, 0.21);
+    groundPin.position.set(0, -0.155, 0.21);
     groundPin.userData = ownerData;
 
     const tipCap = new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 8), chromeMat);
-    tipCap.position.set(0, -0.36, 0.21);
+    tipCap.position.set(0, -0.335, 0.21);
     tipCap.userData = ownerData;
     group.add(groundPin, tipCap);
   }
