@@ -679,7 +679,6 @@ function renderUI(snap: GameSnapshot, event?: GameEvent): void {
 function getResultBonuses(snap: GameSnapshot): { label: string; secret?: boolean }[] {
   const t = getStrings(lang);
   const bonuses: { label: string; secret?: boolean }[] = [];
-  if (snap.interferenceEvents === 0) bonuses.push({ label: t.bonusNoMistake });
   if (snap.resetCount === 0) bonuses.push({ label: t.bonusNoReset });
   const usbDirect = Object.values(snap.placements).filter(
     (p) => p.socketId !== null && p.mode !== 'ac'

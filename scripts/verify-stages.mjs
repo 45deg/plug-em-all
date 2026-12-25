@@ -111,6 +111,10 @@ try {
     if (SPECIAL_ACHIEVEMENTS.length > 0) {
       console.log(' [特殊アチーブメント達成可能性]');
       for (const ach of SPECIAL_ACHIEVEMENTS) {
+        if (ach.skillBased) {
+          console.log(`   - ${ach.labelJa} (${ach.id}): 達成可能 (プレイ依存)`);
+          continue;
+        }
         const count = achCounts[ach.id] ?? 0;
         console.log(
           `   - ${ach.labelJa} (${ach.id}): ${count > 0 ? `達成可能 (${count} 解)` : '達成不可 (0 解)'}`

@@ -321,7 +321,7 @@ try {
     console.log(
       `🔬 Sweep Results (${variants.length} variants, target: ${args.minRate}%..${args.targetRate}%)\n`
     );
-    console.log(formatTable(displayRows, SPECIAL_ACHIEVEMENTS));
+    console.log(formatTable(displayRows, SPECIAL_ACHIEVEMENTS.filter((a) => !a.skillBased)));
     const targetCount = results.filter((r) => r.status === '🎯 TARGET').length;
     console.log(`\n🎯 Target hits: ${targetCount} / ${results.length}`);
   }

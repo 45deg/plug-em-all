@@ -4,6 +4,7 @@ import type { StageSolution } from './solver';
 
 export const ACHIEVEMENT_MONOCHROME_FACES = 'monochrome-faces';
 export const ACHIEVEMENT_FULL_SOCKETS = 'full-sockets';
+export const ACHIEVEMENT_NO_MISTAKE = 'no-mistake';
 
 export interface AchievementDefinition {
   id: string;
@@ -11,6 +12,8 @@ export interface AchievementDefinition {
   labelEn: string;
   /** Short column header for CLI sweep tables. */
   shortLabel: string;
+  /** True for play-skill achievements (cannot be determined from final board geometry alone). */
+  skillBased?: boolean;
   checkSnapshot: (snap: GameSnapshot) => boolean;
   checkSolution: (stage: StageDefinition, solution: StageSolution) => boolean;
 }
@@ -215,6 +218,15 @@ export const SPECIAL_ACHIEVEMENTS: AchievementDefinition[] = [
     shortLabel: 'Full',
     checkSnapshot: checkFullSocketsSnapshot,
     checkSolution: isSolutionFullSockets,
+  },
+  {
+    id: ACHIEVEMENT_NO_MISTAKE,
+    labelJa: '✨ ノーミス！',
+    labelEn: '✨ Flawless!',
+    shortLabel: 'NoErr',
+    skillBased: true,
+    checkSnapshot: (snap) => snap.interferenceEvents === 0,
+    checkSolution: () => true,
   },
 ];
 
