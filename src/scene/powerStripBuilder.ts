@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { AC_3PIN_BLADE_SLOT_Z } from '../core/collision';
 import { buildSocketBaseOrientation, orientationToQuaternion } from '../core/orientation';
 import type { DeviceDefinition, PowerStripDefinition, SocketDefinition } from '../core/types';
+import { createStadiumPrismGeometry } from './plugGeometry';
 
 export interface SocketVisual {
   socket: SocketDefinition;
@@ -402,14 +403,22 @@ export function buildPowerStripVisual(
       usbPlate.receiveShadow = true;
       sockGroup.add(usbPlate);
 
+      const isUsbC = socket.type === 'usb-c';
       const metalRim = new THREE.Mesh(
-        new THREE.BoxGeometry(portW + 0.06, 0.024, portD + 0.06),
+        isUsbC
+          ? createStadiumPrismGeometry(portW + 0.06, 0.024, portD + 0.06)
+          : new THREE.BoxGeometry(portW + 0.06, 0.024, portD + 0.06),
         usbMetalMat
       );
       metalRim.position.y = 0.012;
       sockGroup.add(metalRim);
 
-      const cavity = new THREE.Mesh(new THREE.BoxGeometry(portW, 0.03, portD), slotMat);
+      const cavity = new THREE.Mesh(
+        isUsbC
+          ? createStadiumPrismGeometry(portW, 0.03, portD)
+          : new THREE.BoxGeometry(portW, 0.03, portD),
+        slotMat
+      );
       cavity.position.y = 0.016;
       sockGroup.add(cavity);
 

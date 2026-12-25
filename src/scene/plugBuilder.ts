@@ -6,6 +6,7 @@ import {
   createGroundPinRidgeGeometry,
   createPartGeometry,
   createRoundedBoxGeometry,
+  createStadiumPrismGeometry,
   createTapered2PinBodyGeometry,
   isLightColor,
   OUTLINE_SCALE_CONFLICT,
@@ -237,10 +238,19 @@ export function buildPlugVisual(device: DeviceDefinition, mode: PortType): PlugV
       plugTongue.userData = ownerData;
       prongsGroup.add(plugTongue);
     } else {
-      const usbCTip = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.22, 0.2), metalMat);
+      // Rounded stadium/capsule metal shell for USB-C plug tip
+      const usbCTip = new THREE.Mesh(createStadiumPrismGeometry(0.11, 0.22, 0.23), metalMat);
       usbCTip.position.set(0, -0.11, 0);
       usbCTip.userData = ownerData;
       prongsGroup.add(usbCTip);
+
+      const usbCTongue = new THREE.Mesh(
+        createStadiumPrismGeometry(0.055, 0.228, 0.16),
+        holeDarkMat
+      );
+      usbCTongue.position.set(0, -0.112, 0);
+      usbCTongue.userData = ownerData;
+      prongsGroup.add(usbCTongue);
     }
   }
   root.add(prongsGroup);
@@ -373,12 +383,12 @@ function buildAdapterPortVisual(
       roughness: 0.25,
       metalness: 0.82,
     });
-    const rim = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.03, 0.3), rimMat);
+    const rim = new THREE.Mesh(createStadiumPrismGeometry(0.16, 0.03, 0.3), rimMat);
     rim.position.y = 0.008;
     rim.userData = ownerData;
     portGroup.add(rim);
 
-    const cavity = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.034, 0.24), slotDarkMat);
+    const cavity = new THREE.Mesh(createStadiumPrismGeometry(0.11, 0.034, 0.24), slotDarkMat);
     cavity.position.y = 0.011;
     cavity.userData = ownerData;
     portGroup.add(cavity);

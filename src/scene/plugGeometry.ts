@@ -135,6 +135,34 @@ export function createRoundedBoxGeometry(
   return geo;
 }
 
+/** True capsule / stadium prism (semicircular ±Z ends) aligned along Y — matches real USB-C connectors. */
+export function createStadiumPrismGeometry(
+  w: number,
+  h: number,
+  d: number,
+  segments = 10
+): THREE.BufferGeometry {
+  const hw = w / 2;
+  const r = Math.min(hw, d / 2);
+  const straightHalf = Math.max(0, d / 2 - r);
+  const shape = new THREE.Shape();
+  shape.moveTo(-hw, -straightHalf);
+  shape.absarc(0, -straightHalf, r, Math.PI, 0, false);
+  shape.lineTo(hw, straightHalf);
+  shape.absarc(0, straightHalf, r, 0, Math.PI, false);
+  shape.closePath();
+
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: h,
+    bevelEnabled: false,
+    curveSegments: segments,
+  });
+  geo.translate(0, 0, -h / 2);
+  geo.rotateX(Math.PI / 2);
+  geo.computeVertexNormals();
+  return geo;
+}
+
 export function createTapered2PinBodyGeometry(w: number, h: number, d: number): THREE.BufferGeometry {
   const geo = createRoundedBoxGeometry(w, h, d, 0.06, 0.024);
   const pos = geo.attributes.position;
