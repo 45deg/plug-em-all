@@ -526,9 +526,15 @@ function startStageWithCountdown(stage: StageDefinition, freshRestart: boolean):
   stageScene.resetCamera();
 
   const introLine = lang === 'ja' ? stage.introLineJa : stage.introLineEn;
-  const introOffsetMs = introLine ? 1100 : 0;
+  const introOffsetMs = introLine ? 1200 : 0;
   if (introLine) {
     triggerCountdownVisual(introLine, 'intro');
+    stageScene.focusIntroCamera(stage.id);
+    const resetCamId = window.setTimeout(() => {
+      if (screen !== 'countdown') return;
+      stageScene.resetCamera();
+    }, introOffsetMs);
+    countdownTimers.push(resetCamId);
   }
 
   const stepMs = 600;

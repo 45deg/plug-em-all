@@ -231,6 +231,52 @@ export class StageScene {
     this.targetCameraTarget.copy(this.defaultCameraTarget);
   }
 
+  /** Smoothly zoom/orbit toward each stage's signature gimmick during the ~1s pre-countdown intro. */
+  public focusIntroCamera(stageId: string): void {
+    this.cameraTransition = null;
+    const strip = this.game.getStage().strip;
+
+    if (stageId === 'stage-2') {
+      const az = Math.PI - 0.46;
+      this.currentAzimuth = this.normalizeAngleNear(this.currentAzimuth, az);
+      this.targetAzimuth = az;
+      this.targetPolar = 1.0;
+      this.targetDistance = 6.4;
+      this.targetCameraTarget.set(-0.2, -0.22, strip.centerZ - 0.55);
+      return;
+    }
+    if (stageId === 'stage-3') {
+      this.targetAzimuth = 1.72;
+      this.targetPolar = 0.82;
+      this.targetDistance = 7.4;
+      this.targetCameraTarget.set(0.0, -0.15, 1.55);
+      return;
+    }
+    if (stageId === 'stage-4') {
+      this.targetAzimuth = 1.58;
+      this.targetPolar = 0.72;
+      this.targetDistance = 6.6;
+      this.targetCameraTarget.set(0.0, -0.1, strip.centerZ);
+      return;
+    }
+    if (stageId === 'stage-5') {
+      this.targetAzimuth = 1.62;
+      this.targetPolar = 0.86;
+      this.targetDistance = 6.8;
+      this.targetCameraTarget.set(-0.4, -0.12, 0.9);
+      return;
+    }
+    if (stageId === 'stage-6') {
+      const az = Math.PI - 0.42;
+      this.currentAzimuth = this.normalizeAngleNear(this.currentAzimuth, az);
+      this.targetAzimuth = az;
+      this.targetPolar = 0.94;
+      this.targetDistance = 5.6;
+      this.targetCameraTarget.set(0.0, -0.18, strip.centerZ - 0.3);
+      return;
+    }
+  }
+
   public captureScreenshot(): string {
     const prevAspect = this.camera.aspect;
     const prevDistance = this.currentDistance;
