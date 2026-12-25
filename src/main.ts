@@ -24,6 +24,7 @@ import {
 } from './core/storage';
 import type { StageDefinition } from './core/types';
 import { ResultEffects } from './scene/ResultEffects';
+import { renderResultCardDataUrl } from './scene/resultCardRenderer';
 import { StageScene } from './scene/StageScene';
 import { TUTORIAL_STEP_COUNT, TutorialController } from './scene/TutorialController';
 
@@ -131,6 +132,7 @@ let shareImageResetTimer = 0;
 let comboCount = 0;
 let comboHideTimer = 0;
 let lastSnapshotDataUrl = '';
+let lastResultCardDataUrl = '';
 let lastClearSnap: GameSnapshot | null = null;
 let lastClearSaved: ClearRecordResult | null = null;
 
@@ -371,6 +373,7 @@ function triggerComboPop(combo: number): void {
 
 function clearLastResultData(): void {
   lastSnapshotDataUrl = '';
+  lastResultCardDataUrl = '';
   lastClearSnap = null;
   lastClearSaved = null;
 }
@@ -555,6 +558,40 @@ function renderUI(snap: GameSnapshot, event?: GameEvent): void {
   }
 }
 
+function getResultBonuses(snap: GameSnapshot): { label: string; secret?: boolean }[] {
+  const t = getStrings(lang);
+  const bonuses: { label: string; secret?: boolean }[] = [];
+  if (snap.interferenceEvents === 0) bonuses.push({ label: t.bonusNoMistake });
+  if (snap.resetCount === 0) bonuses.push({ label: t.bonusNoReset });
+  const usbDirect = Object.values(snap.placements).filter(
+    (p) => p.socketId !== null && p.mode !== 'ac'
+  ).length;
+  if (usbDirect > 0) bonuses.push({ label: t.bonusDirectUsb(usbDirect) });
+  const earned = evaluateClearAchievements(snap);
+  if (earned.includes(ACHIEVEMENT_MONOCHROME_FACES)) {
+    bonuses.push({ label: t.secretMonochromeFaces, secret: true });
+  }
+  return bonuses;
+}
+
+async function ensureResultCardDataUrl(): Promise<string> {
+  if (lastResultCardDataUrl) return lastResultCardDataUrl;
+  if (!lastClearSnap || !lastClearSaved) return lastSnapshotDataUrl;
+  lastResultCardDataUrl = await renderResultCardDataUrl({
+    stage: lastClearSnap.stage,
+    lang,
+    clearTimeMs: lastClearSnap.clearTimeMs ?? lastClearSnap.elapsedMs,
+    rank: lastClearSnap.rank ?? 'C',
+    moveCount: lastClearSnap.moveCount,
+    dragCount: lastClearSnap.dragCount,
+    tapCount: lastClearSnap.tapCount,
+    isNewBest: lastClearSaved.isNewBest,
+    bonuses: getResultBonuses(lastClearSnap),
+    boardSnapshotDataUrl: lastSnapshotDataUrl,
+  });
+  return lastResultCardDataUrl;
+}
+
 function populateResultTexts(snap: GameSnapshot, saved: ClearRecordResult): void {
   const t = getStrings(lang);
   const rank = snap.rank ?? 'C';
@@ -583,17 +620,8 @@ function populateResultTexts(snap: GameSnapshot, saved: ClearRecordResult): void
   resultMovesEl.textContent = t.hudMoves(snap.moveCount);
   resultMovesDetailEl.textContent = t.movesDetail(snap.dragCount, snap.tapCount);
 
-  const bonuses: { label: string; secret?: boolean }[] = [];
-  if (snap.interferenceEvents === 0) bonuses.push({ label: t.bonusNoMistake });
-  if (snap.resetCount === 0) bonuses.push({ label: t.bonusNoReset });
-  const usbDirect = Object.values(snap.placements).filter(
-    (p) => p.socketId !== null && p.mode !== 'ac'
-  ).length;
-  if (usbDirect > 0) bonuses.push({ label: t.bonusDirectUsb(usbDirect) });
-  const earned = evaluateClearAchievements(snap);
-  if (earned.includes(ACHIEVEMENT_MONOCHROME_FACES)) {
-    bonuses.push({ label: t.secretMonochromeFaces, secret: true });
-  }
+  const bonuses = getResultBonuses(snap);
+  lastResultCardDataUrl = '';
 
   resultBonusesEl.innerHTML = bonuses
     .map(
@@ -742,7 +770,8 @@ async function copyScreenshotImageToClipboard(): Promise<boolean> {
     return false;
   }
   try {
-    const blob = await dataUrlToPngBlob(lastSnapshotDataUrl);
+    const cardUrl = await ensureResultCardDataUrl();
+    const blob = await dataUrlToPngBlob(cardUrl);
     if (!blob) return false;
     await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
     return true;
@@ -764,7 +793,8 @@ async function shareWithScreenshot(): Promise<void> {
   const payload = getCurrentSharePayload();
   if (!payload) return;
   const text = buildClipboardShareText(payload);
-  const blob = await dataUrlToPngBlob(lastSnapshotDataUrl);
+  const cardUrl = await ensureResultCardDataUrl();
+  const blob = await dataUrlToPngBlob(cardUrl);
 
   // 1. Mobile / iPad / supported browsers: native Web Share API with PNG screenshot attached!
   if (blob && typeof navigator.share === 'function') {
@@ -797,11 +827,11 @@ async function shareWithScreenshot(): Promise<void> {
     return;
   }
 
-  // 3. Final fallback: download the PNG screenshot
-  if (lastSnapshotDataUrl) {
+  // 3. Final fallback: download the PNG result card
+  if (cardUrl) {
     const link = document.createElement('a');
     link.download = `plug-em-all-${activeStage.id}-${Date.now()}.png`;
-    link.href = lastSnapshotDataUrl;
+    link.href = cardUrl;
     link.click();
   }
 }
@@ -924,11 +954,12 @@ btnResultTitle.addEventListener('click', () => {
   showTitleScreen();
 });
 
-btnDownloadShot.addEventListener('click', () => {
+btnDownloadShot.addEventListener('click', async () => {
   if (!lastSnapshotDataUrl) return;
+  const cardUrl = await ensureResultCardDataUrl();
   const link = document.createElement('a');
   link.download = `plug-em-all-${activeStage.id}-${Date.now()}.png`;
-  link.href = lastSnapshotDataUrl;
+  link.href = cardUrl;
   link.click();
 });
 
