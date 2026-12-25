@@ -2,12 +2,24 @@ import './style.css';
 import { SoundEffects } from './audio/sfx';
 import { evaluateClearAchievements, SPECIAL_ACHIEVEMENTS } from './core/achievements';
 import {
+  encodeDailyHash,
   filterAvailableDailyEntries,
   getLocalDateKey,
   loadDailyManifest,
   loadDailyStage,
+  parseDailyHash,
+  type DailyArchetype,
   type DailyIndexEntry,
 } from './core/dailyClient';
+import {
+  generateRandomSeed,
+  parseRandomHash,
+  pickRandomArchetype,
+} from './core/randomLink';
+import type {
+  RandomWorkerRequest,
+  RandomWorkerResponse,
+} from './workers/randomGenerator.worker';
 import { formatTimeMs, GameStateManager, type GameEvent, type GameSnapshot } from './core/gameState';
 import {
   buildClipboardShareText,
@@ -75,8 +87,8 @@ const dailyPlayTitleEl = document.getElementById('daily-play-title')!;
 const dailyPlayMetaEl = document.getElementById('daily-play-meta')!;
 const btnDailyPrev = document.getElementById('btn-daily-prev') as HTMLButtonElement;
 const btnDailyNext = document.getElementById('btn-daily-next') as HTMLButtonElement;
-const btnDailyRand = document.getElementById('btn-daily-rand') as HTMLButtonElement;
 const btnTitleTutorial = document.getElementById('btn-title-tutorial') as HTMLButtonElement;
+const btnTitleRandom = document.getElementById('btn-title-random') as HTMLButtonElement;
 const btnTitleStats = document.getElementById('btn-title-stats') as HTMLButtonElement;
 const statsOverlayEl = document.getElementById('stats-overlay')!;
 const statsKickerEl = document.getElementById('stats-kicker')!;
@@ -106,6 +118,16 @@ const tutorialTitleEl = document.getElementById('tutorial-title')!;
 const tutorialDescEl = document.getElementById('tutorial-desc')!;
 const tutorialCompleteOverlayEl = document.getElementById('tutorial-complete-overlay')!;
 const tutDoneKickerEl = document.getElementById('tut-done-kicker')!;
+const sharedLinkGateOverlayEl = document.getElementById('shared-link-gate-overlay')!;
+const sharedGateKickerEl = document.getElementById('shared-gate-kicker')!;
+const sharedGateHeadingEl = document.getElementById('shared-gate-heading')!;
+const sharedGateDescEl = document.getElementById('shared-gate-desc')!;
+const sharedGateProgressEl = document.getElementById('shared-gate-progress')!;
+const btnSharedGateTutorial = document.getElementById('btn-shared-gate-tutorial') as HTMLButtonElement;
+const btnSharedGateStages = document.getElementById('btn-shared-gate-stages') as HTMLButtonElement;
+const btnSharedGatePlay = document.getElementById('btn-shared-gate-play') as HTMLButtonElement;
+const btnGateLangJa = document.getElementById('btn-gate-lang-ja') as HTMLButtonElement;
+const btnGateLangEn = document.getElementById('btn-gate-lang-en') as HTMLButtonElement;
 const tutDoneHeadingEl = document.getElementById('tut-done-heading')!;
 const tutDoneDescEl = document.getElementById('tut-done-desc')!;
 const btnTutDoneReplay = document.getElementById('btn-tut-done-replay') as HTMLButtonElement;
@@ -231,8 +253,95 @@ function startTutorialMode(): void {
   tutorial.start(0);
 }
 
+let activeShareHash: string | null = null;
+let pendingSharedGate: { kind: 'daily' | 'random'; label: string; launch: () => void } | null = null;
+
+function renderSharedLinkGate(): void {
+  if (!pendingSharedGate) return;
+  const isJa = lang === 'ja';
+  const progress = loadProgress();
+  const clearedCount = STAGES.filter((s) => progress.stages[s.id]?.cleared).length;
+  sharedGateKickerEl.textContent = isJa ? 'SHARED CHALLENGE' : 'SHARED CHALLENGE';
+  btnGateLangJa.classList.toggle('active', isJa);
+  btnGateLangEn.classList.toggle('active', !isJa);
+  sharedGateHeadingEl.textContent =
+    pendingSharedGate.kind === 'daily'
+      ? isJa
+        ? `📅 デイリー ${pendingSharedGate.label}`
+        : `📅 Daily ${pendingSharedGate.label}`
+      : isJa
+        ? `🎲 ランダム #${pendingSharedGate.label}`
+        : `🎲 Random #${pendingSharedGate.label}`;
+  sharedGateDescEl.textContent = isJa
+    ? 'デイリー／ランダムは応用パズルです！まずはチュートリアルと全6ステージのクリアをおすすめします。'
+    : 'Daily & Random challenges are advanced puzzles! We recommend watching the tutorial and clearing all 6 stages first.';
+  sharedGateProgressEl.textContent = isJa
+    ? `クリア状況: ${clearedCount} / ${STAGES.length}`
+    : `Cleared: ${clearedCount} / ${STAGES.length}`;
+  btnSharedGateTutorial.textContent = isJa ? '📖 チュートリアルを見る' : '📖 Watch Tutorial';
+  btnSharedGateStages.textContent = isJa ? '⚡ 全6ステージを遊ぶ' : '⚡ Play the 6 Stages';
+  btnSharedGatePlay.textContent = isJa ? 'それでもすぐプレイする' : 'Play Anyway';
+}
+
+function showSharedLinkGate(kind: 'daily' | 'random', label: string, launch: () => void): void {
+  pendingSharedGate = { kind, label, launch };
+  renderSharedLinkGate();
+  sharedLinkGateOverlayEl.classList.remove('hidden');
+}
+
+function hideSharedLinkGate(clearHash: boolean): void {
+  pendingSharedGate = null;
+  sharedLinkGateOverlayEl.classList.add('hidden');
+  if (clearHash && (window.location.hash.startsWith('#r=') || window.location.hash.startsWith('#d='))) {
+    window.history.replaceState(null, '', window.location.href.split('#')[0]);
+  }
+}
+let randomWorker: Worker | null = null;
+let randomRequestSeq = 0;
+
+function launchRandomStage(archetype: DailyArchetype, seed: string): void {
+  if (!randomWorker) {
+    randomWorker = new Worker(
+      new URL('./workers/randomGenerator.worker.ts', import.meta.url),
+      { type: 'module' }
+    );
+  }
+  const requestId = ++randomRequestSeq;
+  btnTitleRandom.disabled = true;
+  btnTitleRandom.textContent = lang === 'ja' ? '🎲 生成中...' : '🎲 Generating...';
+
+  randomWorker.onmessage = (event: MessageEvent<RandomWorkerResponse>) => {
+    if (event.data.requestId !== randomRequestSeq) return;
+    btnTitleRandom.disabled = false;
+    btnTitleRandom.textContent = lang === 'ja' ? '🎲 ランダム生成' : '🎲 Random Stage';
+    activeShareHash = event.data.hash;
+    window.history.replaceState(null, '', `${window.location.href.split('#')[0]}${event.data.hash}`);
+    startStageWithCountdown(event.data.stage, true);
+  };
+
+  randomWorker.onerror = () => {
+    btnTitleRandom.disabled = false;
+    btnTitleRandom.textContent = lang === 'ja' ? '🎲 ランダム生成' : '🎲 Random Stage';
+  };
+
+  const req: RandomWorkerRequest = { requestId, archetype, seed };
+  randomWorker.postMessage(req);
+}
+
+function launchDailyStage(dateKey: string): void {
+  if (!isDev && dateKey > getLocalDateKey()) return;
+  void loadDailyStage(dateKey).then((data) => {
+    if (!data) return;
+    const hash = encodeDailyHash(dateKey);
+    activeShareHash = hash;
+    window.history.replaceState(null, '', `${window.location.href.split('#')[0]}${hash}`);
+    startStageWithCountdown(data.stage, true);
+  });
+}
+
 function getShareableGameUrl(): string {
-  return window.location.href.split('#')[0];
+  const base = window.location.href.split('#')[0];
+  return activeShareHash ? `${base}${activeShareHash}` : base;
 }
 
 function applyLanguageUI(): void {
@@ -248,6 +357,10 @@ function applyLanguageUI(): void {
   titleJpSubtitleEl.style.visibility = t.titleSubtitle ? 'visible' : 'hidden';
   titleJpSubtitleEl.classList.remove('hidden');
   titleStageHintEl.textContent = lang === 'ja' ? 'ステージをタップしてスタート' : 'Tap a stage to start';
+  btnTitleRandom.textContent = lang === 'ja' ? '🎲 ランダム生成' : '🎲 Random Stage';
+  if (pendingSharedGate) {
+    renderSharedLinkGate();
+  }
   btnTitleTutorial.textContent = t.tutorialButton;
   btnTitleStats.textContent = lang === 'ja' ? '📊 スタッツ' : '📊 Stats';
 
@@ -377,7 +490,6 @@ function renderDailyBar(): void {
     btnDailyPlay.disabled = true;
     btnDailyPrev.disabled = true;
     btnDailyNext.disabled = true;
-    btnDailyRand.disabled = true;
     return;
   }
 
@@ -387,17 +499,17 @@ function renderDailyBar(): void {
     btnDailyPlay.disabled = true;
     btnDailyPrev.disabled = true;
     btnDailyNext.disabled = true;
-    btnDailyRand.disabled = true;
     return;
   }
-  const entry = dailyEntries[Math.max(0, Math.min(dailyIndex, dailyEntries.length - 1))];
+  const safeIndex = Math.max(0, Math.min(dailyIndex, dailyEntries.length - 1));
+  dailyIndex = safeIndex;
+  const entry = dailyEntries[safeIndex];
   const ratePct = (entry.solutionRate * 100).toFixed(1);
   const rec = progress.stages[`daily-${entry.dateKey}`] ?? getStageRecord(`daily-${entry.dateKey}`);
   btnDailyPlay.disabled = false;
   btnDailyPlay.classList.toggle('cleared', Boolean(rec.cleared));
-  btnDailyPrev.disabled = dailyEntries.length <= 1;
-  btnDailyNext.disabled = dailyEntries.length <= 1;
-  btnDailyRand.disabled = dailyEntries.length <= 1;
+  btnDailyPrev.disabled = safeIndex <= 0;
+  btnDailyNext.disabled = safeIndex >= dailyEntries.length - 1;
 
   if (rec.cleared && rec.bestTimeMs !== null) {
     const rankStr = rec.bestRank ?? '-';
@@ -547,6 +659,10 @@ function syncIssuePins(): void {
 }
 
 function showTitleScreen(): void {
+  activeShareHash = null;
+  if (window.location.hash.startsWith('#r=') || window.location.hash.startsWith('#d=')) {
+    window.history.replaceState(null, '', window.location.href.split('#')[0]);
+  }
   resetCombo();
   playFx.stop();
   tutorial.stop();
@@ -1089,37 +1205,46 @@ async function copyShareText(): Promise<void> {
 // Language toggle buttons
 btnLangJa.addEventListener('click', () => setLanguage('ja'));
 btnLangEn.addEventListener('click', () => setLanguage('en'));
+btnGateLangJa.addEventListener('click', () => setLanguage('ja'));
+btnGateLangEn.addEventListener('click', () => setLanguage('en'));
 
 // Title Screen buttons
 btnDailyPlay.addEventListener('click', () => {
   if (!isDailyUnlocked()) return;
   const entry = dailyEntries[dailyIndex];
   if (!entry) return;
-  void loadDailyStage(entry.dateKey).then((data) => {
-    if (data) startStageWithCountdown(data.stage, true);
-  });
+  launchDailyStage(entry.dateKey);
 });
 
 btnDailyPrev.addEventListener('click', () => {
-  if (dailyEntries.length === 0) return;
-  dailyIndex = (dailyIndex - 1 + dailyEntries.length) % dailyEntries.length;
+  if (dailyEntries.length === 0 || dailyIndex <= 0) return;
+  dailyIndex -= 1;
   renderDailyBar();
 });
 
 btnDailyNext.addEventListener('click', () => {
-  if (dailyEntries.length === 0) return;
-  dailyIndex = (dailyIndex + 1) % dailyEntries.length;
+  if (dailyEntries.length === 0 || dailyIndex >= dailyEntries.length - 1) return;
+  dailyIndex += 1;
   renderDailyBar();
 });
 
-btnDailyRand.addEventListener('click', () => {
-  if (dailyEntries.length <= 1) return;
-  let next = dailyIndex;
-  while (next === dailyIndex) {
-    next = Math.floor(Math.random() * dailyEntries.length);
-  }
-  dailyIndex = next;
-  renderDailyBar();
+btnTitleRandom.addEventListener('click', () => {
+  launchRandomStage(pickRandomArchetype(), generateRandomSeed());
+});
+
+btnSharedGateTutorial.addEventListener('click', () => {
+  hideSharedLinkGate(true);
+  startTutorialMode();
+});
+
+btnSharedGateStages.addEventListener('click', () => {
+  hideSharedLinkGate(true);
+});
+
+btnSharedGatePlay.addEventListener('click', () => {
+  const launch = pendingSharedGate?.launch;
+  hideSharedLinkGate(false);
+  if (launch) launch();
 });
 
 btnTitleTutorial.addEventListener('click', () => {
@@ -1360,9 +1485,30 @@ const syncViewportAfterLoad = (): void => {
   appRootEl?.classList.add('ready');
 };
 
+const initialSharedRandom = parseRandomHash(window.location.hash);
+const initialSharedDaily = parseDailyHash(window.location.hash);
+
 mountStage(STAGES[0]);
 applyLanguageUI();
 showTitleScreen();
+
+const forcePreviewGate = isDev && new URLSearchParams(window.location.search).has('preview-gate');
+
+if (initialSharedRandom) {
+  const launch = () => launchRandomStage(initialSharedRandom.archetype, initialSharedRandom.seed);
+  if (!forcePreviewGate && isDailyUnlocked()) {
+    launch();
+  } else {
+    showSharedLinkGate('random', initialSharedRandom.seed, launch);
+  }
+} else if (initialSharedDaily && (isDev || initialSharedDaily <= getLocalDateKey())) {
+  const launch = () => launchDailyStage(initialSharedDaily);
+  if (!forcePreviewGate && isDailyUnlocked()) {
+    launch();
+  } else {
+    showSharedLinkGate('daily', initialSharedDaily, launch);
+  }
+}
 
 requestAnimationFrame(() => {
   requestAnimationFrame(syncViewportAfterLoad);

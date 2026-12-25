@@ -166,6 +166,10 @@ const STRIP_PALETTES = [
   { body: '#d6d3d1', seam: '#78716c', plate: '#fafaf9', cord: '#44403c' },
   { body: '#334155', seam: '#0f172a', plate: '#f1f5f9', cord: '#1e293b' },
   { body: '#f5f5f4', seam: '#a8a29e', plate: '#e7e5e4', cord: '#292524' },
+  // Real-world white/beige strips with dark charcoal sockets
+  { body: '#f8fafc', seam: '#cbd5e1', plate: '#27272a', cord: '#27272a' },
+  { body: '#e7e0d2', seam: '#a89f8d', plate: '#27272a', cord: '#44403c' },
+  { body: '#f5f5f4', seam: '#a8a29e', plate: '#1f2937', cord: '#1f2937' },
 ] as const;
 
 const BRICK_COLORS_LARGE = ['#1e293b', '#27272a', '#1f2937'] as const;

@@ -134,10 +134,12 @@
                 <span class="daily-play-meta" id="daily-play-meta">2026-12-25</span>
               </button>
               <button type="button" class="daily-nav-btn" id="btn-daily-next" title="翌日">▶</button>
-              <button type="button" class="daily-nav-btn" id="btn-daily-rand" title="ランダム日付">🎲</button>
             </div>
 
             <div class="title-actions">
+              <button type="button" class="secondary-btn title-random-btn" id="btn-title-random">
+                🎲 ランダム生成
+              </button>
               <button type="button" class="secondary-btn title-tutorial-btn" id="btn-title-tutorial">
                 📖 チュートリアル
               </button>
@@ -225,6 +227,35 @@
           <div class="tutorial-title" id="tutorial-title">ドラッグして挿し込む</div>
           <div class="tutorial-desc" id="tutorial-desc">
             プラグを掴んで、対応するコンセントやUSB口へドロップ！
+          </div>
+        </div>
+
+        <!-- Shared Link Gate Modal (for players who haven't cleared all 6 stages) -->
+        <div class="result-overlay hidden" id="shared-link-gate-overlay">
+          <div class="tutorial-complete-card shared-gate-card">
+            <div class="shared-gate-top">
+              <div class="result-kicker" id="shared-gate-kicker">SHARED CHALLENGE</div>
+              <div class="lang-toggle" role="group" aria-label="Language">
+                <button type="button" class="lang-btn active" id="btn-gate-lang-ja" data-lang="ja">JP</button>
+                <button type="button" class="lang-btn" id="btn-gate-lang-en" data-lang="en">EN</button>
+              </div>
+            </div>
+            <h2 class="tut-done-heading" id="shared-gate-heading">📅 デイリーチャレンジ</h2>
+            <p class="tut-done-desc" id="shared-gate-desc">
+              デイリー／ランダムは応用パズルです！まずはチュートリアルと全6ステージのクリアをおすすめします。
+            </p>
+            <div class="shared-gate-progress" id="shared-gate-progress">クリア状況: 0 / 6</div>
+            <div class="tut-done-actions">
+              <button type="button" class="primary-btn" id="btn-shared-gate-tutorial">
+                📖 チュートリアルを見る
+              </button>
+              <button type="button" class="secondary-btn" id="btn-shared-gate-stages">
+                ⚡ 全6ステージを遊ぶ
+              </button>
+              <button type="button" class="shared-gate-skip-btn" id="btn-shared-gate-play">
+                それでもすぐプレイする
+              </button>
+            </div>
           </div>
         </div>
 

@@ -224,28 +224,6 @@ export function buildPowerStripVisual(
   basePlate.receiveShadow = true;
   root.add(basePlate);
 
-  // Subtle recessed USB bay accent around top-mounted USB sockets (if any)
-  const topUsbSockets = strip.sockets.filter(
-    (s) => s.type !== 'ac' && (!s.normal || s.normal.y > 0.5)
-  );
-  if (topUsbSockets.length > 0) {
-    const minUsbX = Math.min(...topUsbSockets.map((s) => s.x));
-    const maxUsbX = Math.max(...topUsbSockets.map((s) => s.x));
-    const usbBayW = Math.max(1.02, maxUsbX - minUsbX + 0.86);
-    const usbAccentMat = new THREE.MeshStandardMaterial({
-      color: 0xe6edf6,
-      roughness: 0.72,
-      flatShading: true,
-    });
-    const usbZone = new THREE.Mesh(
-      new THREE.BoxGeometry(usbBayW, 0.014, strip.depth - 0.18),
-      usbAccentMat
-    );
-    usbZone.position.set((minUsbX + maxUsbX) / 2, 0.007, strip.centerZ);
-    usbZone.receiveShadow = true;
-    root.add(usbZone);
-  }
-
   // Straight power strip supply cord exiting the left end (-X): solid shaft + smooth fade-out tail
   const cordColorVal = strip.cordColor ?? 0x27272a;
   const cordMat = new THREE.MeshStandardMaterial({
@@ -331,14 +309,17 @@ export function buildPowerStripVisual(
   }
 
   // 4. Individual Sockets (Grounded 3-Pin AC and Polarized USB-A / USB-C)
+  const plateColor = new THREE.Color(strip.plateColor ?? 0xf1f5f9);
+  const plateLum = 0.2126 * plateColor.r + 0.7152 * plateColor.g + 0.0722 * plateColor.b;
+  const isDarkPlate = plateLum < 0.2;
   const slotMat = new THREE.MeshStandardMaterial({
-    color: 0x18181b,
-    roughness: 0.9,
+    color: isDarkPlate ? 0x050507 : 0x18181b,
+    roughness: 0.92,
     flatShading: true,
   });
   const plateMat = new THREE.MeshStandardMaterial({
-    color: strip.plateColor ?? 0xf1f5f9,
-    roughness: 0.75,
+    color: isDarkPlate ? plateColor.clone().lerp(new THREE.Color(0x52525b), 0.18) : plateColor,
+    roughness: isDarkPlate ? 0.62 : 0.75,
     flatShading: true,
   });
   const usbMetalMat = new THREE.MeshStandardMaterial({
@@ -411,6 +392,15 @@ export function buildPowerStripVisual(
     } else {
       const portW = socket.type === 'usb-a' ? 0.2 : 0.15;
       const portD = socket.type === 'usb-a' ? 0.38 : 0.26;
+
+      // Compact bezel plate matching the socket faceplate theme (never overflows strip edges)
+      const usbPlate = new THREE.Mesh(
+        new THREE.BoxGeometry(portW + 0.22, 0.016, portD + 0.22),
+        plateMat
+      );
+      usbPlate.position.y = 0.008;
+      usbPlate.receiveShadow = true;
+      sockGroup.add(usbPlate);
 
       const metalRim = new THREE.Mesh(
         new THREE.BoxGeometry(portW + 0.06, 0.024, portD + 0.06),
