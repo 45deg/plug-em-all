@@ -145,7 +145,7 @@ let copyResetTimer = 0;
 let shareImageResetTimer = 0;
 let comboCount = 0;
 let comboHideTimer = 0;
-let confirmModalMode: 'data' | 'board' = 'data';
+let confirmModalMode: 'data' | 'board' | 'home' = 'data';
 let lastSnapshotDataUrl = '';
 let lastResultCardDataUrl = '';
 let lastClearSnap: GameSnapshot | null = null;
@@ -1022,7 +1022,7 @@ btnStatsClose.addEventListener('click', () => {
   hideStatsModal();
 });
 
-function openConfirmModal(mode: 'data' | 'board'): void {
+function openConfirmModal(mode: 'data' | 'board' | 'home'): void {
   confirmModalMode = mode;
   const isJa = lang === 'ja';
   if (mode === 'data') {
@@ -1032,6 +1032,13 @@ function openConfirmModal(mode: 'data' | 'board'): void {
       : 'All cleared stages, best times, stats, and achievements will be permanently erased.';
     btnConfirmResetYes.textContent = isJa ? '消去する' : 'Reset';
     btnConfirmResetNo.textContent = isJa ? 'やめる' : 'Cancel';
+  } else if (mode === 'home') {
+    confirmResetHeadingEl.textContent = isJa ? 'タイトルに戻る？' : 'Return to Title?';
+    confirmResetDescEl.textContent = isJa
+      ? '現在のプレイ状態は保存されません。'
+      : 'Your current progress on this board will be lost.';
+    btnConfirmResetYes.textContent = isJa ? '戻る' : 'Title';
+    btnConfirmResetNo.textContent = isJa ? '続ける' : 'Keep Playing';
   } else {
     confirmResetHeadingEl.textContent = isJa ? '盤面をリセット？' : 'Reset Board?';
     confirmResetDescEl.textContent = isJa
@@ -1058,6 +1065,8 @@ btnConfirmResetYes.addEventListener('click', () => {
     selectedStageId = STAGES[0].id;
     renderStatsModal();
     renderTitleScreen();
+  } else if (confirmModalMode === 'home') {
+    showTitleScreen();
   } else {
     resetCombo();
     game.resetStage(true);
@@ -1111,6 +1120,10 @@ btnMute.addEventListener('click', () => {
 });
 
 btnHome.addEventListener('click', () => {
+  if (screen === 'playing') {
+    openConfirmModal('home');
+    return;
+  }
   showTitleScreen();
 });
 
