@@ -643,7 +643,16 @@ export class StageScene {
       } else if (adState.hostAdapterId && adState.hostPortId) {
         const portPose = this.getAdapterPortWorldPose(adState.hostAdapterId, adState.hostPortId);
         if (portPose) {
-          const isMisaligned = adEval?.status === 'wrong_orientation';
+          const hostState = snap.adapters[adState.hostAdapterId];
+          const hostPort = this.game.getAdapterPort(adState.hostAdapterId, adState.hostPortId);
+          const isMisaligned =
+            Boolean(hostState && hostPort) &&
+            !this.game.isOrientationAcceptedByAdapterPort(
+              hostPort!,
+              hostState!.orientation,
+              ad.pinType,
+              adState.orientation
+            );
           pos.copy(portPose.pos);
           if (portPose.isSidewaysOnDesk) {
             quat.copy(RESTING_SIDEWAYS_QUAT).multiply(oriQuat);
@@ -708,7 +717,17 @@ export class StageScene {
       } else if (placement.hostAdapterId && placement.hostPortId) {
         const portPose = this.getAdapterPortWorldPose(placement.hostAdapterId, placement.hostPortId);
         if (portPose) {
-          const isMisaligned = evaluation.status === 'wrong_orientation';
+          const hostState = snap.adapters[placement.hostAdapterId];
+          const hostPort = this.game.getAdapterPort(placement.hostAdapterId, placement.hostPortId);
+          const devVariant = dev.variants[placement.mode];
+          const isMisaligned =
+            Boolean(hostState && hostPort && devVariant) &&
+            !this.game.isOrientationAcceptedByAdapterPort(
+              hostPort!,
+              hostState!.orientation,
+              devVariant!.pinType,
+              placement.orientation
+            );
           pos.copy(portPose.pos);
           if (portPose.isSidewaysOnDesk) {
             quat.copy(RESTING_SIDEWAYS_QUAT).multiply(oriQuat);
