@@ -168,7 +168,11 @@ const STRIP_PALETTES = [
 
 const BRICK_COLORS_LARGE = ['#1e293b', '#27272a', '#1f2937'] as const;
 const BRICK_COLORS_SMALL = ['#9ca3af', '#94a3b8', '#a8a29e'] as const;
+const BRICK_COLORS_THIRD = ['#b45309', '#64748b', '#57534e'] as const;
 const CHARGER_COLORS = ['#334155', '#0f172a', '#475569', '#52525b', '#e2e8f0'] as const;
+
+type DailyMood = 'balanced' | 'brick-heavy' | 'usb-party' | 'plug-crowd';
+const MOOD_LIST: readonly DailyMood[] = ['balanced', 'brick-heavy', 'usb-party', 'plug-crowd'];
 
 const dailyCache = new Map<string, GeneratedDailyResult>();
 
@@ -196,14 +200,18 @@ function buildCandidate(
 
   // Reusable Daily-exclusive part builders (distinct finishes by brick size tier!)
   const makeBrick = (id: string, label: string, shortName: string, x: number, wMin: number, wMax: number) => {
-    const isSmall = id === 'lap-2';
-    const color = pick(rng, isSmall ? BRICK_COLORS_SMALL : BRICK_COLORS_LARGE);
+    const color =
+      id === 'lap-3'
+        ? pick(rng, BRICK_COLORS_THIRD)
+        : id === 'lap-2'
+          ? pick(rng, BRICK_COLORS_SMALL)
+          : pick(rng, BRICK_COLORS_LARGE);
     return createLargeWallWart({
       id,
       name: label,
       shortName,
       color,
-      accentColor: isSmall ? '#64748b' : '#3f4752',
+      accentColor: id === 'lap-2' ? '#64748b' : id === 'lap-3' ? '#78716c' : '#3f4752',
       homePosition: { x, y: stripDeskY, z: devicesZ },
       width: randRange(rng, wMin, wMax),
       depth: randRange(rng, 0.72, 0.96),
@@ -561,6 +569,43 @@ function buildCandidate(
     );
     parMoves = 11;
     rankThresholds = { S: 30_000, A: 48_000, B: 68_000 };
+  }
+
+  // Apply skewed Daily mood while keeping total AC plug demand balanced for fast solvability
+  const mood: DailyMood = pick(rng, MOOD_LIST);
+  if (mood === 'brick-heavy') {
+    const pIdx = devices.findIndex((d) => d.id.startsWith('p-'));
+    if (pIdx >= 0 && !devices.some((d) => d.id === 'lap-3')) {
+      devices[pIdx] = makeBrick('lap-3', '大型AC3', '大型3', devices[pIdx].homePosition.x, 1.06, 1.24);
+    }
+  } else if (mood === 'plug-crowd') {
+    const lap2Idx = devices.findIndex((d) => d.id === 'lap-2');
+    if (lap2Idx >= 0) {
+      devices[lap2Idx] = createPlain2PinPlug({
+        id: 'p-extra',
+        name: '2Pプラグ(追加)',
+        shortName: '2P+',
+        homePosition: devices[lap2Idx].homePosition,
+        color: pick(rng, ['#e7e5e4', '#3f3f46', '#94a3b8']),
+      });
+    }
+  } else if (mood === 'usb-party') {
+    // Replace a 2P plug with an extra USB-C cable when a spare adapter USB port isn't already saturated
+    const hasCombo = adapters.some((a) => a.id === 'gan-ca');
+    const stripUsbC = sockets.filter((s) => s.type === 'usb-c').length;
+    const devUsbC = devices.filter((d) => d.defaultMode === 'usb-c').length;
+    if (hasCombo && stripUsbC > 0 && devUsbC < 2) {
+      const pIdx = devices.findIndex((d) => d.id.startsWith('p-'));
+      if (pIdx >= 0) {
+        devices[pIdx] = createUsbCCable({
+          id: 'uc-2',
+          name: 'USB-C(2)',
+          shortName: 'C2',
+          homePosition: devices[pIdx].homePosition,
+          variant: pick(rng, ['teal', 'silver', 'dark']),
+        });
+      }
+    }
   }
 
   // Shuffle resting left-to-right order with exact body widths so items never overlap
