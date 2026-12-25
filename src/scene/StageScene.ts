@@ -232,9 +232,36 @@ export class StageScene {
   }
 
   public captureScreenshot(): string {
+    const prevAspect = this.camera.aspect;
+    const prevDistance = this.currentDistance;
+    const prevPixelRatio = this.renderer.getPixelRatio();
+    const prevSize = new THREE.Vector2();
+    this.renderer.getSize(prevSize);
+
+    // Normalize aspect ratio (1:1) and framing so every device captures the exact same composition!
+    const shotSize = 768;
+    const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
+    const fixedDistance = THREE.MathUtils.clamp(Math.max(4.15 / tanHalfFov, 2.85 / tanHalfFov), 9.2, 13.5);
+
+    this.camera.aspect = 1;
+    this.currentDistance = Math.max(fixedDistance, this.currentDistance * Math.min(prevAspect, 1));
+    this.camera.updateProjectionMatrix();
+    this.applyCameraPosition();
+    this.renderer.setPixelRatio(1);
+    this.renderer.setSize(shotSize, shotSize, false);
     this.renderer.shadowMap.needsUpdate = true;
     this.renderer.render(this.scene, this.camera);
-    return this.renderer.domElement.toDataURL('image/png');
+    const dataUrl = this.renderer.domElement.toDataURL('image/png');
+
+    // Immediately restore live viewport rendering so the user sees zero flicker
+    this.camera.aspect = prevAspect;
+    this.currentDistance = prevDistance;
+    this.camera.updateProjectionMatrix();
+    this.applyCameraPosition();
+    this.renderer.setPixelRatio(prevPixelRatio);
+    this.renderer.setSize(Math.max(1, prevSize.x), Math.max(1, prevSize.y), false);
+    this.renderer.render(this.scene, this.camera);
+    return dataUrl;
   }
 
   public moveToClearShowcaseAndCapture(onArrived: (screenshotDataUrl: string) => void): void {
