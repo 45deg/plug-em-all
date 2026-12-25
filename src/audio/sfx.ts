@@ -32,7 +32,7 @@ export class SoundEffects {
     return this.muted;
   }
 
-  /** Subtle crisp tactile click for menu and UI buttons. */
+  /** Ultra-crisp instant tactile click for menu and UI buttons. */
   public playUiClick(): void {
     const ctx = this.ensureContext();
     if (!ctx) return;
@@ -41,16 +41,16 @@ export class SoundEffects {
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'triangle';
-    osc.frequency.setValueAtTime(920, now);
-    osc.frequency.exponentialRampToValueAtTime(420, now + 0.028);
+    osc.frequency.setValueAtTime(1650, now);
+    osc.frequency.exponentialRampToValueAtTime(680, now + 0.012);
 
-    gain.gain.setValueAtTime(0.09, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.036);
+    gain.gain.setValueAtTime(0.11, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.016);
 
     osc.connect(gain);
     gain.connect(ctx.destination);
     osc.start(now);
-    osc.stop(now + 0.04);
+    osc.stop(now + 0.018);
   }
 
   /** Crisp mechanical snap click when plugging in cleanly (pitches up with no-mistake combo!). */

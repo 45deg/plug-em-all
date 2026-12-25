@@ -1148,9 +1148,9 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-// Subtle crisp tactile click SFX on every enabled menu / UI button
+// Instant tactile click SFX on pointerdown so it feels snappy and never overlaps countdown ticks
 document.addEventListener(
-  'click',
+  'pointerdown',
   (e) => {
     const target = e.target as HTMLElement | null;
     const btn = target?.closest('button') as HTMLButtonElement | null;
