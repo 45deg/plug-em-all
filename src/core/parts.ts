@@ -61,7 +61,7 @@ export function createPlain2PinPlug(
 
 /** Bulky matte-black 2-pin wall-wart AC adapter with side-exit cable. */
 export function createLargeWallWart(
-  opts: PartPlacementOptions & { name?: string; shortName?: string }
+  opts: PartPlacementOptions & { name?: string; shortName?: string; width?: number }
 ): DeviceDefinition {
   return {
     id: opts.id,
@@ -80,7 +80,7 @@ export function createLargeWallWart(
         allowedRotations: [0, 1, 2, 3],
         initialRotation: opts.initialRotation ?? 0,
         boxes: [
-          { cx: -0.1, cy: 0.56, cz: 0, w: 1.24, h: 1.12, d: 0.84, part: 'body' },
+          { cx: -0.1, cy: 0.56, cz: 0, w: opts.width ?? 1.24, h: 1.12, d: 0.84, part: 'body' },
           {
             cx: -0.1,
             cy: 0.42,
