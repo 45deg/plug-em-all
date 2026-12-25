@@ -105,6 +105,7 @@ export class StageScene {
   private demoHighlight: { kind: 'device' | 'adapter'; id: string } | null = null;
   private demoDrag: { kind: 'device' | 'adapter'; id: string } | null = null;
   private interactionLocked = false;
+  private titleOrbitEnabled = false;
 
   private rafId = 0;
   private lastFrameTime = performance.now();
@@ -378,6 +379,13 @@ export class StageScene {
         onArrived(shot);
       },
     };
+  }
+
+  public setTitleOrbit(enabled: boolean): void {
+    this.titleOrbitEnabled = enabled;
+    if (!enabled) {
+      this.resetCamera();
+    }
   }
 
   public setInteractionLocked(locked: boolean): void {
@@ -1529,6 +1537,10 @@ export class StageScene {
       this.elapsedClock += dtMs * 0.001;
 
       this.game.tick(dtMs);
+      if (this.titleOrbitEnabled && !this.cameraTransition) {
+        this.targetAzimuth += (dtMs / 1000) * 0.14;
+      }
+
       this.updateCameraTransform(false, now);
 
       if (this.onFrameTick) {

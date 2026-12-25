@@ -212,6 +212,7 @@ function startTutorialMode(): void {
     mountStage(STAGES[0]);
   }
   stageScene.setInteractionLocked(true);
+  stageScene.setTitleOrbit(false);
   stageScene.resetCamera();
   tutorial.start(0);
 }
@@ -487,6 +488,7 @@ function showTitleScreen(): void {
   game.restartFresh();
   stageScene.setInteractionLocked(true);
   stageScene.resetCamera();
+  stageScene.setTitleOrbit(true);
   renderTitleScreen();
   titleOverlayEl.classList.remove('hidden');
 }
@@ -524,6 +526,7 @@ function startStageWithCountdown(stage: StageDefinition, freshRestart: boolean):
   }
 
   stageScene.setInteractionLocked(true);
+  stageScene.setTitleOrbit(false);
   stageScene.resetCamera();
 
   const introLine = lang === 'ja' ? stage.introLineJa : stage.introLineEn;
