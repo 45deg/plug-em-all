@@ -91,6 +91,7 @@ const resultBonusesEl = document.getElementById('result-bonuses')!;
 const resultSnapshotEl = document.getElementById('result-snapshot') as HTMLImageElement;
 
 const shareLabelEl = document.getElementById('share-label')!;
+const btnShareImage = document.getElementById('btn-share-image') as HTMLButtonElement;
 const btnShareX = document.getElementById('btn-share-x') as HTMLButtonElement;
 const btnShareBsky = document.getElementById('btn-share-bsky') as HTMLButtonElement;
 const btnShareThreads = document.getElementById('btn-share-threads') as HTMLButtonElement;
@@ -210,6 +211,8 @@ function applyLanguageUI(): void {
   resultNewBestEl.textContent = t.newBestBadge;
   resultRefLabelEl.textContent = t.refMovesLabel;
   shareLabelEl.textContent = t.shareLabel;
+  btnShareImage.textContent = t.shareWithImageBtn;
+  btnShareImage.classList.remove('copied');
   btnShareCopy.textContent = t.copyLabel;
   btnShareCopy.classList.remove('copied');
 
@@ -511,6 +514,8 @@ function populateResultTexts(snap: GameSnapshot, saved: ClearRecordResult): void
     .map((label) => `<span class="bonus-tag">${label}</span>`)
     .join('');
 
+  btnShareImage.textContent = t.shareWithImageBtn;
+  btnShareImage.classList.remove('copied');
   btnShareCopy.textContent = t.copyLabel;
   btnShareCopy.classList.remove('copied');
 }
@@ -556,11 +561,82 @@ function getCurrentSharePayload(): SharePayload | null {
   };
 }
 
+async function dataUrlToPngBlob(dataUrl: string): Promise<Blob | null> {
+  if (!dataUrl) return null;
+  try {
+    const res = await fetch(dataUrl);
+    return await res.blob();
+  } catch {
+    return null;
+  }
+}
+
+async function copyScreenshotImageToClipboard(): Promise<boolean> {
+  if (!lastSnapshotDataUrl || typeof ClipboardItem === 'undefined' || !navigator.clipboard?.write) {
+    return false;
+  }
+  try {
+    const blob = await dataUrlToPngBlob(lastSnapshotDataUrl);
+    if (!blob) return false;
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function openSnsShare(platform: SharePlatform): void {
   const payload = getCurrentSharePayload();
   if (!payload) return;
+  // Best-effort: copy the 3D clear screenshot to clipboard on PC so user can Ctrl+V right into the post!
+  void copyScreenshotImageToClipboard();
   const intentUrl = buildShareIntentUrl(platform, payload);
   window.open(intentUrl, '_blank', 'noopener,noreferrer');
+}
+
+async function shareWithScreenshot(): Promise<void> {
+  const payload = getCurrentSharePayload();
+  if (!payload) return;
+  const text = buildClipboardShareText(payload);
+  const blob = await dataUrlToPngBlob(lastSnapshotDataUrl);
+
+  // 1. Mobile / iPad / supported browsers: native Web Share API with PNG screenshot attached!
+  if (blob && typeof navigator.share === 'function') {
+    const file = new File([blob], `plug-em-all-${payload.stage.id}.png`, { type: 'image/png' });
+    const shareData: ShareData = {
+      title: "Plug 'Em All",
+      text,
+      files: [file],
+    };
+    if (typeof navigator.canShare !== 'function' || navigator.canShare(shareData)) {
+      try {
+        await navigator.share(shareData);
+        return;
+      } catch (err) {
+        if ((err as { name?: string })?.name === 'AbortError') return;
+      }
+    }
+  }
+
+  // 2. Desktop fallback: copy PNG image directly to clipboard for instant Ctrl+V paste!
+  const copied = await copyScreenshotImageToClipboard();
+  if (copied) {
+    btnShareImage.textContent = getStrings(lang).shareImageCopied;
+    btnShareImage.classList.add('copied');
+    window.setTimeout(() => {
+      btnShareImage.textContent = getStrings(lang).shareWithImageBtn;
+      btnShareImage.classList.remove('copied');
+    }, 2400);
+    return;
+  }
+
+  // 3. Final fallback: download the PNG screenshot
+  if (lastSnapshotDataUrl) {
+    const link = document.createElement('a');
+    link.download = `plug-em-all-${activeStage.id}-${Date.now()}.png`;
+    link.href = lastSnapshotDataUrl;
+    link.click();
+  }
 }
 
 async function copyShareText(): Promise<void> {
@@ -644,6 +720,9 @@ btnHome.addEventListener('click', () => {
 });
 
 // 1-Click Share buttons
+btnShareImage.addEventListener('click', () => {
+  void shareWithScreenshot();
+});
 btnShareX.addEventListener('click', () => openSnsShare('x'));
 btnShareBsky.addEventListener('click', () => openSnsShare('bluesky'));
 btnShareThreads.addEventListener('click', () => openSnsShare('threads'));

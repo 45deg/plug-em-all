@@ -92,6 +92,8 @@ export interface UIStrings {
   bonusNoReset: string;
   bonusDirectUsb: (count: number) => string;
   shareLabel: string;
+  shareWithImageBtn: string;
+  shareImageCopied: string;
   copyLabel: string;
   copiedLabel: string;
   retryBtn: string;
@@ -168,6 +170,8 @@ const STRINGS: Record<Language, UIStrings> = {
     bonusNoReset: '🔥 ノーリセット',
     bonusDirectUsb: (c) => `🔌 USB直挿し ×${c}`,
     shareLabel: '結果をシェア',
+    shareWithImageBtn: '📤 スクショ付きでシェア',
+    shareImageCopied: '✓ 画像コピー済 (Ctrl+Vで貼付)',
     copyLabel: '📋 コピー',
     copiedLabel: '✓ コピー済',
     retryBtn: '⚡ もう一度挑戦',
@@ -242,6 +246,8 @@ const STRINGS: Record<Language, UIStrings> = {
     bonusNoReset: '🔥 No Resets',
     bonusDirectUsb: (c) => `🔌 Direct USB ×${c}`,
     shareLabel: 'SHARE RESULT',
+    shareWithImageBtn: '📤 Share with Screenshot',
+    shareImageCopied: '✓ Image Copied (Ctrl+V)',
     copyLabel: '📋 Copy',
     copiedLabel: '✓ Copied!',
     retryBtn: '⚡ Play Again',
