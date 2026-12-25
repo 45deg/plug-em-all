@@ -907,6 +907,16 @@ textarea {
   transform: scale(0.92);
 }
 
+.daily-nav-btn:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.daily-nav-btn:disabled:hover {
+  background: #f8fafc;
+}
+
 .stats-card {
   max-width: 400px;
   gap: 14px;
@@ -1325,6 +1335,43 @@ textarea {
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+.shared-gate-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.shared-gate-progress {
+  font-size: 13px;
+  font-weight: 700;
+  color: #64748b;
+  background: #f1f5f9;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+}
+
+.shared-gate-skip-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: #64748b;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  padding: 8px 12px 2px;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.shared-gate-skip-btn:hover {
+  color: #0f172a;
 }
 
 /* Inspect button */

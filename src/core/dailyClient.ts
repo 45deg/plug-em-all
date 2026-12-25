@@ -74,6 +74,30 @@ export async function loadDailyManifest(): Promise<DailyManifest | null> {
   }
 }
 
+/** Encode a shareable URL hash like `#d=2026-12-25`. */
+export function encodeDailyHash(dateKey: string): string {
+  return `#d=${dateKey}`;
+}
+
+/** Parse a shareable `#d=YYYY-MM-DD` hash (returns null if invalid or absent). */
+export function parseDailyHash(hash: string): string | null {
+  const clean = hash.replace(/^#/, '');
+  const match = /^d=(\d{4})-(\d{2})-(\d{2})$/.exec(clean);
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const d = new Date(year, month - 1, day);
+  if (
+    d.getFullYear() !== year ||
+    d.getMonth() !== month - 1 ||
+    d.getDate() !== day
+  ) {
+    return null;
+  }
+  return `${match[1]}-${match[2]}-${match[3]}`;
+}
+
 /** Fetch a pre-generated daily challenge JSON by dateKey (YYYY-MM-DD). */
 export async function loadDailyStage(dateKey: string): Promise<PreGeneratedDailyStage | null> {
   const cached = cachedStages.get(dateKey);
