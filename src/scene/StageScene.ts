@@ -873,14 +873,31 @@ export class StageScene {
   private findNearestDropTarget(
     id: string,
     kind: 'device' | 'adapter',
-    worldPos: THREE.Vector3
+    worldPos: THREE.Vector3,
+    clientX?: number,
+    clientY?: number
   ): { socketId: string | null; adapterId: string | null; portId: string | null } {
     const expectedType =
       kind === 'adapter' ? 'ac' : this.latestSnapshot.placements[id]?.mode;
     if (!expectedType) return { socketId: null, adapterId: null, portId: null };
 
+    const useScreen = typeof clientX === 'number' && typeof clientY === 'number';
+    const rect = useScreen ? this.renderer.domElement.getBoundingClientRect() : null;
+    const screenSnapRadius = rect
+      ? THREE.MathUtils.clamp(Math.min(rect.width, rect.height) * 0.14, 68, 115)
+      : 0;
+
+    const projectDist = (wx: number, wy: number, wz: number): number => {
+      if (!useScreen || !rect) return Infinity;
+      const v = new THREE.Vector3(wx, wy, wz).project(this.camera);
+      if (v.z < -1 || v.z > 1) return Infinity;
+      const sx = rect.left + (v.x * 0.5 + 0.5) * rect.width;
+      const sy = rect.top + (-v.y * 0.5 + 0.5) * rect.height;
+      return Math.hypot(clientX! - sx, clientY! - sy);
+    };
+
     let bestSocketId: string | null = null;
-    let bestSocketDist = SNAP_RADIUS;
+    let bestSocketDist = useScreen ? screenSnapRadius : SNAP_RADIUS;
 
     for (const socket of this.latestSnapshot.stage.strip.sockets) {
       if (socket.type !== expectedType) continue;
@@ -889,8 +906,11 @@ export class StageScene {
 
       const n = socket.normal ?? { x: 0, y: 1, z: 0 };
       const snapX = socket.x + n.x * 0.28;
+      const snapY = socket.y + n.y * 0.28;
       const snapZ = socket.z + n.z * 0.28;
-      const dist = Math.hypot(worldPos.x - snapX, worldPos.z - snapZ);
+      const dist = useScreen
+        ? projectDist(snapX, snapY, snapZ)
+        : Math.hypot(worldPos.x - snapX, worldPos.z - snapZ);
       if (dist < bestSocketDist) {
         bestSocketDist = dist;
         bestSocketId = socket.id;
@@ -899,7 +919,7 @@ export class StageScene {
 
     let bestAdapterId: string | null = null;
     let bestPortId: string | null = null;
-    let bestAdapterDist = ADAPTER_PORT_SNAP_RADIUS;
+    let bestAdapterDist = useScreen ? screenSnapRadius : ADAPTER_PORT_SNAP_RADIUS;
 
     for (const ad of this.latestSnapshot.stage.adapters) {
       if (kind === 'adapter' && this.game.isDescendantAdapter(ad.id, id)) continue;
@@ -911,7 +931,9 @@ export class StageScene {
 
         const portPose = this.getAdapterPortWorldPose(ad.id, port.id);
         if (!portPose) continue;
-        const dist = Math.hypot(worldPos.x - portPose.pos.x, worldPos.z - portPose.pos.z);
+        const dist = useScreen
+          ? projectDist(portPose.pos.x, portPose.pos.y, portPose.pos.z)
+          : Math.hypot(worldPos.x - portPose.pos.x, worldPos.z - portPose.pos.z);
         if (dist < bestAdapterDist) {
           bestAdapterDist = dist;
           bestAdapterId = ad.id;
@@ -959,7 +981,13 @@ export class StageScene {
 
     this.dragState.worldPos.copy(hitPos);
     const { id, kind } = this.dragState;
-    const { socketId, adapterId, portId } = this.findNearestDropTarget(id, kind, hitPos);
+    const { socketId, adapterId, portId } = this.findNearestDropTarget(
+      id,
+      kind,
+      hitPos,
+      clientX,
+      clientY
+    );
     this.dragState.hoverSocketId = socketId;
     this.dragState.hoverAdapterId = adapterId;
     this.dragState.hoverPortId = portId;
@@ -1117,17 +1145,35 @@ export class StageScene {
     this.hideGhost();
 
     if (kind === 'device') {
+      const p = this.latestSnapshot.placements[id];
       if (hoverAdapterId && hoverPortId) {
+        if (p?.hostAdapterId === hoverAdapterId && p?.hostPortId === hoverPortId) {
+          this.syncFromSnapshot(this.latestSnapshot, false);
+          return;
+        }
         this.game.placeDeviceOnAdapter(id, hoverAdapterId, hoverPortId);
       } else if (hoverSocketId) {
+        if (p?.socketId === hoverSocketId) {
+          this.syncFromSnapshot(this.latestSnapshot, false);
+          return;
+        }
         this.game.placeDevice(id, hoverSocketId);
       } else {
         this.game.unplugDevice(id);
       }
     } else {
+      const ad = this.latestSnapshot.adapters[id];
       if (hoverAdapterId && hoverPortId) {
+        if (ad?.hostAdapterId === hoverAdapterId && ad?.hostPortId === hoverPortId) {
+          this.syncFromSnapshot(this.latestSnapshot, false);
+          return;
+        }
         this.game.placeAdapterOnAdapter(id, hoverAdapterId, hoverPortId);
       } else if (hoverSocketId) {
+        if (ad?.socketId === hoverSocketId) {
+          this.syncFromSnapshot(this.latestSnapshot, false);
+          return;
+        }
         this.game.placeAdapter(id, hoverSocketId);
       } else {
         this.game.unplugAdapter(id);
