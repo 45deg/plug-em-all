@@ -1148,6 +1148,18 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
+// Subtle crisp tactile click SFX on every enabled menu / UI button
+document.addEventListener(
+  'click',
+  (e) => {
+    const target = e.target as HTMLElement | null;
+    const btn = target?.closest('button') as HTMLButtonElement | null;
+    if (!btn || btn.disabled || btn.id === 'btn-mute') return;
+    sfx.playUiClick();
+  },
+  true
+);
+
 // Prevent iOS/iPadOS Safari double-tap zoom & pinch-zoom (since Safari ignores user-scalable=no)
 let lastTouchEndMs = 0;
 document.addEventListener(
