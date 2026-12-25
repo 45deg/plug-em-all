@@ -1,4 +1,5 @@
 import {
+  create2Pto3PAdapter,
   createCompactCubeUsbACharger,
   createDualUsbACharger,
   createGrounded3PinPlug,
@@ -370,4 +371,124 @@ export const STAGE_3: StageDefinition = {
   ],
 };
 
-export const STAGES: StageDefinition[] = [STAGE_1, STAGE_2, STAGE_3];
+const S4_DESK_Y = -0.76;
+const S4_STRIP_Z = 0.0;
+const S4_COL_GAP = 0.94;
+const S4_ROW_GAP = 1.04;
+const S4_Z_BACK = S4_STRIP_Z + S4_ROW_GAP / 2;
+const S4_Z_FRONT = S4_STRIP_Z - S4_ROW_GAP / 2;
+const S4_CHARGERS_Z = 2.25;
+const S4_DEVICES_Z = -2.45;
+
+export const STAGE_4: StageDefinition = {
+  id: 'stage-4',
+  number: 4,
+  title: 'STAGE 4: 2列タップ＆3P変換',
+  titleEn: 'STAGE 4: Dual-Row & 3P Adapter',
+  subtitle: '2列タップ＋2P専用穴。2P-3P変換と向き違いの穴を活かして全部挿そう',
+  hint: '対向列に干渉しないよう向きを工夫し、3Pプラグは変換アダプター経由で挿そう',
+  parMoves: 8,
+  rankThresholds: { S: 14000, A: 24000, B: 38000 },
+  strip: {
+    centerX: 0,
+    centerZ: S4_STRIP_Z,
+    width: S4_COL_GAP * 2 + 2.1,
+    height: 0.76,
+    depth: S4_ROW_GAP + 1.05,
+    bodyColor: '#dbe4ee',
+    seamColor: '#94a3b8',
+    plateColor: '#f8fafc',
+    cordColor: '#334155',
+    deskY: S4_DESK_Y,
+    sockets: [
+      // Back row (+Z): 2-pin sockets mixed 0°/90°
+      { id: 'r1-1', label: '奥1', type: 'ac', x: -S4_COL_GAP, y: 0, z: S4_Z_BACK, baseRotation: 0, supports3Pin: false },
+      { id: 'r1-2', label: '奥2', type: 'ac', x: 0, y: 0, z: S4_Z_BACK, baseRotation: 1, supports3Pin: false },
+      { id: 'r1-3', label: '奥3', type: 'ac', x: S4_COL_GAP, y: 0, z: S4_Z_BACK, baseRotation: 0, supports3Pin: false },
+      // Front row (-Z): 2-pin sockets mixed 90°/0° (facing back row tightly!)
+      { id: 'r2-1', label: '手前1', type: 'ac', x: -S4_COL_GAP, y: 0, z: S4_Z_FRONT, baseRotation: 1, supports3Pin: false },
+      { id: 'r2-2', label: '手前2', type: 'ac', x: 0, y: 0, z: S4_Z_FRONT, baseRotation: 0, supports3Pin: false },
+      { id: 'r2-3', label: '手前3', type: 'ac', x: S4_COL_GAP, y: 0, z: S4_Z_FRONT, baseRotation: 1, supports3Pin: false },
+    ],
+    obstacles: [
+      {
+        id: 'power-switch',
+        label: '主電源スイッチ',
+        box: {
+          minX: -(S4_COL_GAP + 0.88),
+          maxX: -(S4_COL_GAP + 0.42),
+          minY: 0,
+          maxY: 0.28,
+          minZ: S4_STRIP_Z - 0.34,
+          maxZ: S4_STRIP_Z + 0.34,
+        },
+      },
+    ],
+  },
+  adapters: [
+    create2Pto3PAdapter({
+      id: 'conv-3p',
+      homePosition: { x: -0.9, y: S4_DESK_Y, z: S4_CHARGERS_Z },
+      variant: 'black',
+    }),
+    createDualUsbACharger({
+      id: 'dual-usb',
+      homePosition: { x: 0.9, y: S4_DESK_Y, z: S4_CHARGERS_Z },
+      variant: 'white',
+    }),
+  ],
+  devices: [
+    createLargeWallWart({
+      id: 'laptop-1',
+      name: '大型ACアダプター1',
+      shortName: '大型1',
+      homePosition: { x: -2.65, y: S4_DESK_Y, z: S4_DEVICES_Z },
+      width: 1.32,
+    }),
+    createLargeWallWart({
+      id: 'laptop-2',
+      name: '大型ACアダプター2',
+      shortName: '大型2',
+      homePosition: { x: -1.18, y: S4_DESK_Y, z: S4_DEVICES_Z },
+      width: 1.18,
+    }),
+    createGrounded3PinPlug({
+      id: 'monitor',
+      name: 'モニター電源',
+      shortName: '3P',
+      homePosition: { x: 0.02, y: S4_DESK_Y, z: S4_DEVICES_Z },
+    }),
+    createPlain2PinPlug({
+      id: 'lamp-w',
+      name: '白2ピンプラグ',
+      shortName: '白2P',
+      homePosition: { x: 0.85, y: S4_DESK_Y, z: S4_DEVICES_Z },
+      color: '#f4f4f5',
+    }),
+    createPlain2PinPlug({
+      id: 'lamp-b',
+      name: '黒2ピンプラグ',
+      shortName: '黒2P',
+      homePosition: { x: 1.58, y: S4_DESK_Y, z: S4_DEVICES_Z },
+      color: '#27272a',
+    }),
+    createUsbACable({
+      id: 'usb-1',
+      name: '白USBケーブル',
+      shortName: '白USB',
+      homePosition: { x: 2.3, y: S4_DESK_Y, z: S4_DEVICES_Z },
+      variant: 'white',
+      initialRotation: 0,
+    }),
+    createUsbACable({
+      id: 'usb-2',
+      name: '黒USBケーブル',
+      shortName: '黒USB',
+      homePosition: { x: 2.98, y: S4_DESK_Y, z: S4_DEVICES_Z },
+      variant: 'black',
+      initialRotation: 2,
+    }),
+  ],
+};
+
+export const STAGES: StageDefinition[] = [STAGE_1, STAGE_2, STAGE_3, STAGE_4];
