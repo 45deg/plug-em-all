@@ -490,12 +490,14 @@ function showTitleScreen(): void {
   titleOverlayEl.classList.remove('hidden');
 }
 
-function triggerCountdownVisual(label: string, isGo: boolean): void {
+function triggerCountdownVisual(label: string, mode: 'digit' | 'go' | 'intro'): void {
   countdownOverlayEl.classList.remove('hidden');
   countdownTextEl.textContent = label;
-  countdownTextEl.classList.remove('pop', 'go');
+  countdownTextEl.classList.remove('pop', 'go', 'intro-line');
   void countdownTextEl.offsetWidth;
-  countdownTextEl.classList.add(isGo ? 'go' : 'pop');
+  if (mode === 'go') countdownTextEl.classList.add('go');
+  else if (mode === 'intro') countdownTextEl.classList.add('intro-line');
+  else countdownTextEl.classList.add('pop');
 }
 
 function startStageWithCountdown(stage: StageDefinition, freshRestart: boolean): void {
@@ -523,22 +525,28 @@ function startStageWithCountdown(stage: StageDefinition, freshRestart: boolean):
   stageScene.setInteractionLocked(true);
   stageScene.resetCamera();
 
+  const introLine = lang === 'ja' ? stage.introLineJa : stage.introLineEn;
+  const introOffsetMs = introLine ? 1100 : 0;
+  if (introLine) {
+    triggerCountdownVisual(introLine, 'intro');
+  }
+
   const stepMs = 600;
   const steps = ['3', '2', '1'];
 
   steps.forEach((digit, idx) => {
     const id = window.setTimeout(() => {
       if (screen !== 'countdown') return;
-      triggerCountdownVisual(digit, false);
+      triggerCountdownVisual(digit, 'digit');
       sfx.playCountdownTick();
-    }, idx * stepMs);
+    }, introOffsetMs + idx * stepMs);
     countdownTimers.push(id);
   });
 
   const goId = window.setTimeout(() => {
     if (screen !== 'countdown') return;
     screen = 'playing';
-    triggerCountdownVisual('GO!', true);
+    triggerCountdownVisual('GO!', 'go');
     sfx.playCountdownGo();
     stageScene.setInteractionLocked(false);
     game.startRun();
@@ -547,7 +555,7 @@ function startStageWithCountdown(stage: StageDefinition, freshRestart: boolean):
       countdownOverlayEl.classList.add('hidden');
     }, 520);
     countdownTimers.push(hideId);
-  }, steps.length * stepMs);
+  }, introOffsetMs + steps.length * stepMs);
   countdownTimers.push(goId);
 }
 

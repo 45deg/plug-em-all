@@ -170,6 +170,9 @@ export interface StageDefinition {
   title: string;
   /** Optional English stage title for EN localization. */
   titleEn?: string;
+  /** Optional short flavor-text quip flashed for ~1s before the 3-2-1 countdown. */
+  introLineJa?: string;
+  introLineEn?: string;
   subtitle: string;
   hint: string;
   strip: PowerStripDefinition;
