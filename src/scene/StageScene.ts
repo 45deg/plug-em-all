@@ -620,7 +620,8 @@ export class StageScene {
     parentAdapterId: string,
     parentPos: THREE.Vector3,
     parentQuat: THREE.Quaternion,
-    deltaOri: Orientation3D
+    deltaOri: Orientation3D,
+    prefixQuat?: THREE.Quaternion
   ): void {
     const parentDef = this.game.getAdapter(parentAdapterId);
     if (!parentDef) return;
@@ -641,8 +642,11 @@ export class StageScene {
         const guestVisual = this.plugVisuals.get(occ.id);
         if (guestPlacement && guestVisual) {
           const nextOri = multiplyOrientation(deltaOri, guestPlacement.orientation);
+          const childQuat = prefixQuat
+            ? prefixQuat.clone().multiply(orientationToQuaternion(nextOri))
+            : orientationToQuaternion(nextOri);
           this.plugTargetPos.set(occ.id, childPos);
-          this.plugTargetQuat.set(occ.id, orientationToQuaternion(nextOri));
+          this.plugTargetQuat.set(occ.id, childQuat);
           guestVisual.setCableCompact(false);
         }
       } else {
@@ -650,11 +654,13 @@ export class StageScene {
         const childVisual = this.adapterVisuals.get(occ.id);
         if (childState && childVisual) {
           const nextOri = multiplyOrientation(deltaOri, childState.orientation);
-          const childQuat = orientationToQuaternion(nextOri);
+          const childQuat = prefixQuat
+            ? prefixQuat.clone().multiply(orientationToQuaternion(nextOri))
+            : orientationToQuaternion(nextOri);
           this.adapterTargetPos.set(occ.id, childPos);
           this.adapterTargetQuat.set(occ.id, childQuat);
           childVisual.prongsGroup.visible = false;
-          this.syncDraggedAdapterDescendants(occ.id, childPos, childQuat, deltaOri);
+          this.syncDraggedAdapterDescendants(occ.id, childPos, childQuat, deltaOri, prefixQuat);
         }
       }
     }
@@ -1183,6 +1189,7 @@ export class StageScene {
       const targetPos = new THREE.Vector3();
       let alignedOri = alignOrientationToNormal(adState.orientation, { x: 0, y: 1, z: 0 });
       let targetQuat = orientationToQuaternion(alignedOri);
+      let prefixQuat: THREE.Quaternion | undefined;
 
       if (socketId) {
         const hoverSock = this.game.getSocket(socketId)!;
@@ -1218,6 +1225,7 @@ export class StageScene {
         const ghostQuat = portPose.isSidewaysOnDesk
           ? this.getRootRestingQuat(adapterId).clone().multiply(alignedQuat)
           : alignedQuat.clone();
+        prefixQuat = portPose.isSidewaysOnDesk ? this.getRootRestingQuat(adapterId) : undefined;
         targetQuat = ghostQuat;
         targetPos.set(
           THREE.MathUtils.lerp(hitPos.x, portPose.pos.x, 0.55),
@@ -1245,7 +1253,7 @@ export class StageScene {
       this.adapterTargetQuat.set(id, targetQuat);
 
       const deltaOri = multiplyOrientation(alignedOri, transposeOrientation(adState.orientation));
-      this.syncDraggedAdapterDescendants(id, targetPos, targetQuat, deltaOri);
+      this.syncDraggedAdapterDescendants(id, targetPos, targetQuat, deltaOri, prefixQuat);
     }
 
     this.updateSocketAndPortHighlights();
