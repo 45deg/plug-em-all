@@ -662,9 +662,9 @@ function playResultDopamineSequence(snap: GameSnapshot, saved: ClearRecordResult
     resultCardEl.classList.add('slam');
     sfx.playRankSlam(rank === 'S' || rank === 'A' || saved.isNewBest);
 
-    // Extra second celebratory burst for S rank or NEW BEST!
-    if (rank === 'S' || saved.isNewBest) {
-      resultFx.burst(rank, saved.isNewBest);
+    // Extra second celebratory burst for S rank, NEW BEST, or secret achievement!
+    if (rank === 'S' || saved.isNewBest || evaluateClearAchievements(snap).length > 0) {
+      resultFx.burst(rank === 'S' || evaluateClearAchievements(snap).length > 0 ? 'S' : rank, true);
     }
   };
   resultRollRafId = requestAnimationFrame(rollFrame);
