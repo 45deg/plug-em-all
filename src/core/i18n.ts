@@ -269,8 +269,8 @@ export function getStrings(lang: Language): UIStrings {
 }
 
 export function getStageDisplayTitle(stage: StageDefinition, lang: Language): string {
-  if (lang === 'en' && stage.titleEn) return stage.titleEn;
-  return stage.title;
+  const raw = lang === 'en' && stage.titleEn ? stage.titleEn : stage.title;
+  return raw.replace(/^STAGE\s+\d+\s*:\s*/i, '');
 }
 
 /** Localize GameStateManager warning reasons cleanly for EN mode. */

@@ -554,6 +554,7 @@ textarea {
   display: flex;
   align-items: center;
   gap: 10px;
+  flex: 1;
   min-width: 0;
 }
 
@@ -599,12 +600,13 @@ textarea {
 }
 
 .stage-item-title {
-  font-size: 18px;
+  font-size: 16px;
+  line-height: 1.25;
   font-weight: 700;
   color: #0f172a;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .stage-item-status {
