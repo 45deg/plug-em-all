@@ -29,6 +29,12 @@ describe('daily challenge generator', () => {
       expect(res.stage.number).toBe(0);
       expect(res.stage.strip.sockets.length).toBeGreaterThan(0);
       expect(res.stage.devices.length).toBeGreaterThan(0);
+
+      // Differently-sized large wall warts must use distinct finishes/colors
+      const warts = res.stage.devices.filter((d) => d.id.startsWith('lap-'));
+      if (warts.length >= 2) {
+        expect(new Set(warts.map((w) => w.color.toLowerCase())).size).toBe(warts.length);
+      }
     }
   });
 });

@@ -110,7 +110,8 @@ const STRIP_PALETTES = [
   { body: '#f5f5f4', seam: '#a8a29e', plate: '#e7e5e4', cord: '#292524' },
 ] as const;
 
-const BRICK_COLORS = ['#1e293b', '#27272a', '#374151', '#3f3f46', '#1c1917'] as const;
+const BRICK_COLORS_LARGE = ['#1e293b', '#27272a', '#1f2937'] as const;
+const BRICK_COLORS_SMALL = ['#9ca3af', '#94a3b8', '#a8a29e'] as const;
 const CHARGER_COLORS = ['#334155', '#0f172a', '#475569', '#52525b', '#e2e8f0'] as const;
 
 const dailyCache = new Map<string, GeneratedDailyResult>();
@@ -137,18 +138,22 @@ function buildCandidate(
   let parMoves = 10;
   let rankThresholds = { S: 25_000, A: 42_000, B: 65_000 };
 
-  // Reusable Daily-exclusive part builders
-  const makeBrick = (id: string, label: string, shortName: string, x: number, wMin: number, wMax: number) =>
-    createLargeWallWart({
+  // Reusable Daily-exclusive part builders (distinct finishes by brick size tier!)
+  const makeBrick = (id: string, label: string, shortName: string, x: number, wMin: number, wMax: number) => {
+    const isSmall = id === 'lap-2';
+    const color = pick(rng, isSmall ? BRICK_COLORS_SMALL : BRICK_COLORS_LARGE);
+    return createLargeWallWart({
       id,
       name: label,
       shortName,
-      color: pick(rng, BRICK_COLORS),
+      color,
+      accentColor: isSmall ? '#64748b' : '#3f4752',
       homePosition: { x, y: stripDeskY, z: devicesZ },
       width: randRange(rng, wMin, wMax),
       depth: randRange(rng, 0.72, 0.96),
       height: randRange(rng, 0.88, 1.32),
     });
+  };
 
   const makeExtension = (x: number, z: number, allowInitialRot = false): AdapterDefinition =>
     rng() < 0.55

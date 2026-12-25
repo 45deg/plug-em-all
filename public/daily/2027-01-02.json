@@ -323,7 +323,7 @@
         "name": "大型AC1",
         "shortName": "大型1",
         "icon": "🔌",
-        "color": "#1c1917",
+        "color": "#1f2937",
         "accentColor": "#3f4752",
         "defaultMode": "ac",
         "homePosition": {
@@ -383,8 +383,8 @@
         "name": "大型AC2",
         "shortName": "大型2",
         "icon": "🔌",
-        "color": "#1c1917",
-        "accentColor": "#3f4752",
+        "color": "#a8a29e",
+        "accentColor": "#64748b",
         "defaultMode": "ac",
         "homePosition": {
           "x": -0.9,
