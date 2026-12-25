@@ -146,6 +146,8 @@ export interface AdapterDefinition {
   color: string;
   accentColor: string;
   pinType: PinType;
+  /** Optional initial Y-rotation step when resting on the desk (default 0). */
+  initialRotation?: RotationStep;
   homePosition: Vec3;
   boxes: LocalBox[];
   /** One or more output ports hosted by this adapter. */

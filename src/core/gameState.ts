@@ -127,7 +127,7 @@ export class GameStateManager {
     for (const ad of this.stage.adapters) {
       this.adapters[ad.id] = {
         adapterId: ad.id,
-        orientation: ORIENTATION_IDENTITY,
+        orientation: orientationFromYStep(ad.initialRotation ?? 0),
         socketId: null,
         hostAdapterId: null,
         hostPortId: null,

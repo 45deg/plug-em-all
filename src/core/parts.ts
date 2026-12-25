@@ -239,6 +239,7 @@ export function createSingleUsbACharger(opts: {
   homePosition: Vec3;
   variant: 'white' | 'black';
   portBaseRotation?: RotationStep;
+  initialRotation?: RotationStep;
   initialDeviceId?: string;
 }): AdapterDefinition {
   const isWhite = opts.variant === 'white';
@@ -298,6 +299,83 @@ export function createDualUsbACharger(opts: {
         baseRotation: 2,
         initialDeviceId: opts.initialDeviceIds?.[1],
       },
+    ],
+  };
+}
+
+/** Narrow-width, deeper 2-port USB-A charger (ports stacked along Z so it fits tight X gaps). */
+export function createSlimDualUsbACharger(opts: {
+  id: string;
+  homePosition: Vec3;
+  variant?: 'white' | 'black';
+  width?: number;
+  initialRotation?: RotationStep;
+}): AdapterDefinition {
+  const isWhite = (opts.variant ?? 'black') === 'white';
+  return {
+    id: opts.id,
+    name: 'スリム縦長2口充電器',
+    color: isWhite ? '#f8fafc' : '#272a30',
+    accentColor: isWhite ? '#e2e8f0' : '#3f444e',
+    pinType: 'ac-2pin',
+    initialRotation: opts.initialRotation ?? 0,
+    homePosition: opts.homePosition,
+    boxes: [{ cx: 0, cy: 0.48, cz: 0.12, w: opts.width ?? 0.76, h: 0.96, d: 1.18, part: 'body' }],
+    ports: [
+      { id: 'usb-1', type: 'usb-a', localOffset: { x: 0, y: 0.96, z: -0.16 }, baseRotation: 0 },
+      { id: 'usb-2', type: 'usb-a', localOffset: { x: 0, y: 0.96, z: 0.4 }, baseRotation: 2 },
+    ],
+  };
+}
+
+/** Slim 1-port USB-A charger whose port faces sideways (+X). */
+export function createSidePortUsbACharger(opts: {
+  id: string;
+  homePosition: Vec3;
+  variant?: 'white' | 'black';
+  initialRotation?: RotationStep;
+}): AdapterDefinition {
+  const isWhite = (opts.variant ?? 'white') === 'white';
+  return {
+    id: opts.id,
+    name: '横出し1口充電器',
+    color: isWhite ? '#f8fafc' : '#272a30',
+    accentColor: isWhite ? '#e2e8f0' : '#3f444e',
+    pinType: 'ac-2pin',
+    initialRotation: opts.initialRotation ?? 0,
+    homePosition: opts.homePosition,
+    boxes: [{ cx: 0, cy: 0.36, cz: 0, w: 0.62, h: 0.72, d: 0.68, part: 'body' }],
+    ports: [
+      {
+        id: 'usb-1',
+        type: 'usb-a',
+        localOffset: { x: 0.31, y: 0.36, z: 0 },
+        normal: { x: 1, y: 0, z: 0 },
+        baseRotation: 0,
+      },
+    ],
+  };
+}
+
+/** Ultra-compact 1-port USB-A cube charger. */
+export function createCompactCubeUsbACharger(opts: {
+  id: string;
+  homePosition: Vec3;
+  variant?: 'white' | 'black';
+  initialRotation?: RotationStep;
+}): AdapterDefinition {
+  const isWhite = (opts.variant ?? 'black') === 'white';
+  return {
+    id: opts.id,
+    name: '小型キューブ充電器',
+    color: isWhite ? '#f8fafc' : '#272a30',
+    accentColor: isWhite ? '#e2e8f0' : '#3f444e',
+    pinType: 'ac-2pin',
+    initialRotation: opts.initialRotation ?? 0,
+    homePosition: opts.homePosition,
+    boxes: [{ cx: 0, cy: 0.34, cz: 0, w: 0.64, h: 0.68, d: 0.64, part: 'body' }],
+    ports: [
+      { id: 'usb-1', type: 'usb-a', localOffset: { x: 0, y: 0.68, z: 0 }, baseRotation: 0 },
     ],
   };
 }

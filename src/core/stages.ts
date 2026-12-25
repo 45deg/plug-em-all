@@ -1,9 +1,12 @@
 import {
+  createCompactCubeUsbACharger,
   createDualUsbACharger,
   createGrounded3PinPlug,
   createLargeWallWart,
   createPlain2PinPlug,
+  createSidePortUsbACharger,
   createSingleUsbACharger,
+  createSlimDualUsbACharger,
   createUsbACable,
 } from './parts';
 import type { StageDefinition } from './types';
@@ -237,4 +240,126 @@ export const STAGE_2: StageDefinition = {
   ],
 };
 
-export const STAGES: StageDefinition[] = [STAGE_1, STAGE_2];
+const S3_STRIP_Z = -0.82;
+const S3_SIDE_Z = S3_STRIP_Z - 0.76;
+const S3_DESK_Y = -0.72;
+const S3_HOME_Z = 0.95;
+
+export const STAGE_3: StageDefinition = {
+  id: 'stage-3',
+  number: 3,
+  title: '充電器選びパズル',
+  titleEn: 'Charger Selection',
+  subtitle: 'AC4口・USBなし。5つの充電器から収まる組み合わせを選べ！',
+  hint: '5種類の充電器から干渉しない組み合わせを選んで、USB3本を全部給電しよう',
+  parMoves: 7,
+  rankThresholds: { S: 12000, A: 20000, B: 32000 },
+  strip: {
+    centerX: 0,
+    centerZ: S3_STRIP_Z,
+    width: 5.2,
+    height: 0.72,
+    depth: 1.52,
+    deskY: S3_DESK_Y,
+    sockets: [
+      { id: 'ac-top-1', label: 'AC 上1', type: 'ac', x: -0.65, y: 0, z: S3_STRIP_Z, baseRotation: 0, supports3Pin: true },
+      { id: 'ac-top-2', label: 'AC 上2', type: 'ac', x: 0.25, y: 0, z: S3_STRIP_Z, baseRotation: 0, supports3Pin: true },
+      { id: 'ac-top-3', label: 'AC 上3', type: 'ac', x: 1.15, y: 0, z: S3_STRIP_Z, baseRotation: 0, supports3Pin: true },
+      {
+        id: 'ac-side-1',
+        label: 'AC 側面',
+        type: 'ac',
+        x: 0.25,
+        y: -0.36,
+        z: S3_SIDE_Z,
+        normal: { x: 0, y: 0, z: -1 },
+        baseRotation: 0,
+        supports3Pin: false,
+      },
+    ],
+    obstacles: [
+      {
+        id: 'power-switch',
+        label: '主電源スイッチ',
+        box: {
+          minX: -2.25,
+          maxX: -1.65,
+          minY: 0,
+          maxY: 0.28,
+          minZ: S3_STRIP_Z - 0.36,
+          maxZ: S3_STRIP_Z + 0.36,
+        },
+      },
+    ],
+  },
+  adapters: [
+    createDualUsbACharger({
+      id: 'wide-dual',
+      homePosition: { x: -2.0, y: S3_DESK_Y, z: S3_HOME_Z },
+      variant: 'white',
+      initialRotation: 2,
+    }),
+    createSlimDualUsbACharger({
+      id: 'slim-dual',
+      homePosition: { x: -0.95, y: S3_DESK_Y, z: S3_HOME_Z },
+      variant: 'black',
+      width: 0.76,
+    }),
+    createSidePortUsbACharger({
+      id: 'side-single',
+      homePosition: { x: 0.05, y: S3_DESK_Y, z: S3_HOME_Z },
+      variant: 'white',
+    }),
+    createCompactCubeUsbACharger({
+      id: 'cube-single',
+      homePosition: { x: 0.95, y: S3_DESK_Y, z: S3_HOME_Z },
+      variant: 'black',
+    }),
+    createSingleUsbACharger({
+      id: 'bulky-single',
+      homePosition: { x: 1.95, y: S3_DESK_Y, z: S3_HOME_Z },
+      variant: 'white',
+    }),
+  ],
+  devices: [
+    createLargeWallWart({
+      id: 'laptop',
+      name: '大型ACアダプター',
+      shortName: '大型AC',
+      homePosition: { x: -2.0, y: S3_DESK_Y, z: S3_HOME_Z + 1.05 },
+      width: 1.3,
+    }),
+    createGrounded3PinPlug({
+      id: 'monitor',
+      name: 'モニター電源',
+      shortName: 'モニター',
+      homePosition: { x: -0.65, y: S3_DESK_Y, z: S3_HOME_Z + 1.05 },
+    }),
+    createUsbACable({
+      id: 'usb-1',
+      name: '白USBケーブル1',
+      shortName: '白USB1',
+      homePosition: { x: 0.45, y: S3_DESK_Y, z: S3_HOME_Z + 1.05 },
+      variant: 'white',
+      initialRotation: 0,
+    }),
+    createUsbACable({
+      id: 'usb-2',
+      name: '黒USBケーブル',
+      shortName: '黒USB',
+      homePosition: { x: 1.2, y: S3_DESK_Y, z: S3_HOME_Z + 1.05 },
+      variant: 'black',
+      initialRotation: 2,
+    }),
+    createUsbACable({
+      id: 'usb-3',
+      name: '白USBケーブル2',
+      shortName: '白USB2',
+      homePosition: { x: 1.95, y: S3_DESK_Y, z: S3_HOME_Z + 1.05 },
+      variant: 'white',
+      initialRotation: 2,
+    }),
+  ],
+};
+
+export const STAGES: StageDefinition[] = [STAGE_1, STAGE_2, STAGE_3];
