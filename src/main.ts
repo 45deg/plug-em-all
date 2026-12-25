@@ -128,6 +128,8 @@ const btnSharedGateStages = document.getElementById('btn-shared-gate-stages') as
 const btnSharedGatePlay = document.getElementById('btn-shared-gate-play') as HTMLButtonElement;
 const btnGateLangJa = document.getElementById('btn-gate-lang-ja') as HTMLButtonElement;
 const btnGateLangEn = document.getElementById('btn-gate-lang-en') as HTMLButtonElement;
+const loadingOverlayEl = document.getElementById('loading-overlay')!;
+const loadingTextEl = document.getElementById('loading-text')!;
 const tutDoneHeadingEl = document.getElementById('tut-done-heading')!;
 const tutDoneDescEl = document.getElementById('tut-done-desc')!;
 const btnTutDoneReplay = document.getElementById('btn-tut-done-replay') as HTMLButtonElement;
@@ -308,12 +310,13 @@ function launchRandomStage(archetype: DailyArchetype, seed: string): void {
   }
   const requestId = ++randomRequestSeq;
   btnTitleRandom.disabled = true;
-  btnTitleRandom.textContent = lang === 'ja' ? '🎲 生成中...' : '🎲 Generating...';
+  loadingTextEl.textContent = lang === 'ja' ? 'ロード中…' : 'Loading...';
+  loadingOverlayEl.classList.remove('hidden');
 
   randomWorker.onmessage = (event: MessageEvent<RandomWorkerResponse>) => {
     if (event.data.requestId !== randomRequestSeq) return;
     btnTitleRandom.disabled = false;
-    btnTitleRandom.textContent = lang === 'ja' ? '🎲 ランダム生成' : '🎲 Random Stage';
+    loadingOverlayEl.classList.add('hidden');
     activeShareHash = event.data.hash;
     window.history.replaceState(null, '', `${window.location.href.split('#')[0]}${event.data.hash}`);
     startStageWithCountdown(event.data.stage, true);
@@ -321,7 +324,7 @@ function launchRandomStage(archetype: DailyArchetype, seed: string): void {
 
   randomWorker.onerror = () => {
     btnTitleRandom.disabled = false;
-    btnTitleRandom.textContent = lang === 'ja' ? '🎲 ランダム生成' : '🎲 Random Stage';
+    loadingOverlayEl.classList.add('hidden');
   };
 
   const req: RandomWorkerRequest = { requestId, archetype, seed };

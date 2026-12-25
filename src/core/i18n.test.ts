@@ -77,6 +77,12 @@ describe('JP/EN localization and SNS share intent builders', () => {
     expect(enClip).toContain('Rank S');
     expect(enClip).toContain('5 moves');
     expect(enClip).toContain(url);
+
+    const randomJaMsg = buildShareMessage({
+      ...jaPayload,
+      stage: { ...STAGE_1, id: 'random-bvt3rd', number: 0, title: 'ランダム #bvt3rd', titleEn: 'Random #bvt3rd' },
+    });
+    expect(randomJaMsg).toContain('「ランダム #bvt3rd 」を');
   });
 
   it('translates Japanese warning reasons cleanly in EN mode', () => {

@@ -364,7 +364,8 @@ export function buildShareMessage(payload: SharePayload): string {
     return `Plugged in ${title} in ${timeStr}! ⚡\nRank ${payload.rank} · ${payload.moveCount} ${moveUnit}${bestTag}\n#PlugEmAll`;
   }
   const bestTag = payload.isNewBest ? ' 🏆自己ベスト!' : '';
-  return `「${title}」を ${timeStr} で全部挿した！⚡\nランク${payload.rank}｜${payload.moveCount}手${bestTag}\n#全部挿したい #PlugEmAll`;
+  const shareTitle = payload.stage.id.startsWith('random-') ? `${title} ` : title;
+  return `「${shareTitle}」を ${timeStr} で全部挿した！⚡\nランク${payload.rank}｜${payload.moveCount}手${bestTag}\n#全部挿したい #PlugEmAll`;
 }
 
 /** Build full clipboard share text including the clickable game URL. */
