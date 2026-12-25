@@ -587,6 +587,11 @@ export class StageScene {
 
       if (this.isEntityInActiveDragSubtree('adapter', adapterId)) return;
 
+      // Hide unused adapters (not plugged into any socket/host) once the stage is cleared
+      // so the clear showcase screenshot and result card stay clean and focused!
+      const isUnusedAdapter = !adState.socketId && !adState.hostAdapterId;
+      visual.root.visible = !(snap.isCleared && isUnusedAdapter);
+
       const oriQuat = orientationToQuaternion(adState.orientation);
       const pos = new THREE.Vector3();
       const quat = new THREE.Quaternion();
