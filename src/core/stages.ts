@@ -136,10 +136,10 @@ export const STAGE_2: StageDefinition = {
     depth: 1.52,
     deskY: S2_DESK_Y,
     sockets: [
-      // Top grounded 3-pin AC outlets (left gap 0.88 = tight, right gap 0.98 = wide pitch!)
-      { id: 'ac-top-1', label: 'AC 上1', type: 'ac', maxWatts: 1500, x: -1.28, y: 0, z: S2_STRIP_Z, baseRotation: 0, supports3Pin: true },
-      { id: 'ac-top-2', label: 'AC 上2', type: 'ac', maxWatts: 1500, x: -0.4, y: 0, z: S2_STRIP_Z, baseRotation: 0, supports3Pin: true },
-      { id: 'ac-top-3', label: 'AC 上3', type: 'ac', maxWatts: 1500, x: 0.58, y: 0, z: S2_STRIP_Z, baseRotation: 0, supports3Pin: true },
+      // Top grounded 3-pin AC outlets (tight 0.86 pitch: dual-usb collides with 3-pin monitor on ANY adjacent pair!)
+      { id: 'ac-top-1', label: 'AC 上1', type: 'ac', maxWatts: 1500, x: -1.24, y: 0, z: S2_STRIP_Z, baseRotation: 0, supports3Pin: true },
+      { id: 'ac-top-2', label: 'AC 上2', type: 'ac', maxWatts: 1500, x: -0.38, y: 0, z: S2_STRIP_Z, baseRotation: 0, supports3Pin: true },
+      { id: 'ac-top-3', label: 'AC 上3', type: 'ac', maxWatts: 1500, x: 0.48, y: 0, z: S2_STRIP_Z, baseRotation: 0, supports3Pin: true },
       // Desk-facing 2-pin side outlets (normal = {0, 0, -1})!
       {
         id: 'ac-side-1',
