@@ -2,6 +2,7 @@ import { localBoxToWorldBox3D, orientationFromYStep } from './orientation';
 import {
   create2Pto3PAdapter,
   createComboUsbCharger,
+  createCompactCubeUsbACharger,
   createCorner3WayTap,
   createDualUsbACharger,
   createGrounded3PinPlug,
@@ -9,6 +10,7 @@ import {
   createPlain2PinPlug,
   createRotatedTopTripleTap,
   createShortBentExtension,
+  createSidePortUsbACharger,
   createSlimDualUsbACharger,
   createUsbACable,
   createUsbCCable,
@@ -714,6 +716,7 @@ export function generateDailyStage(
         fallback = candidate;
       }
       if (res.uniqueSocketAssignmentCount >= 4 && res.solutionRate <= 0.18) {
+        attachOptionalDecoyAdapters(rng, candidate.stage);
         dailyCache.set(cacheKey, candidate);
         return candidate;
       }
@@ -721,6 +724,7 @@ export function generateDailyStage(
   }
 
   if (fallback) {
+    attachOptionalDecoyAdapters(rng, fallback.stage);
     dailyCache.set(cacheKey, fallback);
     return fallback;
   }
@@ -738,6 +742,66 @@ export function generateDailyStage(
     solutionRate: res.solutionRate,
     tries: 25,
   };
+  attachOptionalDecoyAdapters(safeRng, result.stage);
   dailyCache.set(cacheKey, result);
   return result;
+}
+
+/**
+ * Optionally attach 0–1 spare/decoy adapter AFTER solver verification.
+ * Leaving a spare adapter unused on the desk never invalidates any existing solution
+ * while avoiding exponential solver overhead or OOM.
+ */
+function attachOptionalDecoyAdapters(rng: () => number, stage: StageDefinition): void {
+  if (rng() >= 0.55) return;
+  const deskY = stage.strip.deskY ?? -stage.strip.height;
+  const chargersZ = stage.adapters[0]?.homePosition.z ?? 2.45;
+  const existingIds = new Set(stage.adapters.map((a) => a.id));
+
+  const candidates: (() => AdapterDefinition)[] = [];
+  if (!existingIds.has('conv-3p')) {
+    candidates.push(() =>
+      create2Pto3PAdapter({
+        id: 'conv-3p',
+        homePosition: { x: 0, y: deskY, z: chargersZ },
+        variant: pick(rng, ['white', 'black']),
+      })
+    );
+  }
+  if (!existingIds.has('cube-usb')) {
+    candidates.push(() =>
+      createCompactCubeUsbACharger({
+        id: 'cube-usb',
+        homePosition: { x: 0, y: deskY, z: chargersZ },
+        variant: pick(rng, ['white', 'black']),
+      })
+    );
+  }
+  if (!existingIds.has('side-usb')) {
+    candidates.push(() =>
+      createSidePortUsbACharger({
+        id: 'side-usb',
+        homePosition: { x: 0, y: deskY, z: chargersZ },
+        variant: pick(rng, ['white', 'black']),
+      })
+    );
+  }
+  if (!existingIds.has('decoy-tap')) {
+    candidates.push(() =>
+      createCorner3WayTap({
+        id: 'decoy-tap',
+        homePosition: { x: 0, y: deskY, z: chargersZ },
+        variant: pick(rng, ['white', 'black']),
+      })
+    );
+  }
+  if (candidates.length === 0) return;
+
+  stage.adapters.push(pick(rng, candidates)());
+  layoutShuffledHomeRow(
+    rng,
+    stage.adapters,
+    (ad) => getRestingXSpan(ad.boxes, ad.initialRotation ?? 0),
+    0.28
+  );
 }

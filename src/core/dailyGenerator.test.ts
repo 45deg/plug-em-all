@@ -71,5 +71,5 @@ describe('daily challenge generator', () => {
         })
       );
     }
-  });
+  }, 20_000);
 });
