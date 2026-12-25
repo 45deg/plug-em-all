@@ -357,12 +357,19 @@ function hideStatsModal(): void {
   statsOverlayEl.classList.add('hidden');
 }
 
+const isDev = Boolean(import.meta.env?.DEV);
+
+function isDailyUnlocked(): boolean {
+  if (isDev) return true;
+  const progress = loadProgress();
+  return STAGES.every((s) => Boolean(progress.stages[s.id]?.cleared));
+}
+
 function renderDailyBar(): void {
   const isJa = lang === 'ja';
   const progress = loadProgress();
-  const allCleared = STAGES.every((s) => Boolean(progress.stages[s.id]?.cleared));
 
-  if (!allCleared) {
+  if (!isDailyUnlocked()) {
     dailyPlayTitleEl.textContent = isJa ? '🔒 デイリーチャレンジ' : '🔒 Daily Challenge';
     dailyPlayMetaEl.textContent = isJa
       ? '全6ステージクリアで解放'
@@ -411,7 +418,10 @@ void loadDailyManifest().then((manifest) => {
     return;
   }
   const todayKey = getLocalDateKey();
-  dailyEntries = filterAvailableDailyEntries(manifest.entries, todayKey);
+  // Local dev server unlocks all pre-generated dates (including future) for QA playtesting
+  dailyEntries = isDev
+    ? manifest.entries
+    : filterAvailableDailyEntries(manifest.entries, todayKey);
   const exactIdx = dailyEntries.findIndex((e) => e.dateKey === todayKey);
   dailyIndex = exactIdx >= 0 ? exactIdx : Math.max(0, dailyEntries.length - 1);
   renderDailyBar();
@@ -1091,8 +1101,7 @@ btnTitlePlay.addEventListener('click', () => {
 });
 
 btnDailyPlay.addEventListener('click', () => {
-  const progress = loadProgress();
-  if (!STAGES.every((s) => Boolean(progress.stages[s.id]?.cleared))) return;
+  if (!isDailyUnlocked()) return;
   const entry = dailyEntries[dailyIndex];
   if (!entry) return;
   void loadDailyStage(entry.dateKey).then((data) => {
