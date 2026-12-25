@@ -568,6 +568,21 @@ export class StageScene {
     return { pos: worldPortPos, brickQuat: adQuat.clone(), outwardNormal, isSidewaysOnDesk };
   }
 
+  private getRootRestingQuat(adapterId: string): THREE.Quaternion {
+    let curr: string | null = adapterId;
+    let rootId = adapterId;
+    const visited = new Set<string>();
+    while (curr && !visited.has(curr)) {
+      visited.add(curr);
+      rootId = curr;
+      const st: GameSnapshot['adapters'][string] | undefined = this.latestSnapshot.adapters[curr];
+      if (!st || !st.hostAdapterId || st.socketId) break;
+      curr = st.hostAdapterId;
+    }
+    const rootAd = this.game.getAdapter(rootId);
+    return rootAd ? getAdapterRestingQuat(rootAd.ports) : RESTING_SIDEWAYS_QUAT;
+  }
+
   private isAdapterTreeRestingOnDesk(adapterId: string): boolean {
     let curr: string | null = adapterId;
     const visited = new Set<string>();
@@ -720,8 +735,7 @@ export class StageScene {
             pos.z += slotOff.z;
           }
           if (portPose.isSidewaysOnDesk) {
-            const rootAd = this.game.getAdapter(adState.hostAdapterId);
-            quat.copy(rootAd ? getAdapterRestingQuat(rootAd.ports) : RESTING_SIDEWAYS_QUAT).multiply(oriQuat);
+            quat.copy(this.getRootRestingQuat(adState.hostAdapterId)).multiply(oriQuat);
           } else {
             quat.copy(oriQuat);
           }
@@ -824,7 +838,7 @@ export class StageScene {
             pos.z += slotOff.z;
           }
           if (portPose.isSidewaysOnDesk) {
-            quat.copy(RESTING_SIDEWAYS_QUAT).multiply(oriQuat);
+            quat.copy(this.getRootRestingQuat(placement.hostAdapterId)).multiply(oriQuat);
             visual.setCableCompact(true);
           } else {
             quat.copy(oriQuat);
@@ -1130,7 +1144,7 @@ export class StageScene {
         const preview = this.game.previewDeviceOnAdapter(id, adapterId, portId);
         const isBad = preview.wouldCollide || preview.wrongOrientation;
         const ghostQuat = portPose.isSidewaysOnDesk
-          ? RESTING_SIDEWAYS_QUAT.clone().multiply(alignedQuat)
+          ? this.getRootRestingQuat(adapterId).clone().multiply(alignedQuat)
           : alignedQuat.clone();
         targetQuat = ghostQuat;
         targetPos.set(
@@ -1202,7 +1216,7 @@ export class StageScene {
         const alignedQuat = orientationToQuaternion(alignedOri);
         const preview = this.game.previewAdapterOnAdapter(id, adapterId, portId);
         const ghostQuat = portPose.isSidewaysOnDesk
-          ? RESTING_SIDEWAYS_QUAT.clone().multiply(alignedQuat)
+          ? this.getRootRestingQuat(adapterId).clone().multiply(alignedQuat)
           : alignedQuat.clone();
         targetQuat = ghostQuat;
         targetPos.set(
