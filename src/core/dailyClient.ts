@@ -44,6 +44,22 @@ function dailyBaseUrl(): string {
   return base.endsWith('/') ? `${base}daily/` : `${base}/daily/`;
 }
 
+/** Format a local Date as YYYY-MM-DD (uses the player's local timezone). */
+export function getLocalDateKey(date: Date = new Date()): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+/** Exclude any pre-generated entries dated after the player's local today key. */
+export function filterAvailableDailyEntries(
+  entries: DailyIndexEntry[],
+  todayKey: string = getLocalDateKey()
+): DailyIndexEntry[] {
+  return entries.filter((e) => e.dateKey <= todayKey);
+}
+
 /** Fetch the weekly pre-generated daily challenge manifest (cached in memory). */
 export async function loadDailyManifest(): Promise<DailyManifest | null> {
   if (cachedManifest) return cachedManifest;

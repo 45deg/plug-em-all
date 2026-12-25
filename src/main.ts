@@ -3,6 +3,8 @@ import { SoundEffects } from './audio/sfx';
 import { evaluateClearAchievements, SPECIAL_ACHIEVEMENTS } from './core/achievements';
 import {
   ARCHETYPE_LABELS,
+  filterAvailableDailyEntries,
+  getLocalDateKey,
   loadDailyManifest,
   loadDailyStage,
   type DailyIndexEntry,
@@ -358,9 +360,24 @@ function hideStatsModal(): void {
 
 function renderDailyBar(): void {
   const isJa = lang === 'ja';
+  const progress = loadProgress();
+  const allCleared = STAGES.every((s) => Boolean(progress.stages[s.id]?.cleared));
+
+  if (!allCleared) {
+    dailyPlayTitleEl.textContent = isJa ? '🔒 デイリーチャレンジ' : '🔒 Daily Challenge';
+    dailyPlayMetaEl.textContent = isJa
+      ? '全6ステージクリアで解放'
+      : 'Clear all 6 stages to unlock';
+    btnDailyPlay.disabled = true;
+    btnDailyPrev.disabled = true;
+    btnDailyNext.disabled = true;
+    btnDailyRand.disabled = true;
+    return;
+  }
+
   dailyPlayTitleEl.textContent = isJa ? '📅 デイリーチャレンジ' : '📅 Daily Challenge';
   if (dailyEntries.length === 0) {
-    dailyPlayMetaEl.textContent = isJa ? '読み込み中...' : 'Loading...';
+    dailyPlayMetaEl.textContent = isJa ? '本日の問題を準備中...' : 'Preparing today...';
     btnDailyPlay.disabled = true;
     btnDailyPrev.disabled = true;
     btnDailyNext.disabled = true;
@@ -381,14 +398,13 @@ function renderDailyBar(): void {
 
 void loadDailyManifest().then((manifest) => {
   if (!manifest || manifest.entries.length === 0) {
-    dailyPlayMetaEl.textContent = lang === 'ja' ? 'データなし' : 'No data';
+    renderDailyBar();
     return;
   }
-  dailyEntries = manifest.entries;
-  const now = new Date();
-  const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const todayKey = getLocalDateKey();
+  dailyEntries = filterAvailableDailyEntries(manifest.entries, todayKey);
   const exactIdx = dailyEntries.findIndex((e) => e.dateKey === todayKey);
-  dailyIndex = exactIdx >= 0 ? exactIdx : dailyEntries.length - 1;
+  dailyIndex = exactIdx >= 0 ? exactIdx : Math.max(0, dailyEntries.length - 1);
   renderDailyBar();
 });
 
@@ -1066,6 +1082,8 @@ btnTitlePlay.addEventListener('click', () => {
 });
 
 btnDailyPlay.addEventListener('click', () => {
+  const progress = loadProgress();
+  if (!STAGES.every((s) => Boolean(progress.stages[s.id]?.cleared))) return;
   const entry = dailyEntries[dailyIndex];
   if (!entry) return;
   void loadDailyStage(entry.dateKey).then((data) => {
