@@ -14,6 +14,28 @@ export interface PowerStripVisual {
   sockets: Map<string, SocketVisual>;
 }
 
+/**
+ * Create a NEMA 5-15R style D-shaped ground hole geometry lying flat in the XZ plane.
+ * Flat side faces -Z (toward the two vertical blade slots); rounded arc faces +Z (outward).
+ */
+export function createDShapeGroundHoleGeometry(radius: number, height: number): THREE.BufferGeometry {
+  const flatOffset = -radius * 0.42;
+  const shape = new THREE.Shape();
+  shape.moveTo(-radius, flatOffset);
+  shape.lineTo(radius, flatOffset);
+  shape.absarc(0, flatOffset, radius, 0, Math.PI, false);
+  shape.closePath();
+
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: height,
+    bevelEnabled: false,
+    curveSegments: 10,
+  });
+  geo.rotateX(Math.PI / 2);
+  geo.center();
+  return geo;
+}
+
 /** Build the calm minimalist desk surface and multi-port power strip. */
 export function buildPowerStripVisual(
   strip: PowerStripDefinition,
@@ -222,7 +244,7 @@ export function buildPowerStripVisual(
       sockGroup.add(slotR);
 
       if (socket.supports3Pin !== false) {
-        const groundHole = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.026, 8), slotMat);
+        const groundHole = new THREE.Mesh(createDShapeGroundHoleGeometry(0.06, 0.026), slotMat);
         groundHole.position.set(0, 0.014, 0.21);
         sockGroup.add(groundHole);
       }

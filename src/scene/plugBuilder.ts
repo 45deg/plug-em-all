@@ -1,3 +1,4 @@
+import { createDShapeGroundHoleGeometry } from './powerStripBuilder';
 import * as THREE from 'three';
 import { getActiveVariant, resolveCableMetrics } from '../core/collision';
 import { buildSocketBaseOrientation, orientationToQuaternion } from '../core/orientation';
@@ -770,7 +771,7 @@ function buildAdapterPortVisual(
     }
 
     if (port.supports3Pin !== false) {
-      const groundHole = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.028, 12), slotDarkMat);
+      const groundHole = new THREE.Mesh(createDShapeGroundHoleGeometry(0.068, 0.028), slotDarkMat);
       groundHole.position.set(0, 0.008, 0.21);
       groundHole.userData = ownerData;
       portGroup.add(groundHole);
