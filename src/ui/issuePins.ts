@@ -6,14 +6,19 @@ import type { StageScene } from '../scene/StageScene';
 export function formatShortIssueLabel(reason: string | undefined, lang: Language): string {
   const isJa = lang === 'ja';
   if (!reason) return isJa ? '干渉' : 'Blocked';
+  if (reason.includes('アース穴がありません')) return isJa ? 'アース穴なし' : 'No Ground';
+  if (reason.includes('3ピンの向き')) return isJa ? '向き違い' : 'Rotate';
   if (reason.includes('USB-Aの裏表')) return isJa ? 'USB裏表' : 'Flip USB';
   if (reason.includes('プラグの向き') || reason.includes('ピンの向き')) {
     return isJa ? '向き違い' : 'Rotate';
   }
-  if (reason.includes('主電源スイッチ')) return isJa ? 'スイッチ干渉' : 'Switch!';
+  if (reason.includes('スイッチ')) return isJa ? 'スイッチ干渉' : 'Switch!';
   if (reason.includes('机の天板')) return isJa ? '机と干渉' : 'Desk!';
   if (reason.includes('電源タップ本体')) return isJa ? 'タップ干渉' : 'Strip!';
   if (reason.includes('隣のプラグ')) return isJa ? '隣と干渉' : 'Overlap';
+  if (reason.includes('端子形状') || reason.includes('ACコンセント') || reason.includes('AC口')) {
+    return isJa ? '端子違い' : 'Wrong Port';
+  }
   return isJa ? '干渉' : 'Issue';
 }
 
