@@ -115,17 +115,18 @@ function cartesianProduct(specs) {
 function applyMutation(stage, key, value) {
   if (key === 'top-ac-gap' || key === 'side-ac-gap') {
     const isTop = key === 'top-ac-gap';
+    const axis = stage.strip.width >= stage.strip.depth ? 'x' : 'z';
     const targets = stage.strip.sockets.filter((s) => {
       if (s.type !== 'ac') return false;
       const ny = s.normal?.y ?? 1;
       return isTop ? ny > 0.5 : Math.abs(ny) < 0.5;
     });
     if (targets.length >= 2) {
-      targets.sort((a, b) => a.z - b.z);
-      const centerZ = (targets[0].z + targets[targets.length - 1].z) / 2;
-      const startZ = centerZ - ((targets.length - 1) * value) / 2;
+      targets.sort((a, b) => a[axis] - b[axis]);
+      const center = (targets[0][axis] + targets[targets.length - 1][axis]) / 2;
+      const start = center - ((targets.length - 1) * value) / 2;
       targets.forEach((s, idx) => {
-        s.z = Number((startZ + idx * value).toFixed(4));
+        s[axis] = Number((start + idx * value).toFixed(4));
       });
     }
     return;
