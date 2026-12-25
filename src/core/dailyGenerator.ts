@@ -1,11 +1,14 @@
 import {
   create2Pto3PAdapter,
   createComboUsbCharger,
+  createCorner3WayTap,
+  createDualUsbACharger,
   createGrounded3PinPlug,
   createLargeWallWart,
   createPlain2PinPlug,
   createRotatedTopTripleTap,
   createShortBentExtension,
+  createSlimDualUsbACharger,
   createUsbACable,
   createUsbCCable,
   createYSplitterExtension,
@@ -86,7 +89,28 @@ function randRange(rng: () => number, min: number, max: number): number {
   return Number((min + rng() * (max - min)).toFixed(2));
 }
 
-const ARCHETYPE_LIST: readonly DailyArchetype[] = [
+function shuffle<T>(rng: () => number, items: T[]): T[] {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+/** Shuffle resting items along X so daily boards don't share the same visual left-to-right lineup. */
+function shuffleHomeRowX<T extends { homePosition: { x: number; y: number; z: number } }>(
+  rng: () => number,
+  items: T[]
+): void {
+  if (items.length <= 1) return;
+  const xs = shuffle(rng, items.map((it) => it.homePosition.x));
+  items.forEach((it, i) => {
+    it.homePosition = { ...it.homePosition, x: xs[i] };
+  });
+}
+
+export const ARCHETYPE_LIST: readonly DailyArchetype[] = [
   'wide-end',
   'mixed-rot-4',
   'cube-compact',
@@ -174,14 +198,62 @@ function buildCandidate(
           initialRotation: allowInitialRot ? pick(rng, [0, 1]) : 0,
         });
 
-  const makeUsbPair = (ucX: number, uaX: number): DeviceDefinition[] => [
-    createUsbCCable({
-      id: 'uc-1',
-      name: 'USB-C',
-      shortName: 'USB-C',
-      homePosition: { x: ucX, y: stripDeskY, z: devicesZ },
-      variant: pick(rng, ['teal', 'silver', 'dark']),
-    }),
+  const makeTripleTap = (x: number, z: number): AdapterDefinition =>
+    rng() < 0.6
+      ? createRotatedTopTripleTap({
+          id: 'rtap',
+          homePosition: { x, y: stripDeskY, z },
+          color: pick(rng, ['#475569', '#334155', '#52525b']),
+        })
+      : createCorner3WayTap({
+          id: 'tap-c',
+          homePosition: { x, y: stripDeskY, z },
+          variant: pick(rng, ['white', 'black']),
+        });
+
+  const makeUsbCharger = (x: number, z: number): AdapterDefinition => {
+    const roll = rng();
+    if (roll < 0.5) {
+      return createComboUsbCharger({
+        id: 'gan-ca',
+        homePosition: { x, y: stripDeskY, z },
+        color: pick(rng, CHARGER_COLORS),
+        width: randRange(rng, 0.86, 1.08),
+        depth: randRange(rng, 0.78, 1.0),
+        height: randRange(rng, 0.86, 1.18),
+      });
+    }
+    return roll < 0.78
+      ? createSlimDualUsbACharger({
+          id: 'slim-dual',
+          homePosition: { x, y: stripDeskY, z },
+          variant: pick(rng, ['white', 'black']),
+          width: randRange(rng, 0.72, 0.82),
+        })
+      : createDualUsbACharger({
+          id: 'dual-usb',
+          homePosition: { x, y: stripDeskY, z },
+          variant: pick(rng, ['white', 'black']),
+        });
+  };
+
+  const makeUsbPair = (ucX: number, uaX: number, allowDualUsbA = false): DeviceDefinition[] => [
+    allowDualUsbA
+      ? createUsbACable({
+          id: 'ua-2',
+          name: 'USB-A(2)',
+          shortName: 'USB2',
+          homePosition: { x: ucX, y: stripDeskY, z: devicesZ },
+          variant: pick(rng, ['white', 'black']),
+          initialRotation: pick(rng, [0, 2]),
+        })
+      : createUsbCCable({
+          id: 'uc-1',
+          name: 'USB-C',
+          shortName: 'USB-C',
+          homePosition: { x: ucX, y: stripDeskY, z: devicesZ },
+          variant: pick(rng, ['teal', 'silver', 'dark']),
+        }),
     createUsbACable({
       id: 'ua-1',
       name: 'USB-A',
@@ -285,11 +357,7 @@ function buildCandidate(
         homePosition: { x: 0.0, y: stripDeskY, z: chargersZ },
         variant: pick(rng, ['white', 'black']),
       }),
-      createRotatedTopTripleTap({
-        id: 'rtap',
-        homePosition: { x: 1.35, y: stripDeskY, z: chargersZ },
-        color: pick(rng, ['#475569', '#334155', '#52525b']),
-      })
+      makeTripleTap(1.35, chargersZ)
     );
     devices.push(
       makeBrick('lap-1', '大型AC1', '大型1', -2.4, 1.32, 1.62),
@@ -336,26 +404,16 @@ function buildCandidate(
         },
       },
     ];
+    const cubeUsbCh = makeUsbCharger(2.0, chargersZ);
     adapters.push(
-      createRotatedTopTripleTap({
-        id: 'rtap',
-        homePosition: { x: -1.65, y: stripDeskY, z: chargersZ },
-        color: pick(rng, ['#475569', '#334155']),
-      }),
+      makeTripleTap(-1.65, chargersZ),
       makeExtension(-0.35, chargersZ),
       create2Pto3PAdapter({
         id: 'conv-3p',
         homePosition: { x: 0.85, y: stripDeskY, z: chargersZ },
         variant: pick(rng, ['white', 'black']),
       }),
-      createComboUsbCharger({
-        id: 'gan-ca',
-        homePosition: { x: 2.0, y: stripDeskY, z: chargersZ },
-        color: pick(rng, CHARGER_COLORS),
-        width: randRange(rng, 0.88, 1.08),
-        depth: randRange(rng, 0.8, 0.98),
-        height: randRange(rng, 0.88, 1.12),
-      })
+      cubeUsbCh
     );
     devices.push(
       makeBrick('lap-1', '大型AC1', '大型1', -2.35, 1.32, 1.56),
@@ -373,21 +431,7 @@ function buildCandidate(
         homePosition: { x: 1.0, y: stripDeskY, z: devicesZ },
         color: pick(rng, ['#27272a', '#f4f4f5']),
       }),
-      createUsbCCable({
-        id: 'uc-1',
-        name: 'USB-C',
-        shortName: 'USB-C',
-        homePosition: { x: 1.75, y: stripDeskY, z: devicesZ },
-        variant: pick(rng, ['teal', 'silver']),
-      }),
-      createUsbACable({
-        id: 'ua-1',
-        name: 'USB-A',
-        shortName: 'USB-A',
-        homePosition: { x: 2.45, y: stripDeskY, z: devicesZ },
-        variant: pick(rng, ['white', 'black']),
-        initialRotation: pick(rng, [0, 2]),
-      })
+      ...makeUsbPair(1.75, 2.45, cubeUsbCh.id !== 'gan-ca')
     );
     parMoves = 11;
     rankThresholds = { S: 32_000, A: 50_000, B: 72_000 };
@@ -398,26 +442,19 @@ function buildCandidate(
     depth = 1.4;
     stripDeskY = -0.84;
     const sideY = -0.38;
+    // Randomize which top socket gets the 3-pin D-hole!
+    const groundOnTop1 = rng() < 0.5;
     sockets.push(
-      { id: 'd-t1', label: 'TOP1', type: 'ac', x: Number((-pitch * 0.45).toFixed(2)), y: 0, z: 0, baseRotation: rng() < 0.45 ? 1 : 0, supports3Pin: false },
-      { id: 'd-t2', label: 'TOP2', type: 'ac', x: Number((pitch * 0.55).toFixed(2)), y: 0, z: 0, baseRotation: 0, supports3Pin: true },
+      { id: 'd-t1', label: 'TOP1', type: 'ac', x: Number((-pitch * 0.45).toFixed(2)), y: 0, z: 0, baseRotation: rng() < 0.45 ? 1 : 0, supports3Pin: groundOnTop1 },
+      { id: 'd-t2', label: 'TOP2', type: 'ac', x: Number((pitch * 0.55).toFixed(2)), y: 0, z: 0, baseRotation: rng() < 0.4 ? 1 : 0, supports3Pin: !groundOnTop1 },
       { id: 'd-r1', label: 'R1', type: 'ac', x: Number((-pitch * 0.45).toFixed(2)), y: sideY, z: -depth / 2, normal: { x: 0, y: 0, z: -1 }, baseRotation: 0, supports3Pin: false },
       { id: 'd-l1', label: 'L1', type: 'ac', x: Number((pitch * 0.55).toFixed(2)), y: sideY, z: depth / 2, normal: { x: 0, y: 0, z: 1 }, baseRotation: 0, supports3Pin: false }
     );
+    const usbCh = makeUsbCharger(-1.15, chargersZ + 0.35);
+    const isDualUsbA = usbCh.id !== 'gan-ca';
     adapters.push(
-      createComboUsbCharger({
-        id: 'gan-ca',
-        homePosition: { x: -1.15, y: stripDeskY, z: chargersZ + 0.35 },
-        color: pick(rng, CHARGER_COLORS),
-        width: randRange(rng, 0.88, 1.08),
-        depth: randRange(rng, 0.8, 1.0),
-        height: randRange(rng, 0.86, 1.12),
-      }),
-      createRotatedTopTripleTap({
-        id: 'rtap',
-        homePosition: { x: 0.25, y: stripDeskY, z: chargersZ + 0.35 },
-        color: pick(rng, ['#475569', '#334155']),
-      }),
+      usbCh,
+      makeTripleTap(0.25, chargersZ + 0.35),
       makeExtension(1.65, chargersZ + 0.35)
     );
     devices.push(
@@ -443,21 +480,7 @@ function buildCandidate(
         homePosition: { x: 1.65, y: stripDeskY, z: devicesZ },
         color: '#27272a',
       }),
-      createUsbCCable({
-        id: 'uc-1',
-        name: 'USB-C',
-        shortName: 'USB-C',
-        homePosition: { x: 2.35, y: stripDeskY, z: devicesZ },
-        variant: pick(rng, ['teal', 'silver']),
-      }),
-      createUsbACable({
-        id: 'ua-1',
-        name: 'USB-A',
-        shortName: 'USB-A',
-        homePosition: { x: 3.0, y: stripDeskY, z: devicesZ },
-        variant: pick(rng, ['white', 'black']),
-        initialRotation: pick(rng, [0, 2]),
-      })
+      ...makeUsbPair(2.35, 3.0, isDualUsbA)
     );
     parMoves = 11;
     rankThresholds = { S: 28_000, A: 44_000, B: 66_000 };
@@ -473,20 +496,10 @@ function buildCandidate(
       { id: 'tw-f-mid', label: 'FRONT', type: 'ac', x: width / 2, y: -0.82, z: 0, normal: { x: 1, y: 0, z: 0 }, baseRotation: 0, supports3Pin: true }
     );
     customObstacles = [];
+    const towerUsbCh = makeUsbCharger(-0.05, chargersZ);
     adapters.push(
-      createRotatedTopTripleTap({
-        id: 'rtap',
-        homePosition: { x: -1.45, y: stripDeskY, z: chargersZ },
-        color: pick(rng, ['#475569', '#334155']),
-      }),
-      createComboUsbCharger({
-        id: 'gan-ca',
-        homePosition: { x: -0.05, y: stripDeskY, z: chargersZ },
-        color: pick(rng, CHARGER_COLORS),
-        width: randRange(rng, 0.86, 1.04),
-        depth: randRange(rng, 0.78, 0.96),
-        height: randRange(rng, 0.86, 1.12),
-      }),
+      makeTripleTap(-1.45, chargersZ),
+      towerUsbCh,
       makeExtension(1.35, chargersZ)
     );
     devices.push(
@@ -512,25 +525,15 @@ function buildCandidate(
         homePosition: { x: 1.68, y: stripDeskY, z: devicesZ },
         color: '#27272a',
       }),
-      createUsbCCable({
-        id: 'uc-1',
-        name: 'USB-C',
-        shortName: 'USB-C',
-        homePosition: { x: 2.38, y: stripDeskY, z: devicesZ },
-        variant: pick(rng, ['teal', 'silver']),
-      }),
-      createUsbACable({
-        id: 'ua-1',
-        name: 'USB-A',
-        shortName: 'USB-A',
-        homePosition: { x: 3.05, y: stripDeskY, z: devicesZ },
-        variant: pick(rng, ['white', 'black']),
-        initialRotation: pick(rng, [0, 2]),
-      })
+      ...makeUsbPair(2.38, 3.05, towerUsbCh.id !== 'gan-ca')
     );
     parMoves = 11;
     rankThresholds = { S: 30_000, A: 48_000, B: 68_000 };
   }
+
+  // Shuffle resting left-to-right order so daily boards look fresh every day
+  shuffleHomeRowX(rng, adapters);
+  shuffleHomeRowX(rng, devices);
 
   return {
     archetype,
@@ -583,16 +586,24 @@ function buildCandidate(
  * Deterministically generate and solver-verify a hard Daily Challenge stage for `dateKey` (YYYY-MM-DD).
  * Cached in memory so switching dates is instant.
  */
-export function generateDailyStage(dateKey: string): GeneratedDailyResult {
-  const cached = dailyCache.get(dateKey);
+export function generateDailyStage(
+  dateKey: string,
+  forcedArch?: DailyArchetype
+): GeneratedDailyResult {
+  const cacheKey = forcedArch ? `${dateKey}:${forcedArch}` : dateKey;
+  const cached = dailyCache.get(cacheKey);
   if (cached) return cached;
 
-  const rng = createRng(`plug-em-all-v2:${dateKey}`);
-  const initialArch = pick(rng, ARCHETYPE_LIST);
+  const rng = createRng(`plug-em-all-v3:${dateKey}`);
+  const initialArch = forcedArch ?? pick(rng, ARCHETYPE_LIST);
   let fallback: GeneratedDailyResult | null = null;
 
   for (let tries = 1; tries <= 24; tries++) {
-    const arch = tries <= 8 ? initialArch : pick(rng, ARCHETYPE_LIST);
+    const arch = forcedArch
+      ? forcedArch
+      : tries <= 8
+        ? initialArch
+        : pick(rng, ARCHETYPE_LIST);
     const { archetype, stage } = buildCandidate(rng, dateKey, arch);
     const res = analyzeStageSolutions(stage, { sampleCount: 0, maxSolutionsToStore: 0 });
     if (res.validSolutionCount > 0) {
@@ -609,20 +620,20 @@ export function generateDailyStage(dateKey: string): GeneratedDailyResult {
         fallback = candidate;
       }
       if (res.uniqueSocketAssignmentCount >= 4 && res.solutionRate <= 0.18) {
-        dailyCache.set(dateKey, candidate);
+        dailyCache.set(cacheKey, candidate);
         return candidate;
       }
     }
   }
 
   if (fallback) {
-    dailyCache.set(dateKey, fallback);
+    dailyCache.set(cacheKey, fallback);
     return fallback;
   }
 
   // Deterministic guaranteed-solvable safety fallback
-  const safeRng = createRng(`safe-v2:${dateKey}`);
-  const { archetype, stage } = buildCandidate(safeRng, dateKey, 'mixed-rot-4');
+  const safeRng = createRng(`safe-v3:${dateKey}`);
+  const { archetype, stage } = buildCandidate(safeRng, dateKey, forcedArch ?? 'mixed-rot-4');
   const res = analyzeStageSolutions(stage, { sampleCount: 0, maxSolutionsToStore: 0 });
   const result: GeneratedDailyResult = {
     dateKey,
@@ -633,6 +644,6 @@ export function generateDailyStage(dateKey: string): GeneratedDailyResult {
     solutionRate: res.solutionRate,
     tries: 25,
   };
-  dailyCache.set(dateKey, result);
+  dailyCache.set(cacheKey, result);
   return result;
 }

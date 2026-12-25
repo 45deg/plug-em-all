@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-25T08:57:25.515Z",
+  "updatedAt": "2026-12-25T09:28:31.818Z",
   "entries": [
     {
       "dateKey": "2026-12-25",
@@ -10,80 +10,80 @@
     {
       "dateKey": "2026-12-26",
       "archetype": "dual-side-wing",
-      "patterns": 84,
-      "solutionRate": 0.0801153835687267
+      "patterns": 8,
+      "solutionRate": 0.005803409503083061
     },
     {
       "dateKey": "2026-12-27",
       "archetype": "twin-tower-3",
-      "patterns": 68,
-      "solutionRate": 0.12372272852803093
+      "patterns": 96,
+      "solutionRate": 0.051743817374762205
     },
     {
       "dateKey": "2026-12-28",
-      "archetype": "twin-tower-3",
+      "archetype": "wide-end",
       "patterns": 68,
-      "solutionRate": 0.1229915123044894
+      "solutionRate": 0.0610780271797221
     },
     {
       "dateKey": "2026-12-29",
-      "archetype": "dual-side-wing",
-      "patterns": 8,
-      "solutionRate": 0.004119729642742195
+      "archetype": "mixed-rot-4",
+      "patterns": 1020,
+      "solutionRate": 0.19048382203957348
     },
     {
       "dateKey": "2026-12-30",
-      "archetype": "dual-side-wing",
-      "patterns": 44,
-      "solutionRate": 0.03626176461330228
+      "archetype": "cube-compact",
+      "patterns": 178,
+      "solutionRate": 0.0580018955772171
     },
     {
       "dateKey": "2026-12-31",
       "archetype": "dual-side-wing",
-      "patterns": 144,
-      "solutionRate": 0.17300760913095714
+      "patterns": 80,
+      "solutionRate": 0.09787051593540089
     },
     {
       "dateKey": "2027-01-01",
-      "archetype": "wide-end",
-      "patterns": 68,
-      "solutionRate": 0.0676246830092984
+      "archetype": "twin-tower-3",
+      "patterns": 80,
+      "solutionRate": 0.05141038712268669
     },
     {
       "dateKey": "2027-01-02",
-      "archetype": "cube-compact",
-      "patterns": 204,
-      "solutionRate": 0.06849243179620203
+      "archetype": "wide-end",
+      "patterns": 171,
+      "solutionRate": 0.10645375914836992
     },
     {
       "dateKey": "2027-01-03",
-      "archetype": "twin-tower-3",
-      "patterns": 68,
-      "solutionRate": 0.11568799298860649
+      "archetype": "mixed-rot-4",
+      "patterns": 1502,
+      "solutionRate": 0.22510813206888214
     },
     {
       "dateKey": "2027-01-04",
-      "archetype": "dual-side-wing",
-      "patterns": 80,
-      "solutionRate": 0.08418695773859501
+      "archetype": "cube-compact",
+      "patterns": 344,
+      "solutionRate": 0.055333220432647316
     },
     {
       "dateKey": "2027-01-05",
-      "archetype": "cube-compact",
-      "patterns": 270,
-      "solutionRate": 0.07912152701009655
+      "archetype": "dual-side-wing",
+      "patterns": 216,
+      "solutionRate": 0.06618407445708377
     },
     {
       "dateKey": "2027-01-06",
       "archetype": "twin-tower-3",
-      "patterns": 62,
-      "solutionRate": 0.09553609875125592
+      "patterns": 80,
+      "solutionRate": 0.1569496084170556
     },
     {
       "dateKey": "2027-01-07",
       "archetype": "wide-end",
-      "patterns": 19,
-      "solutionRate": 0.034224598930481284
+      "patterns": 6,
+      "solutionRate": 0.009997917100604041
     }
   ]
 }

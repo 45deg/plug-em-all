@@ -22,11 +22,11 @@
       "width": 1.62,
       "height": 1.78,
       "depth": 1.62,
-      "bodyColor": "#334155",
-      "seamColor": "#0f172a",
-      "plateColor": "#f1f5f9",
-      "cordColor": "#1e293b",
-      "surfaceTheme": "desk-slate",
+      "bodyColor": "#1f2937",
+      "seamColor": "#111827",
+      "plateColor": "#e5e7eb",
+      "cordColor": "#111827",
+      "surfaceTheme": "desk-light",
       "deskY": -1.78,
       "sockets": [
         {
@@ -36,7 +36,7 @@
           "x": 0,
           "y": 0,
           "z": 0,
-          "baseRotation": 1,
+          "baseRotation": 0,
           "supports3Pin": false
         },
         {
@@ -91,7 +91,7 @@
       {
         "id": "rtap",
         "name": "90°回転トリプルタップ",
-        "color": "#475569",
+        "color": "#52525b",
         "accentColor": "#f59e0b",
         "pinType": "ac-2pin",
         "initialRotation": 0,
@@ -163,48 +163,48 @@
         ]
       },
       {
-        "id": "gan-ca",
-        "name": "GaN 2口充電器(C+A)",
-        "color": "#e2e8f0",
-        "accentColor": "#14b8a6",
+        "id": "slim-dual",
+        "name": "スリム縦長2口充電器",
+        "color": "#f8fafc",
+        "accentColor": "#e2e8f0",
         "pinType": "ac-2pin",
         "initialRotation": 0,
         "homePosition": {
-          "x": -0.05,
+          "x": 1.35,
           "y": -1.78,
           "z": 2.45
         },
         "boxes": [
           {
             "cx": 0,
-            "cy": 0.555,
-            "cz": 0,
-            "w": 0.89,
-            "h": 1.11,
-            "d": 0.91,
+            "cy": 0.48,
+            "cz": 0.12,
+            "w": 0.75,
+            "h": 0.96,
+            "d": 1.18,
             "part": "body"
           }
         ],
         "ports": [
           {
-            "id": "usb-c1",
-            "type": "usb-c",
+            "id": "usb-1",
+            "type": "usb-a",
             "localOffset": {
-              "x": -0.20470000000000002,
-              "y": 1.11,
-              "z": 0
+              "x": 0,
+              "y": 0.96,
+              "z": -0.16
             },
             "baseRotation": 0
           },
           {
-            "id": "usb-a1",
+            "id": "usb-2",
             "type": "usb-a",
             "localOffset": {
-              "x": 0.20470000000000002,
-              "y": 1.11,
-              "z": 0
+              "x": 0,
+              "y": 0.96,
+              "z": 0.4
             },
-            "baseRotation": 0
+            "baseRotation": 2
           }
         ]
       },
@@ -216,7 +216,7 @@
         "pinType": "ac-2pin",
         "initialRotation": 0,
         "homePosition": {
-          "x": 1.35,
+          "x": -0.05,
           "y": -1.78,
           "z": 2.45
         },
@@ -232,10 +232,10 @@
           },
           {
             "cx": 0,
-            "cy": 0.735,
+            "cy": 0.835,
             "cz": 0,
             "w": 0.15,
-            "h": 0.27,
+            "h": 0.4700000000000001,
             "d": 0.15,
             "part": "cable",
             "color": "#272a30",
@@ -243,19 +243,19 @@
           },
           {
             "cx": 0,
-            "cy": 0.87,
-            "cz": 0.42999999999999994,
+            "cy": 1.07,
+            "cz": 0.32999999999999996,
             "w": 0.15,
             "h": 0.15,
-            "d": 0.8599999999999999,
+            "d": 0.6599999999999999,
             "part": "cable",
             "color": "#272a30",
             "collidable": true
           },
           {
             "cx": 0,
-            "cy": 0.87,
-            "cz": 1.16,
+            "cy": 1.07,
+            "cz": 0.96,
             "w": 0.44,
             "h": 0.4,
             "d": 0.6,
@@ -268,8 +268,8 @@
             "type": "ac",
             "localOffset": {
               "x": 0,
-              "y": 0.87,
-              "z": 1.46
+              "y": 1.07,
+              "z": 1.26
             },
             "normal": {
               "x": 0,
@@ -292,7 +292,7 @@
         "accentColor": "#3f4752",
         "defaultMode": "ac",
         "homePosition": {
-          "x": -2.35,
+          "x": 1.68,
           "y": -1.78,
           "z": -2.65
         },
@@ -311,17 +311,17 @@
             "boxes": [
               {
                 "cx": -0.1,
-                "cy": 0.57,
+                "cy": 0.62,
                 "cz": 0,
-                "w": 1.43,
-                "h": 1.14,
-                "d": 0.84,
+                "w": 1.54,
+                "h": 1.24,
+                "d": 0.8,
                 "part": "body"
               },
               {
                 "cx": -0.1,
                 "cy": 0.42,
-                "cz": 0.52,
+                "cz": 0.5,
                 "w": 0.2,
                 "h": 0.2,
                 "d": 0.2,
@@ -332,7 +332,7 @@
             "cableExit": {
               "x": -0.1,
               "y": 0.42,
-              "z": 0.62,
+              "z": 0.6000000000000001,
               "dirX": 0,
               "dirY": 0,
               "dirZ": 1,
@@ -348,11 +348,11 @@
         "name": "大型AC2",
         "shortName": "大型2",
         "icon": "🔌",
-        "color": "#9ca3af",
+        "color": "#94a3b8",
         "accentColor": "#64748b",
         "defaultMode": "ac",
         "homePosition": {
-          "x": -0.9,
+          "x": 0.2,
           "y": -1.78,
           "z": -2.65
         },
@@ -371,17 +371,17 @@
             "boxes": [
               {
                 "cx": -0.1,
-                "cy": 0.625,
+                "cy": 0.555,
                 "cz": 0,
-                "w": 1.26,
-                "h": 1.25,
-                "d": 0.82,
+                "w": 1.31,
+                "h": 1.11,
+                "d": 0.76,
                 "part": "body"
               },
               {
                 "cx": -0.1,
                 "cy": 0.42,
-                "cz": 0.51,
+                "cz": 0.48,
                 "w": 0.2,
                 "h": 0.2,
                 "d": 0.2,
@@ -392,7 +392,7 @@
             "cableExit": {
               "x": -0.1,
               "y": 0.42,
-              "z": 0.61,
+              "z": 0.5800000000000001,
               "dirX": 0,
               "dirY": 0,
               "dirZ": 1,
@@ -412,7 +412,7 @@
         "accentColor": "#52525b",
         "defaultMode": "ac",
         "homePosition": {
-          "x": 0.2,
+          "x": 2.38,
           "y": -1.78,
           "z": -2.65
         },
@@ -532,7 +532,7 @@
         "accentColor": "#3f3f46",
         "defaultMode": "ac",
         "homePosition": {
-          "x": 1.68,
+          "x": -0.9,
           "y": -1.78,
           "z": -2.65
         },
@@ -584,23 +584,23 @@
         }
       },
       {
-        "id": "uc-1",
-        "name": "USB-C",
-        "shortName": "USB-C",
-        "icon": "⚡",
-        "color": "#e2e8f0",
-        "accentColor": "#14b8a6",
-        "defaultMode": "usb-c",
+        "id": "ua-2",
+        "name": "USB-A(2)",
+        "shortName": "USB2",
+        "icon": "📱",
+        "color": "#f8fafc",
+        "accentColor": "#e2e8f0",
+        "defaultMode": "usb-a",
         "homePosition": {
-          "x": 2.38,
+          "x": -2.35,
           "y": -1.78,
           "z": -2.65
         },
         "variants": {
-          "usb-c": {
-            "mode": "usb-c",
-            "pinType": "usb-c",
-            "label": "USB-Cケーブル（裏表なし）",
+          "usb-a": {
+            "mode": "usb-a",
+            "pinType": "usb-a",
+            "label": "白USB-Aケーブル",
             "allowedRotations": [
               0,
               1,
@@ -611,34 +611,34 @@
             "boxes": [
               {
                 "cx": 0,
-                "cy": 0.28,
+                "cy": 0.36,
                 "cz": 0,
-                "w": 0.16,
-                "h": 0.56,
-                "d": 0.28,
+                "w": 0.22,
+                "h": 0.72,
+                "d": 0.38,
                 "part": "body"
               },
               {
                 "cx": 0,
-                "cy": 0.68,
+                "cy": 0.85,
                 "cz": 0,
-                "w": 0.1,
-                "h": 0.24,
-                "d": 0.12,
+                "w": 0.13,
+                "h": 0.28,
+                "d": 0.16,
                 "part": "cable",
-                "color": "#94a3b8"
+                "color": "#e5e7eb"
               }
             ],
             "cableExit": {
               "x": 0,
-              "y": 0.8,
+              "y": 0.98,
               "z": 0,
               "dirX": 0,
               "dirY": 1,
               "dirZ": 0,
-              "solidLength": 1.4,
+              "solidLength": 1.45,
               "fadeLength": 0.7,
-              "radius": 0.036
+              "radius": 0.044
             }
           }
         }
@@ -705,8 +705,8 @@
       }
     ]
   },
-  "validCount": 4480,
-  "patterns": 68,
-  "solutionRate": 0.12372272852803093,
+  "validCount": 1632,
+  "patterns": 96,
+  "solutionRate": 0.051743817374762205,
   "tries": 1
 }

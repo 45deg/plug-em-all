@@ -44,12 +44,14 @@ async function main() {
   });
 
   try {
-    const { generateDailyStage, getTodayDateKey, shiftDateKey } = await server.ssrLoadModule(
+    const { ARCHETYPE_LIST, generateDailyStage, getTodayDateKey, shiftDateKey } = await server.ssrLoadModule(
       '/src/core/dailyGenerator.ts'
     );
     const startKey = start ?? getTodayDateKey();
     console.log(`Generating ${days} daily stage(s) starting from ${startKey} -> public/daily/`);
 
+    // Cycle through all 5 Daily-exclusive archetypes so consecutive days NEVER share the same strip shape
+    const baseEpochDays = Math.floor(Date.parse(`${startKey}T00:00:00Z`) / 86_400_000);
     for (let i = 0; i < days; i++) {
       const dateKey = shiftDateKey(startKey, i);
       const filePath = path.join(OUT_DIR, `${dateKey}.json`);
@@ -57,8 +59,9 @@ async function main() {
         console.log(`  skip ${dateKey} (already exists)`);
         continue;
       }
+      const arch = ARCHETYPE_LIST[((baseEpochDays + i) % ARCHETYPE_LIST.length + ARCHETYPE_LIST.length) % ARCHETYPE_LIST.length];
       const t0 = performance.now();
-      const result = generateDailyStage(dateKey);
+      const result = generateDailyStage(dateKey, arch);
       const ms = (performance.now() - t0).toFixed(1);
       await fs.writeFile(filePath, `${JSON.stringify(result, null, 2)}\n`, 'utf8');
       console.log(
