@@ -129,7 +129,7 @@ const STRINGS: Record<Language, UIStrings> = {
       {
         badge: '1 / 5  ドラッグ',
         title: 'ドラッグして挿し込む',
-        desc: 'プラグを掴んで、対応するコンセントやUSB口へドロップ！',
+        desc: 'プラグを掴んで、対応するコンセントやUSB口へドロップ！外へ伸びるケーブルを全部つなげばクリア（空きポートや未使用アダプターがあってもOK）。',
       },
       {
         badge: '2 / 5  干渉チェック',
@@ -207,7 +207,7 @@ const STRINGS: Record<Language, UIStrings> = {
       {
         badge: '1 / 5  DRAG',
         title: 'Drag & Drop to Plug In',
-        desc: 'Grab any plug and drop it onto a matching AC outlet or USB port!',
+        desc: 'Grab any plug and drop it onto a matching AC outlet or USB port! Connect all outward-extending cables to clear (unused ports or adapters are OK).',
       },
       {
         badge: '2 / 5  COLLISION',
