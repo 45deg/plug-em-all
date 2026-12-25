@@ -316,6 +316,30 @@ textarea {
   transform: scale(0.92);
 }
 
+/* Per-object floating conflict/orientation warning pins */
+.issue-pins-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.issue-pin {
+  position: absolute;
+  transform: translate(-50%, -115%);
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(220, 38, 38, 0.94);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.25;
+  white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(220, 38, 38, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+}
+
 /* Alert Chip (only visible when warning/error occurs) */
 .status-banner {
   padding: 8px 18px;

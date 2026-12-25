@@ -36,6 +36,7 @@ type AppScreen = 'title' | 'tutorial' | 'countdown' | 'playing' | 'cleared';
 const viewportEl = document.getElementById('viewport')!;
 const playFxCanvasEl = document.getElementById('play-fx-canvas') as HTMLCanvasElement;
 const comboPopEl = document.getElementById('combo-pop')!;
+const issuePinsLayerEl = document.getElementById('issue-pins-layer')!;
 const hudTopEl = document.getElementById('hud-top')!;
 const stageBadgeEl = document.getElementById('stage-badge')!;
 const timerPillEl = document.getElementById('timer-pill')!;
@@ -295,6 +296,7 @@ function mountStage(stage: StageDefinition): void {
   game = new GameStateManager(stage);
   stageScene = new StageScene(viewportEl, game, (elapsedMs) => {
     timerValueEl.textContent = formatTimeMs(elapsedMs);
+    syncIssuePins();
   });
   stageScene.setInteractionLocked(screen !== 'playing');
 
@@ -471,6 +473,91 @@ function clearShareTimers(): void {
   shareImageResetTimer = 0;
 }
 
+function formatShortIssueLabel(reason: string | undefined): string {
+  const isJa = lang === 'ja';
+  if (!reason) return isJa ? '干渉' : 'Blocked';
+  if (reason.includes('USB-Aの裏表')) return isJa ? 'USB裏表' : 'Flip USB';
+  if (reason.includes('プラグの向き') || reason.includes('ピンの向き')) {
+    return isJa ? '向き違い' : 'Rotate';
+  }
+  if (reason.includes('主電源スイッチ')) return isJa ? 'スイッチ干渉' : 'Switch!';
+  if (reason.includes('机の天板')) return isJa ? '机と干渉' : 'Desk!';
+  if (reason.includes('電源タップ本体')) return isJa ? 'タップ干渉' : 'Strip!';
+  if (reason.includes('隣のプラグ')) return isJa ? '隣と干渉' : 'Overlap';
+  return isJa ? '干渉' : 'Issue';
+}
+
+const issuePinEls = new Map<string, HTMLDivElement>();
+
+function clearIssuePins(): void {
+  for (const el of issuePinEls.values()) el.remove();
+  issuePinEls.clear();
+}
+
+function syncIssuePins(): void {
+  if (!game || !stageScene || (screen !== 'playing' && screen !== 'tutorial')) {
+    if (issuePinEls.size > 0) clearIssuePins();
+    return;
+  }
+  const snap = game.getSnapshot();
+  if (snap.isCleared) {
+    if (issuePinEls.size > 0) clearIssuePins();
+    return;
+  }
+
+  const activeKeys = new Set<string>();
+  const vw = viewportEl.clientWidth || 1;
+  const vh = viewportEl.clientHeight || 1;
+
+  const upsertPin = (key: string, label: string, worldPos: ReturnType<StageScene['getDeviceCenterWorld']>): void => {
+    if (!worldPos) return;
+    const pt = stageScene.projectWorldToViewport(worldPos);
+    if (pt.x < -40 || pt.x > vw + 40 || pt.y < -40 || pt.y > vh + 40) return;
+
+    activeKeys.add(key);
+    let el = issuePinEls.get(key);
+    if (!el) {
+      el = document.createElement('div');
+      el.className = 'issue-pin';
+      issuePinsLayerEl.appendChild(el);
+      issuePinEls.set(key, el);
+    }
+    const text = `⚠ ${label}`;
+    if (el.textContent !== text) el.textContent = text;
+    el.style.left = `${pt.x}px`;
+    el.style.top = `${Math.max(54, pt.y - 18)}px`;
+  };
+
+  for (const ev of Object.values(snap.evaluation.devices)) {
+    if (ev.status !== 'conflict' && ev.status !== 'wrong_orientation') continue;
+    const placement = snap.placements[ev.deviceId];
+    if (placement?.hostAdapterId) {
+      const hostEv = snap.evaluation.adapters[placement.hostAdapterId];
+      if (hostEv && hostEv.status === ev.status && hostEv.reason === ev.reason) continue;
+    }
+    const wp = stageScene.getDeviceCenterWorld(ev.deviceId);
+    upsertPin(`d:${ev.deviceId}`, formatShortIssueLabel(ev.reason), wp);
+  }
+
+  for (const ev of Object.values(snap.evaluation.adapters)) {
+    if (ev.status !== 'conflict' && ev.status !== 'wrong_orientation') continue;
+    const adState = snap.adapters[ev.adapterId];
+    if (adState?.hostAdapterId) {
+      const hostEv = snap.evaluation.adapters[adState.hostAdapterId];
+      if (hostEv && hostEv.status === ev.status && hostEv.reason === ev.reason) continue;
+    }
+    const wp = stageScene.getAdapterCenterWorld(ev.adapterId);
+    upsertPin(`a:${ev.adapterId}`, formatShortIssueLabel(ev.reason), wp);
+  }
+
+  for (const [k, el] of issuePinEls.entries()) {
+    if (!activeKeys.has(k)) {
+      el.remove();
+      issuePinEls.delete(k);
+    }
+  }
+}
+
 function showTitleScreen(): void {
   resetCombo();
   playFx.stop();
@@ -594,7 +681,7 @@ function renderUI(snap: GameSnapshot, event?: GameEvent): void {
   if (
     (devIssues.length > 0 || adapterIssues.length > 0) &&
     !snap.isCleared &&
-    (screen === 'playing' || screen === 'tutorial')
+    screen === 'tutorial'
   ) {
     statusBannerEl.className = 'status-banner error';
     statusBannerEl.textContent = `⚠ ${localizeWarningReason(firstReason, lang)}`;
@@ -602,6 +689,7 @@ function renderUI(snap: GameSnapshot, event?: GameEvent): void {
     statusBannerEl.className = 'status-banner hidden';
     statusBannerEl.textContent = '';
   }
+  syncIssuePins();
 
   if (event) {
     const isPlaying = screen === 'playing';
