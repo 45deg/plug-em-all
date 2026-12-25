@@ -1,20 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { expect, it } from 'vitest';
 import { STAGES } from './stages';
 
-describe('campaign order', () => {
-  it('numbers both languages in play order', () => {
-    STAGES.forEach((stage, index) => {
-      expect(stage.number).toBe(index + 1);
-      if (stage.number < 5) return;
-      expect(stage.title).toMatch(new RegExp(`^STAGE ${index + 1}:`));
-      expect(stage.titleEn).toMatch(new RegExp(`^STAGE ${index + 1}:`));
-    });
-  });
-
-  it('keeps existing records attached to the same puzzles', () => {
-    expect(STAGES.slice(4, 6).map((s) => [s.id, s.devices.length])).toEqual([
-      ['stage-6', 7],
-      ['stage-5', 8],
-    ]);
+it('ends the campaign with the former sixth puzzle and preserves its save ID', () => {
+  expect(STAGES.map((stage) => stage.number)).toEqual([1, 2, 3, 4, 5]);
+  expect(STAGES.map((stage) => stage.id)).not.toContain('stage-5');
+  expect(STAGES[4]).toMatchObject({
+    id: 'stage-6',
+    title: 'STAGE 5: どうしてこうなった',
+    titleEn: "STAGE 5: It's fine",
   });
 });
