@@ -599,6 +599,27 @@ textarea {
   min-width: 0;
 }
 
+.stage-item-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.stage-new-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+  background: linear-gradient(135deg, #f43f5e 0%, #f97316 100%);
+  box-shadow: 0 2px 6px rgba(244, 63, 94, 0.35);
+  flex-shrink: 0;
+}
+
 .stage-item-title {
   font-size: 16px;
   line-height: 1.25;

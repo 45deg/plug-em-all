@@ -375,6 +375,7 @@ function renderTitleScreen(): void {
     const rankClass = rec.bestRank ? `rank-${rec.bestRank}` : 'unplayed';
     const rankText = rec.bestRank ?? String(stage.number);
     const displayTitle = getStageDisplayTitle(stage, lang);
+    const newBadgeHtml = rec.cleared ? '' : '<span class="stage-new-badge">NEW!</span>';
     const statusText = rec.cleared ? t.clearCount(rec.clearCount) : t.notCleared;
     const bestTimeText = rec.bestTimeMs !== null ? formatTimeMs(rec.bestTimeMs) : '--:--.--';
     const bestMovesText =
@@ -384,7 +385,10 @@ function renderTitleScreen(): void {
       <div class="stage-item-left">
         <div class="stage-mini-rank ${rankClass}">${rankText}</div>
         <div class="stage-item-info">
-          <div class="stage-item-title">${displayTitle}</div>
+          <div class="stage-item-title-row">
+            <span class="stage-item-title">${displayTitle}</span>
+            ${newBadgeHtml}
+          </div>
           <div class="stage-item-status${rec.cleared ? ' cleared' : ''}">${statusText}</div>
         </div>
       </div>
