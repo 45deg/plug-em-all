@@ -620,26 +620,27 @@ export const STAGE_5: StageDefinition = {
   ],
 };
 
-const S6_DESK_Y = -0.74;
+const S6_DESK_Y = -0.88;
 const S6_STRIP_Z = 0.0;
-const S6_PITCH = 1.05;
-const S6_CHARGERS_Z = 2.3;
-const S6_DEVICES_Z = -2.55;
+const S6_SIDE_Z = S6_STRIP_Z - 0.74;
+const S6_OFFSET_X = 0.45;
+const S6_CHARGERS_Z = 2.35;
+const S6_DEVICES_Z = -2.65;
 
 export const STAGE_6: StageDefinition = {
   id: 'stage-6',
   number: 6,
   title: 'STAGE 6: どうしてこうなった',
-  titleEn: "STAGE 6: Wait, That's Illegal",
-  subtitle: 'ACたった2口！全アダプター総動員で7台すべてを挿しきれ！',
-  hint: '2口にトリプルタップ×2＋3P変換＋2口充電器を全部組み合わせよう！',
+  titleEn: "STAGE 6: It's Still Fine",
+  subtitle: '上と横に1口ずつ！全アダプター総動員で7台すべてを挿しきれ！',
+  hint: '上面と側面の2口から立体的にタコ足を伸ばして、床や隣への干渉を避けよう！',
   parMoves: 12,
   rankThresholds: { S: 38_000, A: 58_000, B: 80_000 },
   strip: {
     centerX: 0,
     centerZ: S6_STRIP_Z,
-    width: S6_PITCH + 2.3,
-    height: 0.74,
+    width: 3.1,
+    height: Math.abs(S6_DESK_Y),
     depth: 1.48,
     bodyColor: '#3f3f46',
     seamColor: '#18181b',
@@ -648,16 +649,26 @@ export const STAGE_6: StageDefinition = {
     surfaceTheme: 'warehouse',
     deskY: S6_DESK_Y,
     sockets: [
-      { id: 'ac-1', label: 'AC 1', type: 'ac', x: -S6_PITCH / 2, y: 0, z: S6_STRIP_Z, baseRotation: 0, supports3Pin: false },
-      { id: 'ac-2', label: 'AC 2', type: 'ac', x: S6_PITCH / 2, y: 0, z: S6_STRIP_Z, baseRotation: 0, supports3Pin: false },
+      { id: 'ac-top', label: 'AC 上', type: 'ac', x: -S6_OFFSET_X, y: 0, z: S6_STRIP_Z, baseRotation: 0, supports3Pin: false },
+      {
+        id: 'ac-side',
+        label: 'AC 側面',
+        type: 'ac',
+        x: S6_OFFSET_X,
+        y: -0.44,
+        z: S6_SIDE_Z,
+        normal: { x: 0, y: 0, z: -1 },
+        baseRotation: 0,
+        supports3Pin: false,
+      },
     ],
     obstacles: [
       {
         id: 'power-switch',
         label: '主電源スイッチ',
         box: {
-          minX: -(S6_PITCH / 2 + 0.96),
-          maxX: -(S6_PITCH / 2 + 0.48),
+          minX: -1.32,
+          maxX: -0.86,
           minY: 0,
           maxY: 0.28,
           minZ: S6_STRIP_Z - 0.34,
@@ -682,10 +693,11 @@ export const STAGE_6: StageDefinition = {
       homePosition: { x: 0.6, y: S6_DESK_Y, z: S6_CHARGERS_Z },
       variant: 'black',
     }),
-    createDualUsbACharger({
-      id: 'dual-usb',
+    createSlimDualUsbACharger({
+      id: 'slim-dual',
       homePosition: { x: 1.75, y: S6_DESK_Y, z: S6_CHARGERS_Z },
       variant: 'white',
+      width: 0.76,
     }),
   ],
   devices: [
