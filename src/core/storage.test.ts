@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   clearAllProgress,
   getStageRecord,
+  hasSeenTutorial,
   loadProgress,
+  markTutorialSeen,
   PROGRESS_STORAGE_KEY,
   recordStageClear,
   type StorageLike,
@@ -84,5 +86,14 @@ describe('localStorage progress & best-time persistence', () => {
 
     // Different daily date stays uncleared
     expect(getStageRecord('daily-2026-12-26', store).cleared).toBe(false);
+  });
+
+  it('tracks tutorial seen state and resets it with clearAllProgress', () => {
+    const store = createMemoryStorage();
+    expect(hasSeenTutorial(store)).toBe(false);
+    markTutorialSeen(store);
+    expect(hasSeenTutorial(store)).toBe(true);
+    clearAllProgress(store);
+    expect(hasSeenTutorial(store)).toBe(false);
   });
 });

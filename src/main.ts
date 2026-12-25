@@ -37,9 +37,11 @@ import { STAGES } from './core/stages';
 import {
   clearAllProgress,
   getStageRecord,
+  hasSeenTutorial,
   incrementStats,
   loadProgress,
   loadStats,
+  markTutorialSeen,
   recordStageClear,
   unlockAchievements,
   type ClearRecordResult,
@@ -234,6 +236,7 @@ function renderTutorialPanel(): void {
 }
 
 function startTutorialMode(): void {
+  markTutorialSeen();
   resetCombo();
   playFx.stop();
   clearCountdownTimers();
@@ -256,36 +259,54 @@ function startTutorialMode(): void {
 }
 
 let activeShareHash: string | null = null;
-let pendingSharedGate: { kind: 'daily' | 'random'; label: string; launch: () => void } | null = null;
+let pendingSharedGate: {
+  kind: 'daily' | 'random' | 'stage1';
+  label: string;
+  launch: () => void;
+} | null = null;
 
 function renderSharedLinkGate(): void {
   if (!pendingSharedGate) return;
   const isJa = lang === 'ja';
+  const isStage1 = pendingSharedGate.kind === 'stage1';
   const progress = loadProgress();
   const clearedCount = STAGES.filter((s) => progress.stages[s.id]?.cleared).length;
-  sharedGateKickerEl.textContent = isJa ? 'SHARED CHALLENGE' : 'SHARED CHALLENGE';
+  sharedGateKickerEl.textContent = isStage1 ? 'FIRST TIME?' : 'SHARED CHALLENGE';
   btnGateLangJa.classList.toggle('active', isJa);
   btnGateLangEn.classList.toggle('active', !isJa);
-  sharedGateHeadingEl.textContent =
-    pendingSharedGate.kind === 'daily'
-      ? isJa
-        ? `📅 デイリー ${pendingSharedGate.label}`
-        : `📅 Daily ${pendingSharedGate.label}`
-      : isJa
-        ? `🎲 ランダム #${pendingSharedGate.label}`
-        : `🎲 Random #${pendingSharedGate.label}`;
-  sharedGateDescEl.textContent = isJa
-    ? 'デイリー／ランダムは応用パズルです！まずはチュートリアルと全6ステージのクリアをおすすめします。'
-    : 'Daily & Random challenges are advanced puzzles! We recommend watching the tutorial and clearing all 6 stages first.';
-  sharedGateProgressEl.textContent = isJa
-    ? `クリア状況: ${clearedCount} / ${STAGES.length}`
-    : `Cleared: ${clearedCount} / ${STAGES.length}`;
+  if (isStage1) {
+    sharedGateHeadingEl.textContent = isJa ? '⚡ STAGE 1 をはじめる前に' : '⚡ Before STAGE 1';
+    sharedGateDescEl.textContent = isJa
+      ? 'はじめてのプレイですか？まずは短いチュートリアルで基本操作を確認するのがおすすめです！'
+      : 'First time playing? We recommend watching the short tutorial first to learn the basics!';
+  } else {
+    sharedGateHeadingEl.textContent =
+      pendingSharedGate.kind === 'daily'
+        ? isJa
+          ? `📅 デイリー ${pendingSharedGate.label}`
+          : `📅 Daily ${pendingSharedGate.label}`
+        : isJa
+          ? `🎲 ランダム #${pendingSharedGate.label}`
+          : `🎲 Random #${pendingSharedGate.label}`;
+    sharedGateDescEl.textContent = isJa
+      ? 'デイリー／ランダムは応用パズルです！まずはチュートリアルと全6ステージのクリアをおすすめします。'
+      : 'Daily & Random challenges are advanced puzzles! We recommend watching the tutorial and clearing all 6 stages first.';
+    sharedGateProgressEl.textContent = isJa
+      ? `クリア状況: ${clearedCount} / ${STAGES.length}`
+      : `Cleared: ${clearedCount} / ${STAGES.length}`;
+  }
+  sharedGateProgressEl.classList.toggle('hidden', isStage1);
+  btnSharedGateStages.classList.toggle('hidden', isStage1);
   btnSharedGateTutorial.textContent = isJa ? '📖 チュートリアルを見る' : '📖 Watch Tutorial';
   btnSharedGateStages.textContent = isJa ? '⚡ 全6ステージを遊ぶ' : '⚡ Play the 6 Stages';
   btnSharedGatePlay.textContent = isJa ? 'それでもすぐプレイする' : 'Play Anyway';
 }
 
-function showSharedLinkGate(kind: 'daily' | 'random', label: string, launch: () => void): void {
+function showSharedLinkGate(
+  kind: 'daily' | 'random' | 'stage1',
+  label: string,
+  launch: () => void
+): void {
   pendingSharedGate = { kind, label, launch };
   renderSharedLinkGate();
   sharedLinkGateOverlayEl.classList.remove('hidden');
@@ -602,6 +623,10 @@ function renderTitleScreen(): void {
     if (isUnlocked) {
       btn.addEventListener('click', () => {
         selectedStageId = stage.id;
+        if (stage.number === 1 && !rec.cleared && !hasSeenTutorial()) {
+          showSharedLinkGate('stage1', '1', () => startStageWithCountdown(stage, true));
+          return;
+        }
         startStageWithCountdown(stage, true);
       });
     }

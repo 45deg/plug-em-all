@@ -30,6 +30,7 @@ export interface ProgressStoreData {
   stages: Record<string, StageRecord>;
   achievements?: string[];
   stats?: PlayerStats;
+  tutorialSeen?: boolean;
 }
 
 export interface StorageLike {
@@ -94,6 +95,7 @@ export function loadProgress(storage: StorageLike | null = getDefaultStorage()):
         version: 1,
         stages: { ...parsed.stages },
         achievements: Array.isArray(parsed.achievements) ? [...parsed.achievements] : [],
+        tutorialSeen: Boolean(parsed.tutorialSeen),
         stats: {
           totalClears: typeof s?.totalClears === 'number' ? s.totalClears : 0,
           totalPlayTimeMs: typeof s?.totalPlayTimeMs === 'number' ? s.totalPlayTimeMs : 0,
@@ -216,6 +218,17 @@ export function unlockAchievements(
     saveProgress(data, storage);
   }
   return { newlyUnlocked, allUnlocked };
+}
+
+export function hasSeenTutorial(storage: StorageLike | null = getDefaultStorage()): boolean {
+  return Boolean(loadProgress(storage).tutorialSeen);
+}
+
+export function markTutorialSeen(storage: StorageLike | null = getDefaultStorage()): void {
+  const data = loadProgress(storage);
+  if (data.tutorialSeen) return;
+  data.tutorialSeen = true;
+  saveProgress(data, storage);
 }
 
 export function clearAllProgress(storage: StorageLike | null = getDefaultStorage()): void {
