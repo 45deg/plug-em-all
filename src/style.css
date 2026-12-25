@@ -696,6 +696,32 @@ textarea {
   text-align: center;
 }
 
+.title-credit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #64748b;
+  margin-top: -4px;
+}
+
+.title-credit-sep {
+  color: #cbd5e1;
+}
+
+.title-credit-link {
+  color: #0284c7;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.title-credit-link:hover {
+  text-decoration: underline;
+}
+
 /* 3-2-1-GO Countdown Overlay */
 .countdown-overlay {
   position: absolute;
