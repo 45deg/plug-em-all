@@ -186,6 +186,7 @@ export const STAGE_2: StageDefinition = {
       id: 'dual-usb',
       homePosition: { x: 1.85, y: S2_DESK_Y, z: S2_HOME_Z },
       variant: 'white',
+      initialRotation: 2,
       initialDeviceIds: ['phone', 'earbuds'],
     }),
   ],

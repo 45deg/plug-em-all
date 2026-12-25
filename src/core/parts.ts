@@ -248,6 +248,7 @@ export function createSingleUsbACharger(opts: {
     color: isWhite ? '#f8fafc' : '#272a30',
     accentColor: isWhite ? '#e2e8f0' : '#3f444e',
     pinType: 'ac-2pin',
+    initialRotation: opts.initialRotation ?? 0,
     homePosition: opts.homePosition,
     boxes: isWhite
       ? [{ cx: 0.22, cy: 0.5, cz: 0, w: 1.12, h: 1.0, d: 0.84, part: 'body' }]
@@ -269,6 +270,7 @@ export function createDualUsbACharger(opts: {
   id: string;
   homePosition: Vec3;
   variant?: 'white' | 'black';
+  initialRotation?: RotationStep;
   initialDeviceIds?: [string?, string?];
 }): AdapterDefinition {
   const isWhite = (opts.variant ?? 'white') === 'white';
@@ -278,6 +280,7 @@ export function createDualUsbACharger(opts: {
     color: isWhite ? '#f8fafc' : '#272a30',
     accentColor: isWhite ? '#e2e8f0' : '#3f444e',
     pinType: 'ac-2pin',
+    initialRotation: opts.initialRotation ?? 0,
     homePosition: opts.homePosition,
     boxes: [{ cx: 0, cy: 0.46, cz: 0.14, w: 1.16, h: 0.92, d: 0.86, part: 'body' }],
     ports: [
