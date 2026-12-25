@@ -527,17 +527,19 @@ export class TutorialController {
     game.placeDevice('monitor', 'ac-3', false);
     if (!(await this.wait(420, token))) return false;
 
-    // Show sweeping camera orbit by dragging in open space
+    // Show sweeping camera orbit by dragging in guaranteed-empty upper desk space
+    // (works cleanly on both portrait phones and square PC frames without crossing any plugs!)
     const w = this.deps.viewportEl.clientWidth || 400;
     const h = this.deps.viewportEl.clientHeight || 400;
-    const startX = w * 0.28;
-    const startY = h * 0.42;
+    const startX = w * 0.5;
+    const startY = Math.max(76, h * 0.2);
+    const sweepAmp = Math.min(w * 0.16, 68);
     if (!(await this.enterCursorFromCenterToScreen(startX, startY, token))) return false;
     this.setCursorScreen(startX, startY, true);
     if (
       !(await this.tween(1150, token, (t) => {
         const wave = Math.sin(t * Math.PI * 2);
-        this.setCursorScreen(startX + wave * 64, startY, true);
+        this.setCursorScreen(startX + wave * sweepAmp, startY, true);
         scene.nudgeCameraOrbit(-wave * 0.65, -Math.abs(wave) * 0.1);
       }))
     ) {

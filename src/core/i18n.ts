@@ -149,9 +149,9 @@ const STRINGS: Record<Language, UIStrings> = {
     notCleared: '未クリア',
     bestTimeLabel: 'BEST TIME',
     clearCount: (n) => `CLEAR (${n}回)`,
-    refMovesShort: (m) => `参考 ${m}手`,
+    refMovesShort: (m) => `${m}手`,
     hudMoves: (m) => `${m}手`,
-    hudMovesTooltip: '参考手数（ドラッグ＋タップ回数）',
+    hudMovesTooltip: '手数（ドラッグ＋タップ回数）',
     resetTooltip: 'リスタート (Esc)',
     cameraTooltip: '視点を戻す',
     muteTooltip: '音声オン/オフ',
@@ -164,7 +164,7 @@ const STRINGS: Record<Language, UIStrings> = {
     newBestImproved: (diff) => `自己ベスト更新！ (-${diff})`,
     firstClearSaved: '初クリア記録を保存しました',
     bestSub: (best) => `BEST ${best}`,
-    refMovesLabel: '参考手数',
+    refMovesLabel: '手数',
     movesDetail: (drags, taps) => `(ドラッグ ${drags} / タップ ${taps})`,
     bonusNoMistake: '✨ ミスゼロ',
     bonusNoReset: '🔥 ノーリセット',
@@ -227,7 +227,7 @@ const STRINGS: Record<Language, UIStrings> = {
     clearCount: (n) => `CLEARED (${n}x)`,
     refMovesShort: (m) => `${m} moves`,
     hudMoves: (m) => `${m}m`,
-    hudMovesTooltip: 'Reference moves (drags + taps)',
+    hudMovesTooltip: 'Moves (drags + taps)',
     resetTooltip: 'Restart (Esc)',
     cameraTooltip: 'Reset Camera',
     muteTooltip: 'Toggle Sound',
@@ -240,7 +240,7 @@ const STRINGS: Record<Language, UIStrings> = {
     newBestImproved: (diff) => `New Personal Best! (-${diff})`,
     firstClearSaved: 'First clear saved!',
     bestSub: (best) => `BEST ${best}`,
-    refMovesLabel: 'Moves (ref)',
+    refMovesLabel: 'Moves',
     movesDetail: (drags, taps) => `(${drags} drags / ${taps} taps)`,
     bonusNoMistake: '✨ No Mistakes',
     bonusNoReset: '🔥 No Resets',
@@ -310,7 +310,7 @@ export function buildShareMessage(payload: SharePayload): string {
     return `Plug 'Em All ⚡ ${title} cleared!\nRank ${payload.rank} | ⏱ ${timeStr}${bestTag} (${payload.moveCount} moves)\n#PlugEmAll`;
   }
   const bestTag = payload.isNewBest ? ' 🏆自己ベスト!' : '';
-  return `Plug 'Em All「全部挿したい！」⚡ ${title} クリア！\nランク${payload.rank}｜⏱ ${timeStr}${bestTag}（参考 ${payload.moveCount}手）\n#PlugEmAll #全部挿したい`;
+  return `Plug 'Em All「全部挿したい！」⚡ ${title} クリア！\nランク${payload.rank}｜⏱ ${timeStr}${bestTag}（${payload.moveCount}手）\n#PlugEmAll #全部挿したい`;
 }
 
 /** Build full clipboard share text including the clickable game URL. */
