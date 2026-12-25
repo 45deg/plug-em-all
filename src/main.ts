@@ -339,7 +339,7 @@ function renderStatsModal(): void {
 
   statsAchListEl.innerHTML = SPECIAL_ACHIEVEMENTS.map((ach) => {
     const count = s.achievementCounts[ach.id] ?? 0;
-    const label = count > 0 ? (isJa ? ach.labelJa : ach.labelEn) : '？？？';
+    const label = count > 0 ? (isJa ? ach.labelJa : ach.labelEn) : '???';
     return `
       <div class="stats-ach-row${count > 0 ? ' unlocked' : ''}">
         <span>${label}</span>
