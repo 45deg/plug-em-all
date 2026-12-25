@@ -700,7 +700,7 @@ function buildAdapterPortVisual(
   port: AdapterPortDefinition,
   lightBrick: boolean,
   ownerData: Record<string, unknown>
-): { group: THREE.Group; ringMat: THREE.MeshBasicMaterial } {
+): { group: THREE.Group; ringMat: THREE.MeshBasicMaterial; plateMat?: THREE.MeshStandardMaterial } {
   const portGroup = new THREE.Group();
   portGroup.position.set(port.localOffset.x, port.localOffset.y, port.localOffset.z);
   const baseOri = buildSocketBaseOrientation(port.normal ?? { x: 0, y: 1, z: 0 }, port.baseRotation ?? 0);
@@ -709,6 +709,7 @@ function buildAdapterPortVisual(
   const slotDarkMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.9 });
   let ringInner = 0.22;
   let ringOuter = 0.3;
+  let plateMat: THREE.MeshStandardMaterial | undefined;
 
   if (port.type === 'usb-a') {
     const rimMat = new THREE.MeshStandardMaterial({
@@ -753,16 +754,17 @@ function buildAdapterPortVisual(
     ringOuter = 0.25;
   } else {
     // Realistic AC female outlet (2-pin or grounded 3-pin!)
-    const plateMat = new THREE.MeshStandardMaterial({
+    const hasGround = port.supports3Pin !== false;
+    plateMat = new THREE.MeshStandardMaterial({
       color: lightBrick ? 0xe2e8f0 : 0x333740,
       roughness: 0.55,
     });
-    const plate = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.02, 0.68), plateMat);
+    const plateSize = hasGround ? 0.64 : 0.54;
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(plateSize, 0.02, plateSize), plateMat);
     plate.position.y = 0.004;
     plate.userData = ownerData;
     portGroup.add(plate);
 
-    const hasGround = port.supports3Pin !== false;
     const slotZ = hasGround ? -0.06 : 0;
     const bladeSlotGeo = new THREE.BoxGeometry(0.06, 0.028, 0.22);
     for (const xPos of [-0.145, 0.145]) {
@@ -796,7 +798,7 @@ function buildAdapterPortVisual(
   ringMesh.userData = { isOutline: true };
   portGroup.add(ringMesh);
 
-  return { group: portGroup, ringMat };
+  return { group: portGroup, ringMat, plateMat };
 }
 
 /**
@@ -852,6 +854,7 @@ export function buildAdapterVisual(adapter: AdapterDefinition): AdapterVisual {
   for (const port of adapter.ports) {
     const built = buildAdapterPortVisual(port, light, ownerData);
     portRingMats.set(port.id, built.ringMat);
+    if (built.plateMat) bodyMaterials.push(built.plateMat);
     root.add(built.group);
   }
 
