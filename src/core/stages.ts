@@ -389,7 +389,7 @@ export const STAGE_4: StageDefinition = {
   subtitle: '2列タップ＋2P専用穴。2P-3P変換と向き違いの穴を活かして全部挿そう',
   hint: '対向列に干渉しないよう向きを工夫し、3Pプラグは変換アダプター経由で挿そう',
   parMoves: 8,
-  rankThresholds: { S: 14000, A: 24000, B: 38000 },
+  rankThresholds: { S: 20_000, A: 35_000, B: 55_000 },
   strip: {
     centerX: 0,
     centerZ: S4_STRIP_Z,
@@ -506,7 +506,7 @@ export const STAGE_5: StageDefinition = {
   subtitle: 'AC3口に機器8台！トリプルタップ2個を駆使して全部挿そう',
   hint: 'トリプルタップ2つを両方使わないと絶対に足りないぞ！向きと段積みを工夫しよう',
   parMoves: 10,
-  rankThresholds: { S: 18000, A: 30000, B: 48000 },
+  rankThresholds: { S: 30_000, A: 45_000, B: 60_000 },
   strip: {
     centerX: 0,
     centerZ: S5_STRIP_Z,
