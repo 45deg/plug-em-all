@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "verify-stages": "node scripts/verify-stages.mjs"
+    "verify-stages": "node scripts/verify-stages.mjs",
+    "sweep-stage": "node scripts/sweep-stage.mjs"
   },
   "dependencies": {
     "three": "^0.174.0"
