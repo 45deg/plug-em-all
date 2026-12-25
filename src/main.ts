@@ -1040,15 +1040,15 @@ function openConfirmModal(mode: 'data' | 'board' | 'home'): void {
     confirmResetDescEl.textContent = isJa
       ? '現在のプレイ状態は保存されません。'
       : 'Your current progress on this board will be lost.';
-    btnConfirmResetYes.textContent = isJa ? '戻る' : 'Title';
-    btnConfirmResetNo.textContent = isJa ? '続ける' : 'Keep Playing';
+    btnConfirmResetYes.textContent = isJa ? 'タイトルに戻る' : 'Return to Title';
+    btnConfirmResetNo.textContent = isJa ? 'ステージを続ける' : 'Keep Playing';
   } else {
     confirmResetHeadingEl.textContent = isJa ? '盤面をリセット？' : 'Reset Board?';
     confirmResetDescEl.textContent = isJa
       ? 'プラグとアダプターを初期位置に戻します。'
       : 'Return all plugs and adapters to their starting positions.';
     btnConfirmResetYes.textContent = isJa ? 'リセット' : 'Reset';
-    btnConfirmResetNo.textContent = isJa ? '続ける' : 'Keep Playing';
+    btnConfirmResetNo.textContent = isJa ? 'ステージを続ける' : 'Keep Playing';
   }
   confirmResetOverlayEl.classList.remove('hidden');
 }
