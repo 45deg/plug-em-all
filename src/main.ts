@@ -228,8 +228,9 @@ function applyLanguageUI(): void {
   btnLangEn.classList.toggle('active', lang === 'en');
 
   titleKickerEl.textContent = t.titleKicker;
-  titleJpSubtitleEl.textContent = t.titleSubtitle;
-  titleJpSubtitleEl.classList.toggle('hidden', !t.titleSubtitle);
+  titleJpSubtitleEl.textContent = t.titleSubtitle || '\u00A0';
+  titleJpSubtitleEl.style.visibility = t.titleSubtitle ? 'visible' : 'hidden';
+  titleJpSubtitleEl.classList.remove('hidden');
   btnTitlePlay.textContent = t.playButton;
   btnTitleTutorial.textContent = t.tutorialButton;
   btnTitleStats.textContent = lang === 'ja' ? '📊 スタッツ' : '📊 Stats';
