@@ -16,6 +16,7 @@ import {
 } from './core/i18n';
 import { STAGES } from './core/stages';
 import {
+  clearAllProgress,
   getStageRecord,
   incrementStats,
   loadProgress,
@@ -66,6 +67,7 @@ const statsGridEl = document.getElementById('stats-grid')!;
 const statsAchTitleEl = document.getElementById('stats-ach-title')!;
 const statsAchListEl = document.getElementById('stats-ach-list')!;
 const btnStatsClose = document.getElementById('btn-stats-close') as HTMLButtonElement;
+const btnStatsReset = document.getElementById('btn-stats-reset') as HTMLButtonElement;
 const btnLangJa = document.getElementById('btn-lang-ja') as HTMLButtonElement;
 const btnLangEn = document.getElementById('btn-lang-en') as HTMLButtonElement;
 
@@ -316,6 +318,7 @@ function renderStatsModal(): void {
   statsHeadingEl.textContent = isJa ? 'プレイ統計' : 'Player Stats';
   statsAchTitleEl.textContent = isJa ? '特殊アチーブメント達成回数' : 'Special Achievements';
   btnStatsClose.textContent = isJa ? '閉じる' : 'Close';
+  btnStatsReset.textContent = isJa ? '🗑 データをリセット' : '🗑 Reset All Data';
 
   const tiles = [
     { label: isJa ? '総クリア回数' : 'Total Clears', value: `${s.totalClears}` },
@@ -983,6 +986,17 @@ btnTitleStats.addEventListener('click', () => {
 
 btnStatsClose.addEventListener('click', () => {
   hideStatsModal();
+});
+
+btnStatsReset.addEventListener('click', () => {
+  const msg =
+    lang === 'ja'
+      ? 'これまでのクリア記録・ベストタイム・スタッツ・アチーブメントをすべて消去しますか？'
+      : 'Reset all cleared stages, best times, stats, and achievements?';
+  if (!window.confirm(msg)) return;
+  clearAllProgress();
+  renderStatsModal();
+  renderTitleScreen();
 });
 
 statsOverlayEl.addEventListener('click', (e) => {

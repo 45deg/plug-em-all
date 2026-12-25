@@ -796,6 +796,18 @@ textarea {
   font-variant-numeric: tabular-nums;
 }
 
+.stats-reset-btn {
+  width: 100%;
+  color: #dc2626;
+  border-color: rgba(220, 38, 38, 0.25);
+  background: #fef2f2;
+}
+
+.stats-reset-btn:hover {
+  background: #fee2e2;
+  border-color: rgba(220, 38, 38, 0.45);
+}
+
 .title-hint {
   font-size: 15px;
   font-weight: 500;
