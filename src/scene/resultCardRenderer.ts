@@ -110,6 +110,8 @@ export async function renderResultCardDataUrl(opts: ResultCardOptions): Promise<
   ctx.restore();
 
   // 3. Right side: 3D board snapshot (square-ish rounded window)
+  const isDaily = opts.stage.id.startsWith('daily-');
+  const isRandom = opts.stage.id.startsWith('random-');
   const shotSize = 486;
   const shotX = cardX + cardW - shotSize - 38;
   const shotY = cardY + (cardH - shotSize) / 2;
@@ -133,7 +135,45 @@ export async function renderResultCardDataUrl(opts: ResultCardOptions): Promise<
       drawH = shotSize / imgRatio;
       oy = shotY - (drawH - shotSize) / 2;
     }
-    ctx.drawImage(shotImg, ox, oy, drawW, drawH);
+    if (isDaily) {
+      // Cross-browser spoiler blur (works even on older Safari where ctx.filter may be ignored)
+      const tiny = document.createElement('canvas');
+      tiny.width = 20;
+      tiny.height = 20;
+      const tctx = tiny.getContext('2d');
+      if (tctx) {
+        tctx.imageSmoothingEnabled = true;
+        tctx.drawImage(shotImg, 0, 0, shotImg.width, shotImg.height, 0, 0, tiny.width, tiny.height);
+        ctx.save();
+        if ('filter' in ctx) ctx.filter = 'blur(12px)';
+        ctx.imageSmoothingEnabled = true;
+        const pad = 24;
+        ctx.drawImage(tiny, shotX - pad, shotY - pad, shotSize + pad * 2, shotSize + pad * 2);
+        ctx.restore();
+      } else {
+        ctx.drawImage(shotImg, ox, oy, drawW, drawH);
+      }
+      // Subtle translucent scrim + spoiler badge
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.24)';
+      ctx.fillRect(shotX, shotY, shotSize, shotSize);
+      const pillText = opts.lang === 'ja' ? '🙈 ネタバレ防止' : '🙈 Spoiler Free';
+      ctx.font = `800 22px ${font}`;
+      const pillW = ctx.measureText(pillText).width + 44;
+      const pillH = 50;
+      const pillX = shotX + (shotSize - pillW) / 2;
+      const pillY = shotY + (shotSize - pillH) / 2;
+      drawRoundRect(ctx, pillX, pillY, pillW, pillH, 25);
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(pillText, pillX + pillW / 2, pillY + pillH / 2 + 1);
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+    } else {
+      ctx.drawImage(shotImg, ox, oy, drawW, drawH);
+    }
   }
   ctx.restore();
 
@@ -154,9 +194,17 @@ export async function renderResultCardDataUrl(opts: ResultCardOptions): Promise<
   ctx.fillText(opts.lang === 'ja' ? "PLUG 'EM ALL! — 全部挿したい！" : "PLUG 'EM ALL!", leftX, cardY + 42);
 
   // Stage Clear Heading
+  const headingText =
+    opts.stage.number > 0
+      ? t.stageClearHeading(opts.stage.number)
+      : isRandom
+        ? 'RANDOM CLEAR!'
+        : isDaily
+          ? 'DAILY CLEAR!'
+          : `${getStageDisplayTitle(opts.stage, opts.lang)} CLEAR!`;
   ctx.fillStyle = '#0f172a';
   ctx.font = `800 36px ${font}`;
-  ctx.fillText(t.stageClearHeading(opts.stage.number), leftX, cardY + 76);
+  ctx.fillText(headingText, leftX, cardY + 76, leftMaxW);
 
   // Stage display title
   ctx.fillStyle = '#475569';
