@@ -63,7 +63,7 @@ async function main() {
       const t0 = performance.now();
       const result = generateDailyStage(dateKey, arch);
       const ms = (performance.now() - t0).toFixed(1);
-      await fs.writeFile(filePath, `${JSON.stringify(result, null, 2)}\n`, 'utf8');
+      await fs.writeFile(filePath, `${JSON.stringify(result)}\n`, 'utf8');
       console.log(
         `  wrote ${dateKey}.json [${result.archetype}] pat=${result.patterns} rate=${(result.solutionRate * 100).toFixed(2)}% (${ms}ms)`
       );
@@ -85,7 +85,7 @@ async function main() {
     }
     await fs.writeFile(
       path.join(OUT_DIR, 'index.json'),
-      `${JSON.stringify({ updatedAt: new Date().toISOString(), entries: manifest }, null, 2)}\n`,
+      `${JSON.stringify({ updatedAt: new Date().toISOString(), entries: manifest })}\n`,
       'utf8'
     );
     console.log(`Updated public/daily/index.json (${manifest.length} date(s)).`);
