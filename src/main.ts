@@ -373,21 +373,36 @@ function renderTitleScreen(): void {
   titleProgressPillEl.classList.toggle('all-cleared', clearedCount === STAGES.length && STAGES.length > 0);
 
   titleStageListEl.innerHTML = '';
-  for (const stage of STAGES) {
+  STAGES.forEach((stage, idx) => {
     const rec = progress.stages[stage.id] ?? getStageRecord(stage.id);
+    const prevStage = idx > 0 ? STAGES[idx - 1] : null;
+    const isUnlocked = !prevStage || Boolean(progress.stages[prevStage.id]?.cleared);
+
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = `stage-item${stage.id === selectedStageId ? ' selected' : ''}`;
+    btn.className = `stage-item${stage.id === selectedStageId ? ' selected' : ''}${isUnlocked ? '' : ' locked'}`;
     btn.dataset.stageId = stage.id;
+    btn.disabled = !isUnlocked;
 
-    const rankClass = rec.bestRank ? `rank-${rec.bestRank}` : 'unplayed';
-    const rankText = rec.bestRank ?? String(stage.number);
-    const displayTitle = getStageDisplayTitle(stage, lang);
-    const newBadgeHtml = rec.cleared ? '' : '<span class="stage-new-badge">NEW!</span>';
-    const statusText = rec.cleared ? t.clearCount(rec.clearCount) : t.notCleared;
-    const bestTimeText = rec.bestTimeMs !== null ? formatTimeMs(rec.bestTimeMs) : '--:--.--';
+    const rankClass = !isUnlocked ? 'locked' : rec.bestRank ? `rank-${rec.bestRank}` : 'unplayed';
+    const rankText = !isUnlocked ? '🔒' : rec.bestRank ?? String(stage.number);
+    const displayTitle = isUnlocked ? getStageDisplayTitle(stage, lang) : '???';
+    const newBadgeHtml = isUnlocked && !rec.cleared ? '<span class="stage-new-badge">NEW!</span>' : '';
+    const statusText = !isUnlocked
+      ? lang === 'ja'
+        ? `STAGE ${prevStage!.number} クリアで開放`
+        : `Clear Stage ${prevStage!.number} to unlock`
+      : rec.cleared
+        ? t.clearCount(rec.clearCount)
+        : t.notCleared;
+    const bestTimeText =
+      isUnlocked && rec.bestTimeMs !== null ? formatTimeMs(rec.bestTimeMs) : '--:--.--';
     const bestMovesText =
-      rec.bestTimeMoves !== null ? t.refMovesShort(rec.bestTimeMoves) : t.bestTimeLabel;
+      isUnlocked && rec.bestTimeMoves !== null
+        ? t.refMovesShort(rec.bestTimeMoves)
+        : isUnlocked
+          ? t.bestTimeLabel
+          : '';
 
     btn.innerHTML = `
       <div class="stage-item-left">
@@ -397,22 +412,24 @@ function renderTitleScreen(): void {
             <span class="stage-item-title">${displayTitle}</span>
             ${newBadgeHtml}
           </div>
-          <div class="stage-item-status${rec.cleared ? ' cleared' : ''}">${statusText}</div>
+          <div class="stage-item-status${isUnlocked && rec.cleared ? ' cleared' : ''}">${statusText}</div>
         </div>
       </div>
       <div class="stage-item-right">
-        <div class="stage-best-time${rec.bestTimeMs === null ? ' empty' : ''}">${bestTimeText}</div>
+        <div class="stage-best-time${!isUnlocked || rec.bestTimeMs === null ? ' empty' : ''}">${bestTimeText}</div>
         <div class="stage-best-moves">${bestMovesText}</div>
       </div>
     `;
 
-    btn.addEventListener('click', () => {
-      selectedStageId = stage.id;
-      startStageWithCountdown(stage, true);
-    });
+    if (isUnlocked) {
+      btn.addEventListener('click', () => {
+        selectedStageId = stage.id;
+        startStageWithCountdown(stage, true);
+      });
+    }
 
     titleStageListEl.appendChild(btn);
-  }
+  });
 }
 
 function resetCombo(): void {
@@ -1010,6 +1027,7 @@ btnConfirmResetNo.addEventListener('click', () => {
 
 btnConfirmResetYes.addEventListener('click', () => {
   clearAllProgress();
+  selectedStageId = STAGES[0].id;
   confirmResetOverlayEl.classList.add('hidden');
   renderStatsModal();
   renderTitleScreen();
