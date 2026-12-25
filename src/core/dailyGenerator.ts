@@ -8,6 +8,7 @@ import {
   createShortBentExtension,
   createUsbACable,
   createUsbCCable,
+  createYSplitterExtension,
 } from './parts';
 import { analyzeStageSolutions } from './solver';
 import type {
@@ -178,13 +179,23 @@ function buildCandidate(
       },
     ];
     adapters.push(
-      createShortBentExtension({
-        id: 'ext-l',
-        homePosition: { x: -1.45, y: stripDeskY, z: chargersZ },
-        rise: randRange(rng, 0.86, 1.12),
-        reach: randRange(rng, 0.92, 1.24),
-        initialRotation: pick(rng, [0, 1]),
-      }),
+      rng() < 0.55
+        ? createYSplitterExtension({
+            id: 'ext-y',
+            color: pick(rng, ['#f4f4f5', '#272a30']),
+            homePosition: { x: -1.45, y: stripDeskY, z: chargersZ },
+            rise: randRange(rng, 0.82, 1.06),
+            reach: randRange(rng, 1.18, 1.42),
+            spread: randRange(rng, 0.52, 0.64),
+          })
+        : createShortBentExtension({
+            id: 'ext-l',
+            color: pick(rng, ['#f4f4f5', '#272a30']),
+            homePosition: { x: -1.45, y: stripDeskY, z: chargersZ },
+            rise: randRange(rng, 0.82, 1.08),
+            reach: randRange(rng, 0.92, 1.24),
+            initialRotation: pick(rng, [0, 1]),
+          }),
       createComboUsbCharger({
         id: 'gan-ca',
         homePosition: { x: 0.15, y: stripDeskY, z: chargersZ },
@@ -256,12 +267,22 @@ function buildCandidate(
       { id: 'usb-a', label: 'USB-A', type: 'usb-a', x: Number((usbStartX + 0.56).toFixed(2)), y: 0, z: stripZ, baseRotation: 2 }
     );
     adapters.push(
-      createShortBentExtension({
-        id: 'ext-l',
-        homePosition: { x: -1.4, y: stripDeskY, z: chargersZ },
-        rise: randRange(rng, 0.84, 1.12),
-        reach: randRange(rng, 0.92, 1.24),
-      }),
+      rng() < 0.55
+        ? createYSplitterExtension({
+            id: 'ext-y',
+            color: pick(rng, ['#f4f4f5', '#272a30']),
+            homePosition: { x: -1.4, y: stripDeskY, z: chargersZ },
+            rise: randRange(rng, 0.82, 1.06),
+            reach: randRange(rng, 1.18, 1.4),
+            spread: randRange(rng, 0.52, 0.62),
+          })
+        : createShortBentExtension({
+            id: 'ext-l',
+            color: pick(rng, ['#f4f4f5', '#272a30']),
+            homePosition: { x: -1.4, y: stripDeskY, z: chargersZ },
+            rise: randRange(rng, 0.82, 1.08),
+            reach: randRange(rng, 0.92, 1.22),
+          }),
       create2Pto3PAdapter({
         id: 'conv-3p',
         homePosition: { x: 0.0, y: stripDeskY, z: chargersZ },
@@ -338,12 +359,22 @@ function buildCandidate(
         homePosition: { x: -1.65, y: stripDeskY, z: chargersZ },
         color: pick(rng, ['#475569', '#334155']),
       }),
-      createShortBentExtension({
-        id: 'ext-l',
-        homePosition: { x: -0.35, y: stripDeskY, z: chargersZ },
-        rise: randRange(rng, 0.88, 1.12),
-        reach: randRange(rng, 0.94, 1.2),
-      }),
+      rng() < 0.55
+        ? createYSplitterExtension({
+            id: 'ext-y',
+            color: pick(rng, ['#f4f4f5', '#272a30']),
+            homePosition: { x: -0.35, y: stripDeskY, z: chargersZ },
+            rise: randRange(rng, 0.84, 1.08),
+            reach: randRange(rng, 1.18, 1.42),
+            spread: randRange(rng, 0.52, 0.62),
+          })
+        : createShortBentExtension({
+            id: 'ext-l',
+            color: pick(rng, ['#f4f4f5', '#272a30']),
+            homePosition: { x: -0.35, y: stripDeskY, z: chargersZ },
+            rise: randRange(rng, 0.84, 1.1),
+            reach: randRange(rng, 0.94, 1.2),
+          }),
       create2Pto3PAdapter({
         id: 'conv-3p',
         homePosition: { x: 0.85, y: stripDeskY, z: chargersZ },
@@ -419,12 +450,22 @@ function buildCandidate(
         homePosition: { x: 0.25, y: stripDeskY, z: chargersZ + 0.35 },
         color: pick(rng, ['#475569', '#334155']),
       }),
-      createShortBentExtension({
-        id: 'ext-l',
-        homePosition: { x: 1.65, y: stripDeskY, z: chargersZ + 0.35 },
-        rise: randRange(rng, 0.86, 1.1),
-        reach: randRange(rng, 0.94, 1.22),
-      })
+      rng() < 0.5
+        ? createYSplitterExtension({
+            id: 'ext-y',
+            color: pick(rng, ['#f4f4f5', '#272a30']),
+            homePosition: { x: 1.65, y: stripDeskY, z: chargersZ + 0.35 },
+            rise: randRange(rng, 0.82, 1.06),
+            reach: randRange(rng, 1.18, 1.4),
+            spread: randRange(rng, 0.52, 0.62),
+          })
+        : createShortBentExtension({
+            id: 'ext-l',
+            color: pick(rng, ['#f4f4f5', '#272a30']),
+            homePosition: { x: 1.65, y: stripDeskY, z: chargersZ + 0.35 },
+            rise: randRange(rng, 0.84, 1.08),
+            reach: randRange(rng, 0.94, 1.22),
+          })
     );
     devices.push(
       makeBrick('lap-1', '大型AC1', '大型1', -2.4, 1.24, 1.52),
@@ -493,12 +534,22 @@ function buildCandidate(
         depth: randRange(rng, 0.78, 0.96),
         height: randRange(rng, 0.86, 1.12),
       }),
-      createShortBentExtension({
-        id: 'ext-l',
-        homePosition: { x: 1.35, y: stripDeskY, z: chargersZ },
-        rise: randRange(rng, 0.86, 1.12),
-        reach: randRange(rng, 0.92, 1.2),
-      })
+      rng() < 0.55
+        ? createYSplitterExtension({
+            id: 'ext-y',
+            color: pick(rng, ['#f4f4f5', '#272a30']),
+            homePosition: { x: 1.35, y: stripDeskY, z: chargersZ },
+            rise: randRange(rng, 0.82, 1.08),
+            reach: randRange(rng, 1.18, 1.4),
+            spread: randRange(rng, 0.52, 0.62),
+          })
+        : createShortBentExtension({
+            id: 'ext-l',
+            color: pick(rng, ['#f4f4f5', '#272a30']),
+            homePosition: { x: 1.35, y: stripDeskY, z: chargersZ },
+            rise: randRange(rng, 0.84, 1.1),
+            reach: randRange(rng, 0.92, 1.2),
+          })
     );
     devices.push(
       makeBrick('lap-1', '大型AC1', '大型1', -2.35, 1.3, 1.56),

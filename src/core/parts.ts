@@ -582,8 +582,8 @@ export function createRotatedTopTripleTap(opts: {
 }
 
 /**
- * Daily-exclusive short L-bent extension cord adapter.
- * Rises vertically from the plug, bends 90° horizontally along +Z, and ends in an upward 2-pin socket.
+ * Daily-exclusive short 90°-bent extension cord adapter (matching molded 2-pin extension cords).
+ * Rises vertically from the male plug, curves smoothly 90° toward +Z, and ends in a horizontal 2-pin socket.
  */
 export function createShortBentExtension(opts: {
   id: string;
@@ -593,35 +593,101 @@ export function createShortBentExtension(opts: {
   reach?: number;
   initialRotation?: RotationStep;
 }): AdapterDefinition {
-  const color = opts.color ?? '#3f3f46';
-  const rise = opts.rise ?? 0.96;
-  const reach = opts.reach ?? 1.06;
-  const baseH = 0.32;
-  const headH = 0.28;
+  const color = opts.color ?? '#f4f4f5';
+  const rise = opts.rise ?? 0.92;
+  const reach = opts.reach ?? 1.02;
+  const plugH = 0.46;
+  const headW = 0.56;
+  const headH = 0.44;
+  const headD = 0.48;
   const headCenterZ = reach;
-  const bendY = rise - headH / 2;
-  const vertLen = Math.max(0.24, bendY - baseH);
-  const horizLen = Math.max(0.32, reach - 0.22);
+  const vertLen = Math.max(0.2, rise - plugH);
+  const horizLen = Math.max(0.3, reach - headD / 2);
   return {
     id: opts.id,
-    name: 'L字延長ケーブル',
+    name: '短い延長コード',
     color,
-    accentColor: '#fb923c',
+    accentColor: '#94a3b8',
     pinType: 'ac-2pin',
     initialRotation: opts.initialRotation ?? 0,
     homePosition: opts.homePosition,
     boxes: [
-      { cx: 0, cy: baseH / 2, cz: 0, w: 0.44, h: baseH, d: 0.44, part: 'body' },
-      { cx: 0, cy: baseH + vertLen / 2, cz: 0, w: 0.17, h: vertLen, d: 0.17, part: 'cable', color: '#18181b' },
-      { cx: 0, cy: bendY, cz: horizLen / 2, w: 0.17, h: 0.17, d: horizLen, part: 'cable', color: '#18181b' },
-      { cx: 0, cy: bendY, cz: headCenterZ, w: 0.68, h: headH, d: 0.68, part: 'body' },
+      { cx: 0, cy: plugH / 2, cz: 0, w: 0.42, h: plugH, d: 0.36, part: 'body' },
+      { cx: 0, cy: plugH + vertLen / 2, cz: 0, w: 0.16, h: vertLen, d: 0.16, part: 'cable', color, collidable: true },
+      { cx: 0, cy: rise, cz: horizLen / 2, w: 0.16, h: 0.16, d: horizLen, part: 'cable', color, collidable: true },
+      { cx: 0, cy: rise, cz: headCenterZ, w: headW, h: headH, d: headD, part: 'body' },
     ],
     ports: [
       {
         id: 'ext-ac',
         type: 'ac',
-        localOffset: { x: 0, y: bendY + headH / 2, z: headCenterZ },
-        normal: { x: 0, y: 1, z: 0 },
+        localOffset: { x: 0, y: rise, z: headCenterZ + headD / 2 },
+        normal: { x: 0, y: 0, z: 1 },
+        baseRotation: 0,
+        supports3Pin: false,
+      },
+    ],
+  };
+}
+
+/**
+ * Daily-exclusive 2-outlet Y-splitter extension cord adapter.
+ * Rises from the male plug to a compact splitter hub, then branches smoothly into two spaced 2-pin sockets facing +Z.
+ */
+export function createYSplitterExtension(opts: {
+  id: string;
+  homePosition: Vec3;
+  color?: string;
+  rise?: number;
+  reach?: number;
+  spread?: number;
+  initialRotation?: RotationStep;
+}): AdapterDefinition {
+  const color = opts.color ?? '#f4f4f5';
+  const rise = opts.rise ?? 0.88;
+  const reach = opts.reach ?? 1.28;
+  const spread = opts.spread ?? 0.56;
+  const plugH = 0.46;
+  const hubZ = reach * 0.44;
+  const hubH = 0.24;
+  const hubW = 0.42;
+  const hubD = 0.44;
+  const headW = 0.54;
+  const headH = 0.42;
+  const headD = 0.46;
+  const armLen = Math.max(0.28, reach - headD / 2 - (hubZ + hubD / 2));
+  const armCenterZ = hubZ + hubD / 2 + armLen / 2;
+  return {
+    id: opts.id,
+    name: '二股延長コード',
+    color,
+    accentColor: '#94a3b8',
+    pinType: 'ac-2pin',
+    initialRotation: opts.initialRotation ?? 0,
+    homePosition: opts.homePosition,
+    boxes: [
+      { cx: 0, cy: plugH / 2, cz: 0, w: 0.42, h: plugH, d: 0.36, part: 'body' },
+      { cx: 0, cy: plugH + (rise - plugH) / 2, cz: hubZ * 0.28, w: 0.16, h: Math.max(0.2, rise - plugH), d: 0.16, part: 'cable', color, collidable: true },
+      { cx: 0, cy: rise, cz: hubZ, w: hubW, h: hubH, d: hubD, part: 'body' },
+      { cx: -spread * 0.72, cy: rise, cz: armCenterZ, w: 0.15, h: 0.15, d: armLen, part: 'cable', color, collidable: true },
+      { cx: spread * 0.72, cy: rise, cz: armCenterZ, w: 0.15, h: 0.15, d: armLen, part: 'cable', color, collidable: true },
+      { cx: -spread, cy: rise, cz: reach, w: headW, h: headH, d: headD, part: 'body' },
+      { cx: spread, cy: rise, cz: reach, w: headW, h: headH, d: headD, part: 'body' },
+    ],
+    ports: [
+      {
+        id: 'y-left',
+        type: 'ac',
+        localOffset: { x: -spread, y: rise, z: reach + headD / 2 },
+        normal: { x: 0, y: 0, z: 1 },
+        baseRotation: 0,
+        supports3Pin: false,
+      },
+      {
+        id: 'y-right',
+        type: 'ac',
+        localOffset: { x: spread, y: rise, z: reach + headD / 2 },
+        normal: { x: 0, y: 0, z: 1 },
         baseRotation: 0,
         supports3Pin: false,
       },

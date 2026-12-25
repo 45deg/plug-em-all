@@ -825,7 +825,15 @@ export function buildAdapterVisual(adapter: AdapterDefinition): AdapterVisual {
   const outlineEntries: { mesh: THREE.Mesh }[] = [];
   let maxHalfDepth = 0.4;
 
+  const isExtensionCord =
+    adapter.boxes.some((b) => b.part === 'cable') &&
+    adapter.ports.length >= 1 &&
+    adapter.ports.every((p) => p.type === 'ac');
+
   for (const box of adapter.boxes) {
+    if (isExtensionCord && box.part === 'cable') {
+      continue; // rendered below as smooth curved TubeGeometry cords
+    }
     const isCable = box.part === 'cable';
     const mat = new THREE.MeshStandardMaterial({
       color: new THREE.Color(box.color ?? (isCable ? '#18181b' : adapter.color)),
@@ -834,9 +842,23 @@ export function buildAdapterVisual(adapter: AdapterDefinition): AdapterVisual {
     });
     bodyMaterials.push(mat);
 
-    const geo = isCable
-      ? createRoundedBoxGeometry(box.w, box.h, box.d, 0.045, 0.015)
-      : createRoundedBoxGeometry(box.w, box.h, box.d, 0.14, 0.045);
+    let geo: THREE.BufferGeometry;
+    if (isExtensionCord && box.part === 'body') {
+      const isMalePlug = Math.abs(box.cx) < 0.05 && Math.abs(box.cz) < 0.05;
+      const isFemaleHead = box.cz > 0.6;
+      if (isMalePlug) {
+        geo = createTapered2PinBodyGeometry(box.w, box.h, box.d);
+      } else if (isFemaleHead) {
+        geo = createTapered2PinBodyGeometry(box.w, box.d, box.h);
+        geo.rotateX(-Math.PI / 2);
+      } else {
+        geo = createRoundedBoxGeometry(box.w, box.h, box.d, 0.1, 0.032);
+      }
+    } else if (isCable) {
+      geo = createRoundedBoxGeometry(box.w, box.h, box.d, 0.045, 0.015);
+    } else {
+      geo = createRoundedBoxGeometry(box.w, box.h, box.d, 0.14, 0.045);
+    }
     const mesh = new THREE.Mesh(geo, mat);
     mesh.position.set(box.cx, box.cy, box.cz);
     mesh.castShadow = true;
@@ -852,6 +874,103 @@ export function buildAdapterVisual(adapter: AdapterDefinition): AdapterVisual {
     outMesh.userData = { isOutline: true };
     outlineGroup.add(outMesh);
     outlineEntries.push({ mesh: outMesh });
+  }
+
+  // Smooth curved molded cord(s) + ribbed strain-relief boots for short extension cords & Y-splitters
+  if (isExtensionCord) {
+    const cordMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(adapter.color),
+      roughness: light ? 0.48 : 0.62,
+      metalness: 0.02,
+    });
+    bodyMaterials.push(cordMat);
+
+    const addCordTube = (points: THREE.Vector3[], radius: number): void => {
+      const curve = new THREE.CatmullRomCurve3(points);
+      const tubeGeo = new THREE.TubeGeometry(curve, 20, radius, 10, false);
+      const tube = new THREE.Mesh(tubeGeo, cordMat);
+      tube.castShadow = true;
+      tube.receiveShadow = true;
+      tube.userData = ownerData;
+      root.add(tube);
+
+      const outTube = new THREE.Mesh(tubeGeo.clone(), outlineMaterial);
+      outTube.scale.setScalar(1.0);
+      outTube.userData = { isOutline: true };
+      outlineGroup.add(outTube);
+      outlineEntries.push({ mesh: outTube });
+    };
+
+    const addRibs = (pos: THREE.Vector3, axis: 'y' | 'z', count: number): void => {
+      const ribMat = new THREE.MeshStandardMaterial({
+        color: light ? 0xdbe2ea : 0x18181b,
+        roughness: 0.65,
+      });
+      for (let i = 0; i < count; i++) {
+        const offset = i * 0.065;
+        const geo =
+          axis === 'y'
+            ? new THREE.CylinderGeometry(0.095 - i * 0.006, 0.1 - i * 0.006, 0.036, 10)
+            : new THREE.CylinderGeometry(0.095 - i * 0.006, 0.1 - i * 0.006, 0.036, 10);
+        if (axis === 'z') geo.rotateX(Math.PI / 2);
+        const rib = new THREE.Mesh(geo, ribMat);
+        rib.position.set(
+          pos.x,
+          pos.y + (axis === 'y' ? offset : 0),
+          pos.z + (axis === 'z' ? -offset : 0)
+        );
+        rib.userData = ownerData;
+        root.add(rib);
+      }
+    };
+
+    const plugTop = new THREE.Vector3(0, 0.44, 0);
+    addRibs(new THREE.Vector3(0, 0.48, 0), 'y', 3);
+
+    if (adapter.ports.length === 1) {
+      const p = adapter.ports[0].localOffset;
+      const headBackZ = p.z - 0.48;
+      const pts = [
+        plugTop,
+        new THREE.Vector3(0, p.y * 0.8, 0.04),
+        new THREE.Vector3(0, p.y, Math.max(0.24, headBackZ * 0.45)),
+        new THREE.Vector3(p.x, p.y, headBackZ + 0.04),
+      ];
+      addCordTube(pts, 0.074);
+      addRibs(new THREE.Vector3(p.x, p.y, headBackZ + 0.02), 'z', 3);
+    } else {
+      // Y-splitter: stem from male plug to hub, then two curved arms to each female head
+      const hubBox = adapter.boxes.find((b) => b.part === 'body' && b.cz > 0.1 && Math.abs(b.cx) < 0.05);
+      const hub = hubBox
+        ? new THREE.Vector3(hubBox.cx, hubBox.cy, hubBox.cz)
+        : new THREE.Vector3(0, adapter.ports[0].localOffset.y, 0.55);
+      const hubBackZ = hubBox ? hub.z - hubBox.d / 2 : hub.z - 0.2;
+      const hubFrontZ = hubBox ? hub.z + hubBox.d / 2 : hub.z + 0.2;
+
+      addCordTube(
+        [
+          plugTop,
+          new THREE.Vector3(0, hub.y * 0.78, hubBackZ * 0.35),
+          new THREE.Vector3(0, hub.y, hubBackZ + 0.03),
+        ],
+        0.072
+      );
+
+      for (const port of adapter.ports) {
+        const p = port.localOffset;
+        const headBackZ = p.z - 0.46;
+        const sx = Math.sign(p.x) || 1;
+        addCordTube(
+          [
+            new THREE.Vector3(sx * 0.09, hub.y, hubFrontZ - 0.02),
+            new THREE.Vector3(p.x * 0.55, p.y, (hubFrontZ + headBackZ) * 0.5),
+            new THREE.Vector3(p.x, p.y, headBackZ + 0.04),
+          ],
+          0.066
+        );
+        addRibs(new THREE.Vector3(p.x, p.y, headBackZ + 0.02), 'z', 3);
+      }
+    }
   }
 
   const portRingMats = new Map<string, THREE.MeshBasicMaterial>();
