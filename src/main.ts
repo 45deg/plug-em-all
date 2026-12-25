@@ -295,11 +295,7 @@ function renderTitleScreen(): void {
   const t = getStrings(lang);
   const progress = loadProgress();
   const clearedCount = STAGES.filter((s) => progress.stages[s.id]?.cleared).length;
-  const achCount = progress.achievements?.length ?? 0;
-  titleProgressPillEl.textContent =
-    achCount > 0
-      ? `CLEAR ${clearedCount} / ${STAGES.length}  ·  🏅 ${achCount}`
-      : `CLEAR ${clearedCount} / ${STAGES.length}`;
+  titleProgressPillEl.textContent = `CLEAR ${clearedCount} / ${STAGES.length}`;
   titleProgressPillEl.classList.toggle('all-cleared', clearedCount === STAGES.length && STAGES.length > 0);
 
   titleStageListEl.innerHTML = '';
