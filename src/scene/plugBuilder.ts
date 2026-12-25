@@ -653,9 +653,9 @@ export function buildAdapterVisual(adapter: AdapterDefinition): AdapterVisual {
       color: light ? 0xcbd5e1 : 0x18181b,
       roughness: 0.62,
     });
-    const boot = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.092, 0.16, 10), bootMat);
+    const boot = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.082, 0.12, 10), bootMat);
     boot.rotation.x = Math.PI / 2;
-    boot.position.set(0, 0.24, 0.4);
+    boot.position.set(0, 0.18, 0.385);
     boot.castShadow = true;
     boot.userData = ownerData;
     wireGroup.add(boot);
@@ -674,15 +674,15 @@ export function buildAdapterVisual(adapter: AdapterDefinition): AdapterVisual {
     wireTex.wrapT = THREE.RepeatWrapping;
     wireTex.repeat.set(1, 2);
 
-    // Smooth S-curve arching outward (+Z) and up (+Y) so it's unmistakable both on the desk and plugged in!
+    // Compact low curve staying below the adapter top (y <= 0.24) so it never pokes into stacked plugs!
     const curve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, 0.24, 0.44),
-      new THREE.Vector3(0, 0.36, 0.72),
-      new THREE.Vector3(0.08, 0.62, 0.86),
-      new THREE.Vector3(0.02, 0.86, 0.64),
-      new THREE.Vector3(-0.08, 0.96, 0.38),
+      new THREE.Vector3(0, 0.18, 0.42),
+      new THREE.Vector3(0.02, 0.14, 0.56),
+      new THREE.Vector3(0.14, 0.08, 0.64),
+      new THREE.Vector3(0.28, 0.06, 0.56),
+      new THREE.Vector3(0.36, 0.06, 0.42),
     ]);
-    const wireGeo = new THREE.TubeGeometry(curve, 24, 0.036, 8, false);
+    const wireGeo = new THREE.TubeGeometry(curve, 24, 0.032, 8, false);
     const wireMat = new THREE.MeshStandardMaterial({
       map: wireTex,
       roughness: 0.42,
