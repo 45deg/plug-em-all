@@ -826,14 +826,17 @@ export function buildAdapterVisual(adapter: AdapterDefinition): AdapterVisual {
   let maxHalfDepth = 0.4;
 
   for (const box of adapter.boxes) {
+    const isCable = box.part === 'cable';
     const mat = new THREE.MeshStandardMaterial({
-      color: new THREE.Color(box.color ?? adapter.color),
-      roughness: light ? 0.36 : 0.56,
+      color: new THREE.Color(box.color ?? (isCable ? '#18181b' : adapter.color)),
+      roughness: isCable ? 0.72 : light ? 0.36 : 0.56,
       metalness: 0.04,
     });
     bodyMaterials.push(mat);
 
-    const geo = createRoundedBoxGeometry(box.w, box.h, box.d, 0.14, 0.045);
+    const geo = isCable
+      ? createRoundedBoxGeometry(box.w, box.h, box.d, 0.045, 0.015)
+      : createRoundedBoxGeometry(box.w, box.h, box.d, 0.14, 0.045);
     const mesh = new THREE.Mesh(geo, mat);
     mesh.position.set(box.cx, box.cy, box.cz);
     mesh.castShadow = true;
