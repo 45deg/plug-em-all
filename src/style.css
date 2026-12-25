@@ -1173,13 +1173,13 @@ textarea {
   max-height: 94%;
   overflow-y: auto;
   background: #ffffff;
-  border-radius: 26px;
-  padding: 20px 24px 20px;
+  border-radius: 24px;
+  padding: 16px 20px 16px;
   box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   transform: rotate(0.05deg);
   animation: pop-up 0.24s ease-out;
 }
@@ -1298,9 +1298,10 @@ textarea {
 .result-best-sub {
   font-family: var(--font-main);
   font-variant-numeric: tabular-nums;
-  font-size: 16px;
+  font-size: 13px;
   font-weight: 700;
   color: #64748b;
+  line-height: 1.2;
 }
 
 .result-best-sub.improved {
@@ -1310,55 +1311,60 @@ textarea {
 .result-score-total {
   font-family: var(--font-main);
   font-variant-numeric: tabular-nums;
-  font-size: 34px;
+  font-size: 30px;
   font-weight: 800;
-  line-height: 1.1;
+  line-height: 1.05;
 }
 
-.result-ref-row {
-  width: 100%;
+.result-ref-col {
+  margin-left: auto;
+  padding: 6px 12px;
   background: #f8fafc;
   border: 1px solid #e2e8f0;
-  border-radius: 14px;
-  padding: 10px 16px;
+  border-radius: 12px;
   display: flex;
-  align-items: baseline;
+  flex-direction: column;
+  align-items: flex-end;
   justify-content: center;
-  flex-wrap: wrap;
-  gap: 8px;
+  gap: 1px;
+  flex-shrink: 0;
 }
 
 .ref-label {
-  font-size: 16px;
+  font-size: 12px;
   font-weight: 700;
   color: #64748b;
+  line-height: 1.1;
 }
 
 .ref-value {
   font-family: var(--font-main);
   font-variant-numeric: tabular-nums;
-  font-size: 19px;
+  font-size: 18px;
   font-weight: 800;
   color: var(--text-main);
+  line-height: 1.15;
 }
 
 .ref-detail {
-  font-size: 15px;
+  font-size: 12px;
   font-weight: 500;
   color: #64748b;
+  line-height: 1.1;
+  white-space: nowrap;
 }
 
 .bonus-row {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
 }
 
 .bonus-tag {
-  font-size: 15px;
+  font-size: 13px;
   font-weight: 700;
-  padding: 5px 13px;
+  padding: 3px 10px;
   border-radius: 999px;
   background: #f1f5f9;
   color: #334155;
