@@ -116,9 +116,16 @@ describe('collision helpers & grounded 3-pin blade slot offsets', () => {
       sockets: [],
       obstacles: [],
     });
-    expect(obstacles.map((o) => o.id)).toEqual(['__strip-body__', '__desk-surface__']);
+    expect(obstacles.map((o) => o.id)).toEqual([
+      '__strip-body__',
+      '__strip-cord__',
+      '__strip-cord__',
+      '__desk-surface__',
+    ]);
     expect(obstacles[0].box.maxY).toBe(0);
-    expect(obstacles[1].box.maxY).toBe(-0.8);
+    expect(obstacles[1].box.maxX).toBeCloseTo(-1.98, 6);
+    expect(obstacles[2].box.minX).toBeCloseTo(-3.22, 6);
+    expect(obstacles[3].box.maxY).toBe(-0.8);
   });
 
   it('computes exact resting ground offset for symmetric, asymmetric, and rotated parts', () => {

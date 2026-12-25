@@ -1,4 +1,8 @@
-import { DESK_SURFACE_OBSTACLE_ID, STRIP_BODY_OBSTACLE_ID } from './collision';
+import {
+  DESK_SURFACE_OBSTACLE_ID,
+  STRIP_BODY_OBSTACLE_ID,
+  STRIP_CORD_OBSTACLE_ID,
+} from './collision';
 import { formatTimeMs } from './gameState';
 import type { StorageLike } from './storage';
 import type { ClearRank, IssueCode, StageDefinition } from './types';
@@ -307,6 +311,9 @@ export function localizeIssue(
       }
       if (obstacleId === STRIP_BODY_OBSTACLE_ID) {
         return isJa ? '電源タップ本体に干渉しています' : 'Colliding with the power strip body!';
+      }
+      if (obstacleId === STRIP_CORD_OBSTACLE_ID) {
+        return isJa ? '電源コードに干渉しています' : 'Colliding with the power cord!';
       }
       if (obstacleId?.includes('switch')) {
         return isJa ? 'スイッチに干渉しています' : 'Colliding with the power switch!';

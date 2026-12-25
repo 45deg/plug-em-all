@@ -25,8 +25,9 @@ import type {
 /** Small tolerance so exact face-touching does not trigger false overlap. */
 export const COLLISION_EPSILON = 0.015;
 
-/** Implicit obstacle IDs generated for the power strip housing and desk/floor plane. */
+/** Implicit obstacle IDs generated for the power strip housing, supply cord, and desk/floor plane. */
 export const STRIP_BODY_OBSTACLE_ID = '__strip-body__';
+export const STRIP_CORD_OBSTACLE_ID = '__strip-cord__';
 export const DESK_SURFACE_OBSTACLE_ID = '__desk-surface__';
 
 /** Local Z offset of the two vertical AC blade slots inside grounded 3-pin NEMA 5-15R sockets. */
@@ -151,6 +152,9 @@ export function getAdapterPortExpectedOrientation(
  */
 export function getStripEnvironmentObstacles(strip: PowerStripDefinition): ObstacleBox[] {
   const deskY = strip.deskY ?? -strip.height;
+  const endX = strip.centerX - strip.width / 2;
+  const cordY = -strip.height * 0.55;
+  const cordExitX = endX - 0.22;
   return [
     {
       id: STRIP_BODY_OBSTACLE_ID,
@@ -162,6 +166,32 @@ export function getStripEnvironmentObstacles(strip: PowerStripDefinition): Obsta
         maxY: 0,
         minZ: strip.centerZ - strip.depth / 2,
         maxZ: strip.centerZ + strip.depth / 2,
+      },
+    },
+    {
+      // Strain-relief collar at -X end (matches powerStripBuilder.ts)
+      id: STRIP_CORD_OBSTACLE_ID,
+      label: '電源コード',
+      box: {
+        minX: endX - 0.26,
+        maxX: endX + 0.02,
+        minY: cordY - 0.14,
+        maxY: cordY + 0.14,
+        minZ: strip.centerZ - 0.15,
+        maxZ: strip.centerZ + 0.15,
+      },
+    },
+    {
+      // Solid supply cord shaft exiting -X end (matches powerStripBuilder.ts)
+      id: STRIP_CORD_OBSTACLE_ID,
+      label: '電源コード',
+      box: {
+        minX: cordExitX - 1.0,
+        maxX: cordExitX,
+        minY: cordY - 0.095,
+        maxY: cordY + 0.095,
+        minZ: strip.centerZ - 0.095,
+        maxZ: strip.centerZ + 0.095,
       },
     },
     {
