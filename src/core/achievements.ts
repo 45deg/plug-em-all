@@ -3,6 +3,7 @@ import type { StageDefinition } from './types';
 import type { StageSolution } from './solver';
 
 export const ACHIEVEMENT_MONOCHROME_FACES = 'monochrome-faces';
+export const ACHIEVEMENT_FULL_SOCKETS = 'full-sockets';
 
 export interface AchievementDefinition {
   id: string;
@@ -121,6 +122,22 @@ export function isSolutionMonochromeFaces(
   return faceTones.size > 0 && Array.from(faceTones.values()).every((tones) => tones.size === 1);
 }
 
+function checkFullSocketsSnapshot(snap: GameSnapshot): boolean {
+  const used = new Set<string>();
+  for (const ad of Object.values(snap.adapters)) {
+    if (ad.socketId) used.add(ad.socketId);
+  }
+  for (const p of Object.values(snap.placements)) {
+    if (p.socketId) used.add(p.socketId);
+  }
+  return snap.stage.strip.sockets.length > 0 && used.size === snap.stage.strip.sockets.length;
+}
+
+function isSolutionFullSockets(stage: StageDefinition, solution: StageSolution): boolean {
+  const used = new Set(solution.entries.map((e) => e.socketId));
+  return stage.strip.sockets.length > 0 && used.size === stage.strip.sockets.length;
+}
+
 /**
  * Registry of all special board-state achievements.
  * Adding a new entry here automatically enables:
@@ -136,6 +153,14 @@ export const SPECIAL_ACHIEVEMENTS: AchievementDefinition[] = [
     shortLabel: 'Mono',
     checkSnapshot: checkMonochromeFacesSnapshot,
     checkSolution: isSolutionMonochromeFaces,
+  },
+  {
+    id: ACHIEVEMENT_FULL_SOCKETS,
+    labelJa: '🧩 空きソケットなし',
+    labelEn: '🧩 Full House',
+    shortLabel: 'Full',
+    checkSnapshot: checkFullSocketsSnapshot,
+    checkSolution: isSolutionFullSockets,
   },
 ];
 

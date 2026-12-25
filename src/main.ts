@@ -1,6 +1,6 @@
 import './style.css';
 import { SoundEffects } from './audio/sfx';
-import { ACHIEVEMENT_MONOCHROME_FACES, evaluateClearAchievements } from './core/achievements';
+import { evaluateClearAchievements, SPECIAL_ACHIEVEMENTS } from './core/achievements';
 import { formatTimeMs, GameStateManager, type GameEvent, type GameSnapshot } from './core/gameState';
 import {
   buildClipboardShareText,
@@ -568,8 +568,11 @@ function getResultBonuses(snap: GameSnapshot): { label: string; secret?: boolean
   ).length;
   if (usbDirect > 0) bonuses.push({ label: t.bonusDirectUsb(usbDirect) });
   const earned = evaluateClearAchievements(snap);
-  if (earned.includes(ACHIEVEMENT_MONOCHROME_FACES)) {
-    bonuses.push({ label: t.secretMonochromeFaces, secret: true });
+  for (const achId of earned) {
+    const def = SPECIAL_ACHIEVEMENTS.find((a) => a.id === achId);
+    if (def) {
+      bonuses.push({ label: lang === 'ja' ? def.labelJa : def.labelEn, secret: true });
+    }
   }
   return bonuses;
 }
