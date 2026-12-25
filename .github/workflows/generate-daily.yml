@@ -1,0 +1,57 @@
+name: Generate Weekly Daily Challenges
+
+on:
+  schedule:
+    # Every Sunday at 00:00 UTC — pre-generate the upcoming 7–14 days
+    - cron: '0 0 * * 0'
+  workflow_dispatch:
+    inputs:
+      days:
+        description: 'Number of days to generate'
+        required: false
+        default: '14'
+      force:
+        description: 'Regenerate existing date files'
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate upcoming daily stages
+        run: |
+          DAYS="${{ github.event.inputs.days || '14' }}"
+          FORCE_FLAG=""
+          if [ "${{ github.event.inputs.force }}" = "true" ]; then
+            FORCE_FLAG="--force"
+          fi
+          npm run generate-daily -- --days "$DAYS" $FORCE_FLAG
+
+      - name: Commit generated daily stages
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/daily/
+          if git diff --cached --quiet; then
+            echo "No new daily stages to commit."
+            exit 0
+          fi
+          git commit -m "chore(daily): pre-generate upcoming daily challenges"
+          git push

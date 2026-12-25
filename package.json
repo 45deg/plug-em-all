@@ -10,7 +10,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "verify-stages": "node scripts/verify-stages.mjs",
-    "sweep-stage": "node scripts/sweep-stage.mjs"
+    "sweep-stage": "node scripts/sweep-stage.mjs",
+    "generate-daily": "node scripts/generate-daily.mjs"
   },
   "dependencies": {
     "three": "^0.174.0"

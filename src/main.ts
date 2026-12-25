@@ -3,11 +3,10 @@ import { SoundEffects } from './audio/sfx';
 import { evaluateClearAchievements, SPECIAL_ACHIEVEMENTS } from './core/achievements';
 import {
   ARCHETYPE_LABELS,
-  generateDailyStage,
-  getTodayDateKey,
-  shiftDateKey,
-  type GeneratedDailyResult,
-} from './core/dailyGenerator';
+  loadDailyManifest,
+  loadDailyStage,
+  type DailyIndexEntry,
+} from './core/dailyClient';
 import { formatTimeMs, GameStateManager, type GameEvent, type GameSnapshot } from './core/gameState';
 import {
   buildClipboardShareText,
@@ -146,8 +145,8 @@ const resultFx = new ResultEffects(resultFxCanvasEl);
 let lang: Language = loadLanguage();
 let screen: AppScreen = 'title';
 let selectedStageId = STAGES[0].id;
-let dailyDateKey = getTodayDateKey();
-let currentDaily: GeneratedDailyResult | null = null;
+let dailyEntries: DailyIndexEntry[] = [];
+let dailyIndex = 0;
 let activeStage: StageDefinition = STAGES[0];
 let game: GameStateManager;
 let stageScene: StageScene;
@@ -358,17 +357,40 @@ function hideStatsModal(): void {
 }
 
 function renderDailyBar(): void {
-  if (!currentDaily || currentDaily.dateKey !== dailyDateKey) {
-    currentDaily = generateDailyStage(dailyDateKey);
-  }
   const isJa = lang === 'ja';
-  const ratePct = (currentDaily.solutionRate * 100).toFixed(1);
-  const archLabel = ARCHETYPE_LABELS[currentDaily.archetype][isJa ? 'ja' : 'en'];
   dailyPlayTitleEl.textContent = isJa ? '📅 デイリーチャレンジ' : '📅 Daily Challenge';
+  if (dailyEntries.length === 0) {
+    dailyPlayMetaEl.textContent = isJa ? '読み込み中...' : 'Loading...';
+    btnDailyPlay.disabled = true;
+    btnDailyPrev.disabled = true;
+    btnDailyNext.disabled = true;
+    btnDailyRand.disabled = true;
+    return;
+  }
+  const entry = dailyEntries[Math.max(0, Math.min(dailyIndex, dailyEntries.length - 1))];
+  const ratePct = (entry.solutionRate * 100).toFixed(1);
+  const archLabel = ARCHETYPE_LABELS[entry.archetype]?.[isJa ? 'ja' : 'en'] ?? entry.archetype;
+  btnDailyPlay.disabled = false;
+  btnDailyPrev.disabled = dailyEntries.length <= 1;
+  btnDailyNext.disabled = dailyEntries.length <= 1;
+  btnDailyRand.disabled = dailyEntries.length <= 1;
   dailyPlayMetaEl.textContent = isJa
-    ? `${dailyDateKey} · ${archLabel} · 正解率 ${ratePct}% (${currentDaily.patterns}通り)`
-    : `${dailyDateKey} · ${archLabel} · ${ratePct}% (${currentDaily.patterns} patterns)`;
+    ? `${entry.dateKey} · ${archLabel} · 正解率 ${ratePct}% (${entry.patterns}通り)`
+    : `${entry.dateKey} · ${archLabel} · ${ratePct}% (${entry.patterns} patterns)`;
 }
+
+void loadDailyManifest().then((manifest) => {
+  if (!manifest || manifest.entries.length === 0) {
+    dailyPlayMetaEl.textContent = lang === 'ja' ? 'データなし' : 'No data';
+    return;
+  }
+  dailyEntries = manifest.entries;
+  const now = new Date();
+  const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const exactIdx = dailyEntries.findIndex((e) => e.dateKey === todayKey);
+  dailyIndex = exactIdx >= 0 ? exactIdx : dailyEntries.length - 1;
+  renderDailyBar();
+});
 
 function renderTitleScreen(): void {
   renderDailyBar();
@@ -1044,28 +1066,32 @@ btnTitlePlay.addEventListener('click', () => {
 });
 
 btnDailyPlay.addEventListener('click', () => {
-  if (!currentDaily || currentDaily.dateKey !== dailyDateKey) {
-    currentDaily = generateDailyStage(dailyDateKey);
-  }
-  startStageWithCountdown(currentDaily.stage, true);
+  const entry = dailyEntries[dailyIndex];
+  if (!entry) return;
+  void loadDailyStage(entry.dateKey).then((data) => {
+    if (data) startStageWithCountdown(data.stage, true);
+  });
 });
 
 btnDailyPrev.addEventListener('click', () => {
-  dailyDateKey = shiftDateKey(dailyDateKey, -1);
-  currentDaily = null;
+  if (dailyEntries.length === 0) return;
+  dailyIndex = (dailyIndex - 1 + dailyEntries.length) % dailyEntries.length;
   renderDailyBar();
 });
 
 btnDailyNext.addEventListener('click', () => {
-  dailyDateKey = shiftDateKey(dailyDateKey, 1);
-  currentDaily = null;
+  if (dailyEntries.length === 0) return;
+  dailyIndex = (dailyIndex + 1) % dailyEntries.length;
   renderDailyBar();
 });
 
 btnDailyRand.addEventListener('click', () => {
-  const offset = Math.floor(Math.random() * 730) - 365;
-  dailyDateKey = shiftDateKey(dailyDateKey, offset === 0 ? 1 : offset);
-  currentDaily = null;
+  if (dailyEntries.length <= 1) return;
+  let next = dailyIndex;
+  while (next === dailyIndex) {
+    next = Math.floor(Math.random() * dailyEntries.length);
+  }
+  dailyIndex = next;
   renderDailyBar();
 });
 

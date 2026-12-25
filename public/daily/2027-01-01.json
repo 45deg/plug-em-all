@@ -1,0 +1,607 @@
+{
+  "dateKey": "2027-01-01",
+  "archetype": "wide-end",
+  "stage": {
+    "id": "daily-2027-01-01",
+    "number": 0,
+    "title": "デイリー 2027-01-01",
+    "titleEn": "Daily 2027-01-01",
+    "introLineJa": "📅 中央スイッチ",
+    "introLineEn": "📅 Mid-Switch",
+    "subtitle": "",
+    "hint": "",
+    "parMoves": 9,
+    "rankThresholds": {
+      "S": 24000,
+      "A": 38000,
+      "B": 58000
+    },
+    "strip": {
+      "centerX": 0,
+      "centerZ": 0,
+      "width": 5.45,
+      "height": 0.76,
+      "depth": 1.48,
+      "bodyColor": "#f5f5f4",
+      "seamColor": "#a8a29e",
+      "plateColor": "#e7e5e4",
+      "cordColor": "#292524",
+      "surfaceTheme": "desk-wood",
+      "deskY": -0.76,
+      "sockets": [
+        {
+          "id": "w-0",
+          "label": "AC1",
+          "type": "ac",
+          "x": -1.88,
+          "y": 0,
+          "z": 0,
+          "baseRotation": 0,
+          "supports3Pin": false
+        },
+        {
+          "id": "w-1",
+          "label": "AC2",
+          "type": "ac",
+          "x": -1.02,
+          "y": 0,
+          "z": 0,
+          "baseRotation": 1,
+          "supports3Pin": true
+        },
+        {
+          "id": "w-2",
+          "label": "AC3",
+          "type": "ac",
+          "x": -0.16,
+          "y": 0,
+          "z": 0,
+          "baseRotation": 0,
+          "supports3Pin": false
+        },
+        {
+          "id": "w-3",
+          "label": "AC4",
+          "type": "ac",
+          "x": 1.5,
+          "y": 0,
+          "z": 0,
+          "baseRotation": 1,
+          "supports3Pin": false
+        },
+        {
+          "id": "uc-port",
+          "label": "USB-C",
+          "type": "usb-c",
+          "x": 2.26,
+          "y": 0,
+          "z": 0,
+          "baseRotation": 0
+        }
+      ],
+      "obstacles": [
+        {
+          "id": "center-switch",
+          "label": "中央スイッチ",
+          "box": {
+            "minX": 0.11000000000000001,
+            "maxX": 0.5700000000000001,
+            "minY": 0,
+            "maxY": 0.32,
+            "minZ": -0.38,
+            "maxZ": 0.38
+          }
+        }
+      ]
+    },
+    "adapters": [
+      {
+        "id": "ext-y",
+        "name": "二股延長コード",
+        "color": "#f4f4f5",
+        "accentColor": "#94a3b8",
+        "pinType": "ac-2pin",
+        "initialRotation": 0,
+        "homePosition": {
+          "x": -1.45,
+          "y": -0.76,
+          "z": 2.45
+        },
+        "boxes": [
+          {
+            "cx": 0,
+            "cy": 0.3,
+            "cz": 0,
+            "w": 0.44,
+            "h": 0.6,
+            "d": 0.4,
+            "part": "body"
+          },
+          {
+            "cx": 0,
+            "cy": 0.8200000000000001,
+            "cz": 0.13328,
+            "w": 0.15,
+            "h": 0.44000000000000006,
+            "d": 0.15,
+            "part": "cable",
+            "color": "#f4f4f5",
+            "collidable": true
+          },
+          {
+            "cx": 0,
+            "cy": 1.04,
+            "cz": 0.476,
+            "w": 0.42,
+            "h": 0.24,
+            "d": 0.42,
+            "part": "body"
+          },
+          {
+            "cx": -0.3744,
+            "cy": 1.04,
+            "cz": 0.8059999999999999,
+            "w": 0.15,
+            "h": 0.15,
+            "d": 0.24,
+            "part": "cable",
+            "color": "#f4f4f5",
+            "collidable": true
+          },
+          {
+            "cx": 0.3744,
+            "cy": 1.04,
+            "cz": 0.8059999999999999,
+            "w": 0.15,
+            "h": 0.15,
+            "d": 0.24,
+            "part": "cable",
+            "color": "#f4f4f5",
+            "collidable": true
+          },
+          {
+            "cx": -0.52,
+            "cy": 1.04,
+            "cz": 1.19,
+            "w": 0.44,
+            "h": 0.4,
+            "d": 0.6,
+            "part": "body"
+          },
+          {
+            "cx": 0.52,
+            "cy": 1.04,
+            "cz": 1.19,
+            "w": 0.44,
+            "h": 0.4,
+            "d": 0.6,
+            "part": "body"
+          }
+        ],
+        "ports": [
+          {
+            "id": "y-left",
+            "type": "ac",
+            "localOffset": {
+              "x": -0.52,
+              "y": 1.04,
+              "z": 1.49
+            },
+            "normal": {
+              "x": 0,
+              "y": 0,
+              "z": 1
+            },
+            "baseRotation": 0,
+            "supports3Pin": false
+          },
+          {
+            "id": "y-right",
+            "type": "ac",
+            "localOffset": {
+              "x": 0.52,
+              "y": 1.04,
+              "z": 1.49
+            },
+            "normal": {
+              "x": 0,
+              "y": 0,
+              "z": 1
+            },
+            "baseRotation": 0,
+            "supports3Pin": false
+          }
+        ]
+      },
+      {
+        "id": "gan-ca",
+        "name": "GaN 2口充電器(C+A)",
+        "color": "#475569",
+        "accentColor": "#14b8a6",
+        "pinType": "ac-2pin",
+        "initialRotation": 0,
+        "homePosition": {
+          "x": 0.15,
+          "y": -0.76,
+          "z": 2.45
+        },
+        "boxes": [
+          {
+            "cx": 0,
+            "cy": 0.465,
+            "cz": 0,
+            "w": 0.96,
+            "h": 0.93,
+            "d": 0.94,
+            "part": "body"
+          }
+        ],
+        "ports": [
+          {
+            "id": "usb-c1",
+            "type": "usb-c",
+            "localOffset": {
+              "x": -0.2208,
+              "y": 0.93,
+              "z": 0
+            },
+            "baseRotation": 0
+          },
+          {
+            "id": "usb-a1",
+            "type": "usb-a",
+            "localOffset": {
+              "x": 0.2208,
+              "y": 0.93,
+              "z": 0
+            },
+            "baseRotation": 0
+          }
+        ]
+      },
+      {
+        "id": "conv-3p",
+        "name": "2P-3P変換アダプター",
+        "color": "#f8fafc",
+        "accentColor": "#eab308",
+        "pinType": "ac-2pin",
+        "initialRotation": 0,
+        "homePosition": {
+          "x": 1.5,
+          "y": -0.76,
+          "z": 2.45
+        },
+        "boxes": [
+          {
+            "cx": 0,
+            "cy": 0.34,
+            "cz": 0,
+            "w": 0.78,
+            "h": 0.68,
+            "d": 0.72,
+            "part": "body"
+          }
+        ],
+        "ports": [
+          {
+            "id": "ac-3p",
+            "type": "ac",
+            "localOffset": {
+              "x": 0,
+              "y": 0.68,
+              "z": 0
+            },
+            "baseRotation": 0,
+            "supports3Pin": true
+          }
+        ]
+      }
+    ],
+    "devices": [
+      {
+        "id": "lap-1",
+        "name": "大型AC1",
+        "shortName": "大型1",
+        "icon": "🔌",
+        "color": "#27272a",
+        "accentColor": "#3f4752",
+        "defaultMode": "ac",
+        "homePosition": {
+          "x": -2.35,
+          "y": -0.76,
+          "z": -2.65
+        },
+        "variants": {
+          "ac": {
+            "mode": "ac",
+            "pinType": "ac-2pin",
+            "label": "大型ACアダプター 2ピン",
+            "allowedRotations": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "initialRotation": 0,
+            "boxes": [
+              {
+                "cx": -0.1,
+                "cy": 0.46,
+                "cz": 0,
+                "w": 1.54,
+                "h": 0.92,
+                "d": 0.87,
+                "part": "body"
+              },
+              {
+                "cx": -0.1,
+                "cy": 0.3864,
+                "cz": 0.535,
+                "w": 0.2,
+                "h": 0.2,
+                "d": 0.2,
+                "part": "cable",
+                "color": "#18181b"
+              }
+            ],
+            "cableExit": {
+              "x": -0.1,
+              "y": 0.3864,
+              "z": 0.635,
+              "dirX": 0,
+              "dirY": 0,
+              "dirZ": 1,
+              "solidLength": 1.65,
+              "fadeLength": 0.75,
+              "radius": 0.052
+            }
+          }
+        }
+      },
+      {
+        "id": "lap-2",
+        "name": "大型AC2",
+        "shortName": "大型2",
+        "icon": "🔌",
+        "color": "#1e293b",
+        "accentColor": "#3f4752",
+        "defaultMode": "ac",
+        "homePosition": {
+          "x": -0.9,
+          "y": -0.76,
+          "z": -2.65
+        },
+        "variants": {
+          "ac": {
+            "mode": "ac",
+            "pinType": "ac-2pin",
+            "label": "大型ACアダプター 2ピン",
+            "allowedRotations": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "initialRotation": 0,
+            "boxes": [
+              {
+                "cx": -0.1,
+                "cy": 0.455,
+                "cz": 0,
+                "w": 1.21,
+                "h": 0.91,
+                "d": 0.89,
+                "part": "body"
+              },
+              {
+                "cx": -0.1,
+                "cy": 0.3822,
+                "cz": 0.545,
+                "w": 0.2,
+                "h": 0.2,
+                "d": 0.2,
+                "part": "cable",
+                "color": "#18181b"
+              }
+            ],
+            "cableExit": {
+              "x": -0.1,
+              "y": 0.3822,
+              "z": 0.645,
+              "dirX": 0,
+              "dirY": 0,
+              "dirZ": 1,
+              "solidLength": 1.65,
+              "fadeLength": 0.75,
+              "radius": 0.052
+            }
+          }
+        }
+      },
+      {
+        "id": "mon",
+        "name": "3Pプラグ",
+        "shortName": "3P",
+        "icon": "🖥️",
+        "color": "#27272a",
+        "accentColor": "#52525b",
+        "defaultMode": "ac",
+        "homePosition": {
+          "x": 0.25,
+          "y": -0.76,
+          "z": -2.65
+        },
+        "variants": {
+          "ac": {
+            "mode": "ac",
+            "pinType": "ac-3pin",
+            "label": "3ピン標準プラグ",
+            "allowedRotations": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "initialRotation": 0,
+            "boxes": [
+              {
+                "cx": 0,
+                "cy": 0.46,
+                "cz": 0.05,
+                "w": 0.66,
+                "h": 0.92,
+                "d": 0.66,
+                "part": "body"
+              },
+              {
+                "cx": 0,
+                "cy": 1.07,
+                "cz": -0.06,
+                "w": 0.2,
+                "h": 0.3,
+                "d": 0.2,
+                "part": "cable",
+                "color": "#18181b"
+              }
+            ],
+            "cableExit": {
+              "x": 0,
+              "y": 1.21,
+              "z": -0.06,
+              "dirX": 0,
+              "dirY": 1,
+              "dirZ": 0,
+              "solidLength": 1.5,
+              "fadeLength": 0.75,
+              "radius": 0.064
+            }
+          }
+        }
+      },
+      {
+        "id": "uc-1",
+        "name": "USB-C",
+        "shortName": "USB-C",
+        "icon": "⚡",
+        "color": "#e2e8f0",
+        "accentColor": "#14b8a6",
+        "defaultMode": "usb-c",
+        "homePosition": {
+          "x": 1.15,
+          "y": -0.76,
+          "z": -2.65
+        },
+        "variants": {
+          "usb-c": {
+            "mode": "usb-c",
+            "pinType": "usb-c",
+            "label": "USB-Cケーブル（裏表なし）",
+            "allowedRotations": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "initialRotation": 0,
+            "boxes": [
+              {
+                "cx": 0,
+                "cy": 0.28,
+                "cz": 0,
+                "w": 0.16,
+                "h": 0.56,
+                "d": 0.28,
+                "part": "body"
+              },
+              {
+                "cx": 0,
+                "cy": 0.68,
+                "cz": 0,
+                "w": 0.1,
+                "h": 0.24,
+                "d": 0.12,
+                "part": "cable",
+                "color": "#94a3b8"
+              }
+            ],
+            "cableExit": {
+              "x": 0,
+              "y": 0.8,
+              "z": 0,
+              "dirX": 0,
+              "dirY": 1,
+              "dirZ": 0,
+              "solidLength": 1.4,
+              "fadeLength": 0.7,
+              "radius": 0.036
+            }
+          }
+        }
+      },
+      {
+        "id": "ua-1",
+        "name": "USB-A",
+        "shortName": "USB-A",
+        "icon": "🎧",
+        "color": "#272a30",
+        "accentColor": "#3f444e",
+        "defaultMode": "usb-a",
+        "homePosition": {
+          "x": 1.9,
+          "y": -0.76,
+          "z": -2.65
+        },
+        "variants": {
+          "usb-a": {
+            "mode": "usb-a",
+            "pinType": "usb-a",
+            "label": "黒USB-Aケーブル",
+            "allowedRotations": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "initialRotation": 0,
+            "boxes": [
+              {
+                "cx": 0,
+                "cy": 0.34,
+                "cz": 0,
+                "w": 0.21,
+                "h": 0.68,
+                "d": 0.36,
+                "part": "body"
+              },
+              {
+                "cx": 0,
+                "cy": 0.81,
+                "cz": 0,
+                "w": 0.12,
+                "h": 0.26,
+                "d": 0.15,
+                "part": "cable",
+                "color": "#18181b"
+              }
+            ],
+            "cableExit": {
+              "x": 0,
+              "y": 0.94,
+              "z": 0,
+              "dirX": 0,
+              "dirY": 1,
+              "dirZ": 0,
+              "solidLength": 1.4,
+              "fadeLength": 0.7,
+              "radius": 0.042
+            }
+          }
+        }
+      }
+    ]
+  },
+  "validCount": 1280,
+  "patterns": 68,
+  "solutionRate": 0.0676246830092984,
+  "tries": 11
+}

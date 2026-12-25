@@ -1,0 +1,89 @@
+{
+  "updatedAt": "2026-12-25T08:55:06.270Z",
+  "entries": [
+    {
+      "dateKey": "2026-12-25",
+      "archetype": "dual-side-wing",
+      "patterns": 176,
+      "solutionRate": 0.1729847593522157
+    },
+    {
+      "dateKey": "2026-12-26",
+      "archetype": "dual-side-wing",
+      "patterns": 84,
+      "solutionRate": 0.0801153835687267
+    },
+    {
+      "dateKey": "2026-12-27",
+      "archetype": "twin-tower-3",
+      "patterns": 68,
+      "solutionRate": 0.12372272852803093
+    },
+    {
+      "dateKey": "2026-12-28",
+      "archetype": "twin-tower-3",
+      "patterns": 68,
+      "solutionRate": 0.1229915123044894
+    },
+    {
+      "dateKey": "2026-12-29",
+      "archetype": "dual-side-wing",
+      "patterns": 8,
+      "solutionRate": 0.004119729642742195
+    },
+    {
+      "dateKey": "2026-12-30",
+      "archetype": "dual-side-wing",
+      "patterns": 44,
+      "solutionRate": 0.03626176461330228
+    },
+    {
+      "dateKey": "2026-12-31",
+      "archetype": "dual-side-wing",
+      "patterns": 144,
+      "solutionRate": 0.17300760913095714
+    },
+    {
+      "dateKey": "2027-01-01",
+      "archetype": "wide-end",
+      "patterns": 68,
+      "solutionRate": 0.0676246830092984
+    },
+    {
+      "dateKey": "2027-01-02",
+      "archetype": "cube-compact",
+      "patterns": 204,
+      "solutionRate": 0.06849243179620203
+    },
+    {
+      "dateKey": "2027-01-03",
+      "archetype": "twin-tower-3",
+      "patterns": 68,
+      "solutionRate": 0.11568799298860649
+    },
+    {
+      "dateKey": "2027-01-04",
+      "archetype": "dual-side-wing",
+      "patterns": 80,
+      "solutionRate": 0.08418695773859501
+    },
+    {
+      "dateKey": "2027-01-05",
+      "archetype": "cube-compact",
+      "patterns": 270,
+      "solutionRate": 0.07912152701009655
+    },
+    {
+      "dateKey": "2027-01-06",
+      "archetype": "twin-tower-3",
+      "patterns": 62,
+      "solutionRate": 0.09553609875125592
+    },
+    {
+      "dateKey": "2027-01-07",
+      "archetype": "wide-end",
+      "patterns": 19,
+      "solutionRate": 0.034224598930481284
+    }
+  ]
+}
