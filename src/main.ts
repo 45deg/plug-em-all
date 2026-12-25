@@ -2,6 +2,7 @@ import './style.css';
 import { SoundEffects } from './audio/sfx';
 import { evaluateClearAchievements, SPECIAL_ACHIEVEMENTS } from './core/achievements';
 import {
+  ARCHETYPE_LABELS,
   generateDailyStage,
   getTodayDateKey,
   shiftDateKey,
@@ -385,10 +386,11 @@ function renderDailyBar(): void {
   }
   const isJa = lang === 'ja';
   const ratePct = (currentDaily.solutionRate * 100).toFixed(1);
+  const archLabel = ARCHETYPE_LABELS[currentDaily.archetype][isJa ? 'ja' : 'en'];
   dailyPlayTitleEl.textContent = isJa ? '📅 デイリーチャレンジ' : '📅 Daily Challenge';
   dailyPlayMetaEl.textContent = isJa
-    ? `${dailyDateKey} · 正解率 ${ratePct}% (${currentDaily.patterns}通り)`
-    : `${dailyDateKey} · ${ratePct}% (${currentDaily.patterns} patterns)`;
+    ? `${dailyDateKey} · ${archLabel} · 正解率 ${ratePct}% (${currentDaily.patterns}通り)`
+    : `${dailyDateKey} · ${archLabel} · ${ratePct}% (${currentDaily.patterns} patterns)`;
 }
 
 function renderTitleScreen(): void {
