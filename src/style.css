@@ -925,6 +925,8 @@ textarea {
 }
 
 .countdown-text.intro-line {
+  position: relative;
+  top: 20%;
   font-size: clamp(19px, 4.4vw, 28px);
   font-weight: 700;
   letter-spacing: 0.02em;
