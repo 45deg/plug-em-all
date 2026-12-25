@@ -72,9 +72,9 @@ export interface GameSnapshot {
 
 export type GameEvent =
   | { type: 'placed'; deviceId: string; socketId: string; valid: boolean; wrongOrientation?: boolean }
-  | { type: 'placed_on_adapter'; deviceId: string; adapterId: string; portId: string; valid: boolean }
+  | { type: 'placed_on_adapter'; deviceId: string; adapterId: string; portId: string; valid: boolean; wrongOrientation?: boolean }
   | { type: 'unplugged'; deviceId: string }
-  | { type: 'rotated'; deviceId: string; orientation: Orientation3D; valid: boolean }
+  | { type: 'rotated'; deviceId: string; orientation: Orientation3D; valid: boolean; wrongOrientation?: boolean }
   | { type: 'adapter_placed'; adapterId: string; socketId: string; valid: boolean }
   | { type: 'adapter_placed_on_adapter'; adapterId: string; hostAdapterId: string; hostPortId: string; valid: boolean }
   | { type: 'adapter_unplugged'; adapterId: string }
@@ -901,6 +901,7 @@ export class GameStateManager {
       adapterId,
       portId: port.id,
       valid: isValid,
+      wrongOrientation: devEval.status === 'wrong_orientation',
     });
     this.checkClear(evaluation);
     return true;
@@ -953,6 +954,7 @@ export class GameStateManager {
       deviceId,
       orientation: placement.orientation,
       valid: isValid,
+      wrongOrientation: devEval.status === 'wrong_orientation',
     });
     this.checkClear(evaluation);
     return true;
@@ -992,6 +994,7 @@ export class GameStateManager {
       deviceId,
       orientation: placement.orientation,
       valid: isValid,
+      wrongOrientation: devEval.status === 'wrong_orientation',
     });
     this.checkClear(evaluation);
     return true;

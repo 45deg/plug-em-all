@@ -638,11 +638,16 @@ function renderUI(snap: GameSnapshot, event?: GameEvent): void {
         break;
       }
       case 'rotated':
-      case 'adapter_rotated':
+      case 'adapter_rotated': {
+        const isUsbWrongWay =
+          event.type === 'rotated' &&
+          Boolean(event.wrongOrientation) &&
+          game.getSnapshot().placements[event.deviceId]?.mode === 'usb-a';
         if (isPlaying) {
           incrementStats({
             totalTaps: 1,
             totalCollisions: event.valid ? 0 : 1,
+            totalUsbWrongWay: isUsbWrongWay ? 1 : 0,
           });
         }
         if (event.valid) {
@@ -652,6 +657,7 @@ function renderUI(snap: GameSnapshot, event?: GameEvent): void {
           sfx.playConflict();
         }
         break;
+      }
       case 'unplugged':
       case 'adapter_unplugged':
         if (isPlaying) {
