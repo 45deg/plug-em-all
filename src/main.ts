@@ -125,7 +125,9 @@ let unsubscribeGame: (() => void) | null = null;
 let countdownTimers: number[] = [];
 let resultAnimTimers: number[] = [];
 let resultRollRafId = 0;
+let resultSafetyTimer = 0;
 let copyResetTimer = 0;
+let shareImageResetTimer = 0;
 let comboCount = 0;
 let comboHideTimer = 0;
 let lastSnapshotDataUrl = '';
@@ -178,8 +180,11 @@ function renderTutorialPanel(): void {
 }
 
 function startTutorialMode(): void {
+  resetCombo();
+  playFx.stop();
   clearCountdownTimers();
   hideResultModal();
+  clearLastResultData();
   tutorialCompleteOverlayEl.classList.add('hidden');
   titleOverlayEl.classList.add('hidden');
   hudTopEl.classList.remove('hidden');
@@ -364,6 +369,19 @@ function triggerComboPop(combo: number): void {
   }, 860);
 }
 
+function clearLastResultData(): void {
+  lastSnapshotDataUrl = '';
+  lastClearSnap = null;
+  lastClearSaved = null;
+}
+
+function clearShareTimers(): void {
+  window.clearTimeout(copyResetTimer);
+  copyResetTimer = 0;
+  window.clearTimeout(shareImageResetTimer);
+  shareImageResetTimer = 0;
+}
+
 function showTitleScreen(): void {
   resetCombo();
   playFx.stop();
@@ -372,6 +390,7 @@ function showTitleScreen(): void {
   tutorialCompleteOverlayEl.classList.add('hidden');
   clearCountdownTimers();
   hideResultModal();
+  clearLastResultData();
   screen = 'title';
   hudTopEl.classList.add('hidden');
   statusBannerEl.classList.add('hidden');
@@ -391,11 +410,14 @@ function triggerCountdownVisual(label: string, isGo: boolean): void {
 }
 
 function startStageWithCountdown(stage: StageDefinition, freshRestart: boolean): void {
+  resetCombo();
+  playFx.stop();
   tutorial.stop();
   tutorialPanelEl.classList.add('hidden');
   tutorialCompleteOverlayEl.classList.add('hidden');
   clearCountdownTimers();
   hideResultModal();
+  clearLastResultData();
   titleOverlayEl.classList.add('hidden');
   hudTopEl.classList.remove('hidden');
   selectedStageId = stage.id;
@@ -674,7 +696,9 @@ function showResultModal(snap: GameSnapshot, saved: ClearRecordResult): void {
   stageScene.moveToClearShowcaseAndCapture(openModalWithShot);
 
   // Safety net in case the clear camera animation is throttled (e.g. tab switch)
-  window.setTimeout(() => {
+  window.clearTimeout(resultSafetyTimer);
+  resultSafetyTimer = window.setTimeout(() => {
+    resultSafetyTimer = 0;
     if (!opened && game.getSnapshot().isCleared && screen === 'cleared') {
       openModalWithShot(stageScene.captureScreenshot());
     }
@@ -682,6 +706,9 @@ function showResultModal(snap: GameSnapshot, saved: ClearRecordResult): void {
 }
 
 function hideResultModal(): void {
+  window.clearTimeout(resultSafetyTimer);
+  resultSafetyTimer = 0;
+  clearShareTimers();
   clearResultAnimations();
   resultOverlayEl.classList.add('hidden');
   btnReturnResult.classList.add('hidden');
@@ -762,7 +789,8 @@ async function shareWithScreenshot(): Promise<void> {
   if (copied) {
     btnShareImage.textContent = getStrings(lang).shareImageCopied;
     btnShareImage.classList.add('copied');
-    window.setTimeout(() => {
+    window.clearTimeout(shareImageResetTimer);
+    shareImageResetTimer = window.setTimeout(() => {
       btnShareImage.textContent = getStrings(lang).shareWithImageBtn;
       btnShareImage.classList.remove('copied');
     }, 2400);
