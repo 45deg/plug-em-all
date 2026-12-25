@@ -70,4 +70,19 @@ describe('localStorage progress & best-time persistence', () => {
     store.setItem(PROGRESS_STORAGE_KEY, '{not valid json');
     expect(loadProgress(store)).toEqual({ version: 1, stages: {} });
   });
+
+  it('persists daily challenge clear state, best time, and best rank independently by date key', () => {
+    const store = createMemoryStorage();
+    recordStageClear('daily-2026-12-25', 28_500, 'A', 12, store, 100);
+    recordStageClear('daily-2026-12-25', 19_200, 'S', 10, store, 200);
+
+    const rec = getStageRecord('daily-2026-12-25', store);
+    expect(rec.cleared).toBe(true);
+    expect(rec.bestTimeMs).toBe(19_200);
+    expect(rec.bestRank).toBe('S');
+    expect(rec.clearCount).toBe(2);
+
+    // Different daily date stays uncleared
+    expect(getStageRecord('daily-2026-12-26', store).cleared).toBe(false);
+  });
 });

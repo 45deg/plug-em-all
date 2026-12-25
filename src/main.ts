@@ -385,13 +385,24 @@ function renderDailyBar(): void {
   }
   const entry = dailyEntries[Math.max(0, Math.min(dailyIndex, dailyEntries.length - 1))];
   const ratePct = (entry.solutionRate * 100).toFixed(1);
+  const rec = progress.stages[`daily-${entry.dateKey}`] ?? getStageRecord(`daily-${entry.dateKey}`);
   btnDailyPlay.disabled = false;
+  btnDailyPlay.classList.toggle('cleared', Boolean(rec.cleared));
   btnDailyPrev.disabled = dailyEntries.length <= 1;
   btnDailyNext.disabled = dailyEntries.length <= 1;
   btnDailyRand.disabled = dailyEntries.length <= 1;
-  dailyPlayMetaEl.textContent = isJa
-    ? `${entry.dateKey} · 正解率 ${ratePct}%`
-    : `${entry.dateKey} · ${ratePct}%`;
+
+  if (rec.cleared && rec.bestTimeMs !== null) {
+    const rankStr = rec.bestRank ?? '-';
+    const timeStr = formatTimeMs(rec.bestTimeMs);
+    dailyPlayMetaEl.textContent = isJa
+      ? `✅ ${entry.dateKey} · ランク ${rankStr} · ${timeStr}`
+      : `✅ ${entry.dateKey} · Rank ${rankStr} · ${timeStr}`;
+  } else {
+    dailyPlayMetaEl.textContent = isJa
+      ? `${entry.dateKey} · 正解率 ${ratePct}%`
+      : `${entry.dateKey} · ${ratePct}%`;
+  }
 }
 
 void loadDailyManifest().then((manifest) => {
