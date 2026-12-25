@@ -59,6 +59,18 @@ const DRAG_THRESHOLD_PX = 8;
 const RESTING_SIDEWAYS_QUAT = new THREE.Quaternion().setFromEuler(
   new THREE.Euler(-Math.PI / 2, 0, 0, 'XYZ')
 );
+// Lays blank -X face flat on the desk for adapters whose side ports are on ±Z (e.g. 3-way triple taps)
+const RESTING_BLANK_SIDE_QUAT = new THREE.Quaternion().setFromEuler(
+  new THREE.Euler(0, 0, Math.PI / 2, 'XYZ')
+);
+
+function getAdapterRestingQuat(
+  ports: { normal?: { x: number; y: number; z: number } }[]
+): THREE.Quaternion {
+  const hasZPort = ports.some((p) => Math.abs(p.normal?.z ?? 0) > 0.5);
+  const hasXPort = ports.some((p) => Math.abs(p.normal?.x ?? 0) > 0.5);
+  return hasZPort && !hasXPort ? RESTING_BLANK_SIDE_QUAT : RESTING_SIDEWAYS_QUAT;
+}
 
 export class StageScene {
   private container: HTMLElement;
@@ -708,7 +720,8 @@ export class StageScene {
             pos.z += slotOff.z;
           }
           if (portPose.isSidewaysOnDesk) {
-            quat.copy(RESTING_SIDEWAYS_QUAT).multiply(oriQuat);
+            const rootAd = this.game.getAdapter(adState.hostAdapterId);
+            quat.copy(rootAd ? getAdapterRestingQuat(rootAd.ports) : RESTING_SIDEWAYS_QUAT).multiply(oriQuat);
           } else {
             quat.copy(oriQuat);
           }
@@ -718,13 +731,17 @@ export class StageScene {
           visual.prongsGroup.visible = isMisaligned;
         }
       } else {
-        const groundOff = getRestingGroundOffset(ad.boxes, adState.orientation);
+        const restingQuat = getAdapterRestingQuat(ad.ports);
+        const groundOff =
+          restingQuat === RESTING_BLANK_SIDE_QUAT
+            ? 0.39 // exact half-width of triple tap resting on blank -X face
+            : getRestingGroundOffset(ad.boxes, adState.orientation);
         pos.set(
           ad.homePosition.x,
           ad.homePosition.y + 0.004 + groundOff,
           ad.homePosition.z
         );
-        quat.copy(RESTING_SIDEWAYS_QUAT).multiply(oriQuat);
+        quat.copy(restingQuat).multiply(oriQuat);
         visual.prongsGroup.visible = true;
       }
 

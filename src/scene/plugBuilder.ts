@@ -264,6 +264,7 @@ export function buildPlugVisual(device: DeviceDefinition, mode: PortType): PlugV
     outlineMaterial.transparent = xray;
     outlineMaterial.opacity = xray ? 0.65 : 1;
     outlineGroup.renderOrder = xray ? 20 : 0;
+    for (const o of outlineEntries) o.mesh.renderOrder = xray ? 20 : 0;
     if (highlightMode === 'none') {
       outlineGroup.visible = false;
       for (const m of bodyMaterials) {
@@ -733,6 +734,7 @@ export function buildAdapterVisual(adapter: AdapterDefinition): AdapterVisual {
     outlineMaterial.transparent = xray;
     outlineMaterial.opacity = xray ? 0.65 : 1;
     outlineGroup.renderOrder = xray ? 20 : 0;
+    for (const o of outlineEntries) o.mesh.renderOrder = xray ? 20 : 0;
     if (highlightMode === 'none') {
       outlineGroup.visible = false;
       for (const m of bodyMaterials) {
