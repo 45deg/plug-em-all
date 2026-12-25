@@ -1,3 +1,4 @@
+import { localBoxToWorldBox3D, orientationFromYStep } from './orientation';
 import {
   create2Pto3PAdapter,
   createComboUsbCharger,
@@ -98,15 +99,46 @@ function shuffle<T>(rng: () => number, items: T[]): T[] {
   return out;
 }
 
-/** Shuffle resting items along X so daily boards don't share the same visual left-to-right lineup. */
-function shuffleHomeRowX<T extends { homePosition: { x: number; y: number; z: number } }>(
+/**
+ * Compute an item's local X span [minX, maxX] when resting sideways at its initial Y-rotation.
+ * `RESTING_SIDEWAYS_QUAT` rotates around X, leaving X coordinates unchanged!
+ */
+function getRestingXSpan(
+  boxes: { cx: number; cy: number; cz: number; w: number; h: number; d: number; part: 'body' | 'cable' | 'accent' }[],
+  initialRotation: 0 | 1 | 2 | 3 = 0
+): { minX: number; maxX: number } {
+  const body = boxes.filter((b) => b.part === 'body');
+  const src = body.length > 0 ? body : boxes;
+  const ori = orientationFromYStep(initialRotation);
+  let minX = Infinity;
+  let maxX = -Infinity;
+  for (const b of src) {
+    const wb = localBoxToWorldBox3D(b, { x: 0, y: 0, z: 0 }, ori);
+    if (wb.minX < minX) minX = wb.minX;
+    if (wb.maxX > maxX) maxX = wb.maxX;
+  }
+  return minX <= maxX ? { minX, maxX } : { minX: -0.35, maxX: 0.35 };
+}
+
+/** Shuffle resting items along X and pack them edge-to-edge using exact body widths so zero overlap occurs. */
+function layoutShuffledHomeRow<T extends { homePosition: { x: number; y: number; z: number } }>(
   rng: () => number,
-  items: T[]
+  items: T[],
+  getSpan: (item: T) => { minX: number; maxX: number },
+  gap: number
 ): void {
-  if (items.length <= 1) return;
-  const xs = shuffle(rng, items.map((it) => it.homePosition.x));
-  items.forEach((it, i) => {
-    it.homePosition = { ...it.homePosition, x: xs[i] };
+  if (items.length === 0) return;
+  const order = shuffle(rng, items);
+  const spans = order.map(getSpan);
+  const widths = spans.map((s) => Math.max(0.32, s.maxX - s.minX));
+  const totalWidth = widths.reduce((sum, w) => sum + w, 0) + gap * Math.max(0, order.length - 1);
+
+  let cursorX = -totalWidth / 2;
+  order.forEach((item, i) => {
+    const span = spans[i];
+    const placedX = Number((cursorX - span.minX).toFixed(2));
+    item.homePosition = { ...item.homePosition, x: placedX };
+    cursorX += widths[i] + gap;
   });
 }
 
@@ -531,9 +563,22 @@ function buildCandidate(
     rankThresholds = { S: 30_000, A: 48_000, B: 68_000 };
   }
 
-  // Shuffle resting left-to-right order so daily boards look fresh every day
-  shuffleHomeRowX(rng, adapters);
-  shuffleHomeRowX(rng, devices);
+  // Shuffle resting left-to-right order with exact body widths so items never overlap
+  layoutShuffledHomeRow(
+    rng,
+    adapters,
+    (ad) => getRestingXSpan(ad.boxes, ad.initialRotation ?? 0),
+    0.28
+  );
+  layoutShuffledHomeRow(
+    rng,
+    devices,
+    (dev) => {
+      const v = dev.variants[dev.defaultMode];
+      return getRestingXSpan(v?.boxes ?? [], v?.initialRotation ?? 0);
+    },
+    0.24
+  );
 
   return {
     archetype,

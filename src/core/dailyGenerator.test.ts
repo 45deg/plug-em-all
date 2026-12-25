@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ARCHETYPE_LABELS, formatDateKey, generateDailyStage, shiftDateKey } from './dailyGenerator';
+import { localBoxToWorldBox3D, orientationFromYStep } from './orientation';
 
 describe('daily challenge generator', () => {
   it('formats and shifts date keys accurately across month and year boundaries', () => {
@@ -35,6 +36,40 @@ describe('daily challenge generator', () => {
       if (warts.length >= 2) {
         expect(new Set(warts.map((w) => w.color.toLowerCase())).size).toBe(warts.length);
       }
+
+      // Verify zero horizontal overlap between resting adapters and between resting devices
+      const checkNoOverlap = (
+        items: { boxes: { cx: number; cy: number; cz: number; w: number; h: number; d: number; part: 'body' | 'cable' | 'accent' }[]; x: number; rot: 0 | 1 | 2 | 3 }[]
+      ) => {
+        const spans = items
+          .map((it) => {
+            const body = it.boxes.filter((b) => b.part === 'body');
+            const ori = orientationFromYStep(it.rot);
+            const wbs = body.map((b) => localBoxToWorldBox3D(b, { x: it.x, y: 0, z: 0 }, ori));
+            return {
+              minX: Math.min(...wbs.map((w) => w.minX)),
+              maxX: Math.max(...wbs.map((w) => w.maxX)),
+            };
+          })
+          .sort((a, b) => a.minX - b.minX);
+        for (let i = 1; i < spans.length; i++) {
+          expect(spans[i].minX).toBeGreaterThan(spans[i - 1].maxX);
+        }
+      };
+
+      checkNoOverlap(
+        res.stage.adapters.map((a) => ({
+          boxes: a.boxes,
+          x: a.homePosition.x,
+          rot: a.initialRotation ?? 0,
+        }))
+      );
+      checkNoOverlap(
+        res.stage.devices.map((d) => {
+          const v = d.variants[d.defaultMode]!;
+          return { boxes: v.boxes, x: d.homePosition.x, rot: v.initialRotation ?? 0 };
+        })
+      );
     }
   });
 });
