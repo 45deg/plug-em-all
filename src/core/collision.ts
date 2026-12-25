@@ -25,6 +25,13 @@ import type {
 /** Small tolerance so exact face-touching does not trigger false overlap. */
 export const COLLISION_EPSILON = 0.015;
 
+/** Implicit obstacle IDs generated for the power strip housing and desk/floor plane. */
+export const STRIP_BODY_OBSTACLE_ID = '__strip-body__';
+export const DESK_SURFACE_OBSTACLE_ID = '__desk-surface__';
+
+/** Local Z offset of the two vertical AC blade slots inside grounded 3-pin NEMA 5-15R sockets. */
+export const AC_3PIN_BLADE_SLOT_Z = -0.06;
+
 export const DEFAULT_CABLE_SOLID_LENGTH = 1.6;
 export const DEFAULT_CABLE_FADE_LENGTH = 0.75;
 export const DEFAULT_CABLE_RADIUS = 0.055;
@@ -146,7 +153,7 @@ export function getStripEnvironmentObstacles(strip: PowerStripDefinition): Obsta
   const deskY = strip.deskY ?? -strip.height;
   return [
     {
-      id: '__strip-body__',
+      id: STRIP_BODY_OBSTACLE_ID,
       label: '電源タップ本体',
       box: {
         minX: strip.centerX - strip.width / 2,
@@ -158,7 +165,7 @@ export function getStripEnvironmentObstacles(strip: PowerStripDefinition): Obsta
       },
     },
     {
-      id: '__desk-surface__',
+      id: DESK_SURFACE_OBSTACLE_ID,
       label: '机の天板',
       box: {
         minX: -50,
@@ -242,7 +249,7 @@ export function getSeatedAnchorOffset(
   childPinType: PinType
 ): Vec3 {
   if (hostType === 'ac' && hostSupports3Pin !== false && childPinType === 'ac-2pin') {
-    return applyOrientation(hostBaseOrientation, { x: 0, y: 0, z: -0.06 });
+    return applyOrientation(hostBaseOrientation, { x: 0, y: 0, z: AC_3PIN_BLADE_SLOT_Z });
   }
   return { x: 0, y: 0, z: 0 };
 }
@@ -272,18 +279,24 @@ export function getAdapterPortSeatedAnchor(
 
 /**
  * Return the vertical offset needed so a sideways-resting part's lowest body face sits flush on the desk.
- * StageScene's RESTING_SIDEWAYS_QUAT applies rotateX(-90°), mapping (x, y, z) -> (x, z, -y), so world minY = minZ.
+ * - `downAxis = 'z'` (`RESTING_SIDEWAYS_QUAT`, rotateX(-90°)): maps (x, y, z) -> (x, z, -y), so world minY = minZ.
+ * - `downAxis = 'x'` (`RESTING_BLANK_SIDE_QUAT`, rotateZ(+90°)): maps (x, y, z) -> (-y, x, z), so world minY = minX.
  */
-export function getRestingGroundOffset(boxes: LocalBox[], orientation: Orientation3D): number {
+export function getRestingGroundOffset(
+  boxes: LocalBox[],
+  orientation: Orientation3D,
+  downAxis: 'z' | 'x' = 'z'
+): number {
   const bodyBoxes = boxes.filter((b) => b.part === 'body');
   const source = bodyBoxes.length > 0 ? bodyBoxes : boxes;
   if (source.length === 0) return 0;
-  let minZ = Infinity;
+  let minCoord = Infinity;
   for (const box of source) {
     const wb = localBoxToWorldBox3D(box, { x: 0, y: 0, z: 0 }, orientation);
-    if (wb.minZ < minZ) minZ = wb.minZ;
+    const val = downAxis === 'x' ? wb.minX : wb.minZ;
+    if (val < minCoord) minCoord = val;
   }
-  return -minZ;
+  return -minCoord;
 }
 
 /** Compute world-space collidable boxes for a device directly plugged into a strip socket. */

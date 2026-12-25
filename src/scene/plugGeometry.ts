@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { resolveCableMetrics } from '../core/collision';
+import { AC_3PIN_BLADE_SLOT_Z, resolveCableMetrics } from '../core/collision';
 import type { CableExit, DeviceDefinition, PinType, PortType } from '../core/types';
 
 export const OUTLINE_SCALE_HOVER = 1.05;
@@ -353,7 +353,7 @@ export function buildMetallicBlades(ownerData: Record<string, unknown>, includeG
     roughness: 0.9,
   });
 
-  const bladeZ = includeGroundPin ? -0.06 : 0;
+  const bladeZ = includeGroundPin ? AC_3PIN_BLADE_SLOT_Z : 0;
   const bladeGeo = createRoundedBoxGeometry(0.04, 0.3, 0.165, 0.012, 0.008);
   const bladeHoleGeo = new THREE.CylinderGeometry(0.028, 0.028, 0.048, 8);
   bladeHoleGeo.rotateZ(Math.PI / 2);

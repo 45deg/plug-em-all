@@ -134,5 +134,9 @@ describe('collision helpers & grounded 3-pin blade slot offsets', () => {
       { cx: 0, cy: 1.06, cz: 1.12, w: 0.44, h: 0.4, d: 0.6, part: 'body' as const },
     ];
     expect(getRestingGroundOffset(extBoxes, ORIENTATION_IDENTITY)).toBeCloseTo(0.2, 6);
+
+    // Blank-side resting (downAxis = 'x', rotateZ(+90°)): uses exact -minX instead of hardcoded 0.39
+    const customTap = [{ cx: 0, cy: 0.36, cz: 0, w: 0.9, h: 0.72, d: 0.78, part: 'body' as const }];
+    expect(getRestingGroundOffset(customTap, ORIENTATION_IDENTITY, 'x')).toBeCloseTo(0.45, 6);
   });
 });

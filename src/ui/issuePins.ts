@@ -1,3 +1,4 @@
+import { DESK_SURFACE_OBSTACLE_ID, STRIP_BODY_OBSTACLE_ID } from '../core/collision';
 import type { GameSnapshot } from '../core/gameState';
 import type { Language } from '../core/i18n';
 import type { IssueCode } from '../core/types';
@@ -21,8 +22,8 @@ export function formatIssuePinLabel(
     case 'wrong_port':
       return isJa ? '端子違い' : 'Wrong Port';
     case 'obstacle_collision':
-      if (obstacleId === '__desk-surface__') return isJa ? '机と干渉' : 'Desk!';
-      if (obstacleId === '__strip-body__') return isJa ? 'タップ干渉' : 'Strip!';
+      if (obstacleId === DESK_SURFACE_OBSTACLE_ID) return isJa ? '机と干渉' : 'Desk!';
+      if (obstacleId === STRIP_BODY_OBSTACLE_ID) return isJa ? 'タップ干渉' : 'Strip!';
       if (obstacleId?.includes('switch')) return isJa ? 'スイッチ干渉' : 'Switch!';
       return isJa ? '障害物干渉' : 'Blocked!';
     case 'entity_overlap':

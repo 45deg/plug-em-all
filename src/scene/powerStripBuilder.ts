@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { AC_3PIN_BLADE_SLOT_Z } from '../core/collision';
 import { buildSocketBaseOrientation, orientationToQuaternion } from '../core/orientation';
 import type { DeviceDefinition, PowerStripDefinition, SocketDefinition } from '../core/types';
 
@@ -363,7 +364,7 @@ export function buildPowerStripVisual(
 
     if (socket.type === 'ac') {
       const hasGround = socket.supports3Pin !== false;
-      const slotZ = hasGround ? -0.06 : 0;
+      const slotZ = hasGround ? AC_3PIN_BLADE_SLOT_Z : 0;
       const isSide = Boolean(socket.normal && Math.abs(socket.normal.y) < 0.5);
       const plateH = hasGround ? (isSide ? 0.58 : 0.74) : isSide ? 0.48 : 0.56;
       const plate = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.02, plateH), plateMat);

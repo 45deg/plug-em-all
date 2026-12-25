@@ -13,7 +13,7 @@ import {
   OUTLINE_SCALE_SELECTED,
 } from './plugGeometry';
 import * as THREE from 'three';
-import { getActiveVariant, resolveCableMetrics } from '../core/collision';
+import { AC_3PIN_BLADE_SLOT_Z, getActiveVariant, resolveCableMetrics } from '../core/collision';
 import { buildSocketBaseOrientation, orientationToQuaternion } from '../core/orientation';
 import type {
   AdapterDefinition,
@@ -92,7 +92,7 @@ export function buildPlugVisual(device: DeviceDefinition, mode: PortType): PlugV
 
     const geo = createPartGeometry(box, variant.pinType, exitDir);
     const mesh = new THREE.Mesh(geo, mat);
-    const meshZ = variant.pinType === 'ac-3pin' && box.part === 'body' ? -0.06 : box.cz;
+    const meshZ = variant.pinType === 'ac-3pin' && box.part === 'body' ? AC_3PIN_BLADE_SLOT_Z : box.cz;
     mesh.position.set(box.cx, box.cy, meshZ);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
@@ -399,7 +399,7 @@ function buildAdapterPortVisual(
       portGroup.add(plate);
     }
 
-    const slotZ = hasGround ? -0.06 : 0;
+    const slotZ = hasGround ? AC_3PIN_BLADE_SLOT_Z : 0;
     const bladeSlotGeo = new THREE.BoxGeometry(0.06, 0.028, 0.22);
     for (const xPos of [-0.145, 0.145]) {
       const slot = new THREE.Mesh(bladeSlotGeo.clone(), slotDarkMat);
@@ -820,7 +820,7 @@ export function buildGhostVisual(device: DeviceDefinition, mode: PortType): {
   for (const box of variant.boxes) {
     const geo = createPartGeometry(box, variant.pinType, exitDir);
     const mesh = new THREE.Mesh(geo, material);
-    const meshZ = variant.pinType === 'ac-3pin' && box.part === 'body' ? -0.06 : box.cz;
+    const meshZ = variant.pinType === 'ac-3pin' && box.part === 'body' ? AC_3PIN_BLADE_SLOT_Z : box.cz;
     mesh.position.set(box.cx, box.cy, meshZ);
     root.add(mesh);
   }

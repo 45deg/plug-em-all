@@ -1,3 +1,4 @@
+import { DESK_SURFACE_OBSTACLE_ID, STRIP_BODY_OBSTACLE_ID } from './collision';
 import { formatTimeMs } from './gameState';
 import type { StorageLike } from './storage';
 import type { ClearRank, IssueCode, StageDefinition } from './types';
@@ -301,10 +302,10 @@ export function localizeIssue(
     case 'wrong_port':
       return isJa ? '端子形状が一致しません' : 'Incompatible port type!';
     case 'obstacle_collision':
-      if (obstacleId === '__desk-surface__') {
+      if (obstacleId === DESK_SURFACE_OBSTACLE_ID) {
         return isJa ? '机の天板に干渉しています' : 'Hitting the desk surface!';
       }
-      if (obstacleId === '__strip-body__') {
+      if (obstacleId === STRIP_BODY_OBSTACLE_ID) {
         return isJa ? '電源タップ本体に干渉しています' : 'Colliding with the power strip body!';
       }
       if (obstacleId?.includes('switch')) {

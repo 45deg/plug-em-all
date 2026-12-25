@@ -7,7 +7,13 @@ import {
   RESTING_BLANK_SIDE_QUAT,
   RESTING_SIDEWAYS_QUAT,
 } from './restingPose';
-import { getActiveVariant, getAdapterPortWorldNormal, getRestingGroundOffset, getSeatedAnchorOffset } from '../core/collision';
+import {
+  DESK_SURFACE_OBSTACLE_ID,
+  getActiveVariant,
+  getAdapterPortWorldNormal,
+  getRestingGroundOffset,
+  getSeatedAnchorOffset,
+} from '../core/collision';
 import type { GameSnapshot, GameStateManager } from '../core/gameState';
 import {
   alignOrientationToNormal,
@@ -730,10 +736,11 @@ export class StageScene {
         }
       } else {
         const restingQuat = getAdapterRestingQuat(ad.ports);
-        const groundOff =
-          restingQuat === RESTING_BLANK_SIDE_QUAT
-            ? 0.39 // exact half-width of triple tap resting on blank -X face
-            : getRestingGroundOffset(ad.boxes, adState.orientation);
+        const groundOff = getRestingGroundOffset(
+          ad.boxes,
+          adState.orientation,
+          restingQuat === RESTING_BLANK_SIDE_QUAT ? 'x' : 'z'
+        );
         pos.set(
           ad.homePosition.x,
           ad.homePosition.y + 0.004 + groundOff,
@@ -1591,7 +1598,7 @@ export class StageScene {
         const isBuried =
           visual.root.position.y < deskY - 0.02 ||
           Boolean(hostPortPose?.isSidewaysOnDesk && hostPortPose.outwardNormal.y < -0.5) ||
-          Boolean(ev?.collidingWith.includes('__desk-surface__'));
+          Boolean(ev?.collidingWith.includes(DESK_SURFACE_OBSTACLE_ID));
         if (isConflict || isBuried) visual.setHighlight('conflict', this.elapsedClock, isBuried);
         else if (isDragged || isDemoHi) visual.setHighlight('selected', this.elapsedClock, false);
         else if (isHovered) visual.setHighlight('hover', this.elapsedClock, false);
@@ -1648,7 +1655,7 @@ export class StageScene {
         const isBuried =
           visual.root.position.y < deskY - 0.02 ||
           Boolean(hostPortPose?.isSidewaysOnDesk && hostPortPose.outwardNormal.y < -0.5) ||
-          Boolean(evalItem?.collidingWith.includes('__desk-surface__'));
+          Boolean(evalItem?.collidingWith.includes(DESK_SURFACE_OBSTACLE_ID));
         if (isConflict || isBuried) visual.setHighlight('conflict', this.elapsedClock, isBuried);
         else if (isDragged || isDemoHi) visual.setHighlight('selected', this.elapsedClock, false);
         else if (isHovered) visual.setHighlight('hover', this.elapsedClock, false);
