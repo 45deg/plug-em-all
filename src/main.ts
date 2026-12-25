@@ -1,5 +1,6 @@
 import './style.css';
 import { SoundEffects } from './audio/sfx';
+import { ACHIEVEMENT_MONOCHROME_FACES, evaluateClearAchievements } from './core/achievements';
 import { formatTimeMs, GameStateManager, type GameEvent, type GameSnapshot } from './core/gameState';
 import {
   buildClipboardShareText,
@@ -18,6 +19,7 @@ import {
   getStageRecord,
   loadProgress,
   recordStageClear,
+  unlockAchievements,
   type ClearRecordResult,
 } from './core/storage';
 import type { StageDefinition } from './core/types';
@@ -293,7 +295,11 @@ function renderTitleScreen(): void {
   const t = getStrings(lang);
   const progress = loadProgress();
   const clearedCount = STAGES.filter((s) => progress.stages[s.id]?.cleared).length;
-  titleProgressPillEl.textContent = `CLEAR ${clearedCount} / ${STAGES.length}`;
+  const achCount = progress.achievements?.length ?? 0;
+  titleProgressPillEl.textContent =
+    achCount > 0
+      ? `CLEAR ${clearedCount} / ${STAGES.length}  ·  🏅 ${achCount}`
+      : `CLEAR ${clearedCount} / ${STAGES.length}`;
   titleProgressPillEl.classList.toggle('all-cleared', clearedCount === STAGES.length && STAGES.length > 0);
 
   titleStageListEl.innerHTML = '';
@@ -517,6 +523,8 @@ function renderUI(snap: GameSnapshot, event?: GameEvent): void {
           event.rank,
           snap.moveCount
         );
+        const earned = evaluateClearAchievements(snap);
+        if (earned.length > 0) unlockAchievements(earned);
         lastClearSnap = snap;
         lastClearSaved = saved;
         renderTitleScreen();
@@ -560,18 +568,22 @@ function populateResultTexts(snap: GameSnapshot, saved: ClearRecordResult): void
   resultMovesEl.textContent = t.hudMoves(snap.moveCount);
   resultMovesDetailEl.textContent = t.movesDetail(snap.dragCount, snap.tapCount);
 
-  const bonuses: string[] = [];
-  if (snap.interferenceEvents === 0) bonuses.push(t.bonusNoMistake);
-  if (snap.resetCount === 0) bonuses.push(t.bonusNoReset);
+  const bonuses: { label: string; secret?: boolean }[] = [];
+  if (snap.interferenceEvents === 0) bonuses.push({ label: t.bonusNoMistake });
+  if (snap.resetCount === 0) bonuses.push({ label: t.bonusNoReset });
   const usbDirect = Object.values(snap.placements).filter(
     (p) => p.socketId !== null && p.mode !== 'ac'
   ).length;
-  if (usbDirect > 0) bonuses.push(t.bonusDirectUsb(usbDirect));
+  if (usbDirect > 0) bonuses.push({ label: t.bonusDirectUsb(usbDirect) });
+  const earned = evaluateClearAchievements(snap);
+  if (earned.includes(ACHIEVEMENT_MONOCHROME_FACES)) {
+    bonuses.push({ label: t.secretMonochromeFaces, secret: true });
+  }
 
   resultBonusesEl.innerHTML = bonuses
     .map(
-      (label, i) =>
-        `<span class="bonus-tag" style="animation-delay: ${460 + i * 95}ms">${label}</span>`
+      (b, i) =>
+        `<span class="bonus-tag${b.secret ? ' secret-achievement' : ''}" style="animation-delay: ${460 + i * 95}ms">${b.label}</span>`
     )
     .join('');
 

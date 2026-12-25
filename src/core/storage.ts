@@ -16,6 +16,7 @@ export interface StageRecord {
 export interface ProgressStoreData {
   version: 1;
   stages: Record<string, StageRecord>;
+  achievements?: string[];
 }
 
 export interface StorageLike {
@@ -61,7 +62,11 @@ export function loadProgress(storage: StorageLike | null = getDefaultStorage()):
     if (!raw) return { version: 1, stages: {} };
     const parsed = JSON.parse(raw) as Partial<ProgressStoreData>;
     if (parsed && parsed.version === 1 && parsed.stages && typeof parsed.stages === 'object') {
-      return { version: 1, stages: { ...parsed.stages } };
+      return {
+        version: 1,
+        stages: { ...parsed.stages },
+        achievements: Array.isArray(parsed.achievements) ? [...parsed.achievements] : [],
+      };
     }
   } catch {
     // Ignore corrupted JSON or storage errors
@@ -118,6 +123,27 @@ export function recordStageClear(
   data.stages[stageId] = updated;
   saveProgress(data, storage);
   return { record: updated, isNewBest, prevBestTimeMs };
+}
+
+export function unlockAchievements(
+  ids: string[],
+  storage: StorageLike | null = getDefaultStorage()
+): { newlyUnlocked: string[]; allUnlocked: string[] } {
+  const data = loadProgress(storage);
+  const set = new Set<string>(data.achievements ?? []);
+  const newlyUnlocked: string[] = [];
+  for (const id of ids) {
+    if (!set.has(id)) {
+      set.add(id);
+      newlyUnlocked.push(id);
+    }
+  }
+  const allUnlocked = Array.from(set);
+  if (newlyUnlocked.length > 0) {
+    data.achievements = allUnlocked;
+    saveProgress(data, storage);
+  }
+  return { newlyUnlocked, allUnlocked };
 }
 
 export function clearAllProgress(storage: StorageLike | null = getDefaultStorage()): void {

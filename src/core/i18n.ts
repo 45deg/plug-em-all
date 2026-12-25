@@ -91,6 +91,7 @@ export interface UIStrings {
   bonusNoMistake: string;
   bonusNoReset: string;
   bonusDirectUsb: (count: number) => string;
+  secretMonochromeFaces: string;
   shareLabel: string;
   shareWithImageBtn: string;
   shareImageCopied: string;
@@ -170,6 +171,7 @@ const STRINGS: Record<Language, UIStrings> = {
     bonusNoMistake: '✨ ミスゼロ',
     bonusNoReset: '🔥 ノーリセット',
     bonusDirectUsb: (c) => `🔌 USB直挿し ×${c}`,
+    secretMonochromeFaces: '🏅 隠し実績: 全面カラー統一',
     shareLabel: '結果をシェア',
     shareWithImageBtn: '📤 スクショ付きでシェア',
     shareImageCopied: '✓ 画像コピー済 (Ctrl+Vで貼付)',
@@ -247,6 +249,7 @@ const STRINGS: Record<Language, UIStrings> = {
     bonusNoMistake: '✨ No Mistakes',
     bonusNoReset: '🔥 No Resets',
     bonusDirectUsb: (c) => `🔌 Direct USB ×${c}`,
+    secretMonochromeFaces: '🏅 Secret: Monochrome Faces',
     shareLabel: 'SHARE RESULT',
     shareWithImageBtn: '📤 Share with Screenshot',
     shareImageCopied: '✓ Image Copied (Ctrl+V)',

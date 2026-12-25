@@ -1199,6 +1199,12 @@ textarea {
   animation: bonus-pop 0.34s cubic-bezier(0.18, 1.45, 0.32, 1) forwards;
 }
 
+.bonus-tag.secret-achievement {
+  background: linear-gradient(135deg, #fef08a 0%, #fde047 100%);
+  color: #854d0e;
+  box-shadow: 0 4px 14px rgba(234, 179, 8, 0.38);
+}
+
 .snapshot-wrap {
   width: 100%;
   border-radius: 14px;
