@@ -85,12 +85,6 @@ const tutorialStepBadgeEl = document.getElementById('tutorial-step-badge')!;
 const tutorialDotsEl = document.getElementById('tutorial-dots')!;
 const tutorialTitleEl = document.getElementById('tutorial-title')!;
 const tutorialDescEl = document.getElementById('tutorial-desc')!;
-const btnTutPrev = document.getElementById('btn-tut-prev') as HTMLButtonElement;
-const btnTutReplay = document.getElementById('btn-tut-replay') as HTMLButtonElement;
-const btnTutNext = document.getElementById('btn-tut-next') as HTMLButtonElement;
-const btnTutPlay = document.getElementById('btn-tut-play') as HTMLButtonElement;
-const btnTutHome = document.getElementById('btn-tut-home') as HTMLButtonElement;
-
 const tutorialCompleteOverlayEl = document.getElementById('tutorial-complete-overlay')!;
 const tutDoneKickerEl = document.getElementById('tut-done-kicker')!;
 const tutDoneHeadingEl = document.getElementById('tut-done-heading')!;
@@ -176,8 +170,6 @@ function renderTutorialPanel(): void {
   tutorialStepBadgeEl.textContent = copy.badge;
   tutorialTitleEl.textContent = copy.title;
   tutorialDescEl.textContent = copy.desc;
-  btnTutReplay.textContent = t.tutorialReplay;
-  btnTutPlay.textContent = t.tutorialPlayNow;
 
   tutDoneKickerEl.textContent = t.tutorialDoneKicker;
   tutDoneHeadingEl.textContent = t.tutorialDoneHeading;
@@ -1088,11 +1080,6 @@ statsOverlayEl.addEventListener('click', (e) => {
 });
 
 // Tutorial controls
-btnTutPrev.addEventListener('click', () => tutorial.prevStep());
-btnTutNext.addEventListener('click', () => tutorial.nextStep());
-btnTutReplay.addEventListener('click', () => tutorial.replayCurrentStep());
-btnTutPlay.addEventListener('click', () => startStageWithCountdown(STAGES[0], true));
-btnTutHome.addEventListener('click', () => showTitleScreen());
 btnTutDoneReplay.addEventListener('click', () => {
   tutorialCompleteOverlayEl.classList.add('hidden');
   tutorial.start(0);
