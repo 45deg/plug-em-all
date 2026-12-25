@@ -214,7 +214,7 @@ export const SPECIAL_ACHIEVEMENTS: AchievementDefinition[] = [
   {
     id: ACHIEVEMENT_FULL_SOCKETS,
     labelJa: '🧩 全部挿せた！',
-    labelEn: '🧩 Zero Empty Ports',
+    labelEn: "🧩 Plugged 'Em All!",
     shortLabel: 'Full',
     checkSnapshot: checkFullSocketsSnapshot,
     checkSolution: isSolutionFullSockets,
