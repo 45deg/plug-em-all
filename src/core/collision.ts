@@ -196,17 +196,18 @@ export function boxesIntersect(a: Box3D, b: Box3D, epsilon = COLLISION_EPSILON):
   );
 }
 
-/** Check if two boxes overlap while ignoring empty air outside rounded vertical XZ corners. */
+/** Check if two rounded boxes overlap while ignoring empty air outside rounded edges on XZ/XY/YZ. */
 function plugBoxesOverlap(a: Box3D, b: Box3D, epsilon = COLLISION_EPSILON): boolean {
   if (!boxesIntersect(a, b, epsilon)) return false;
   const r = 0.09;
+  const twoR = 2 * r;
+  const twoRSq = twoR * twoR;
   const ox = Math.min(a.maxX, b.maxX) - Math.max(a.minX, b.minX);
+  const oy = Math.min(a.maxY, b.maxY) - Math.max(a.minY, b.minY);
   const oz = Math.min(a.maxZ, b.maxZ) - Math.max(a.minZ, b.minZ);
-  if (ox < r && oz < r) {
-    const cx = 2 * r - ox;
-    const cz = 2 * r - oz;
-    if (cx * cx + cz * cz >= 4 * r * r) return false;
-  }
+  if (ox < r && oz < r && (twoR - ox) ** 2 + (twoR - oz) ** 2 >= twoRSq) return false;
+  if (ox < r && oy < r && (twoR - ox) ** 2 + (twoR - oy) ** 2 >= twoRSq) return false;
+  if (oy < r && oz < r && (twoR - oy) ** 2 + (twoR - oz) ** 2 >= twoRSq) return false;
   return true;
 }
 

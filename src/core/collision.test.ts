@@ -139,4 +139,19 @@ describe('collision helpers & grounded 3-pin blade slot offsets', () => {
     const customTap = [{ cx: 0, cy: 0.36, cz: 0, w: 0.9, h: 0.72, d: 0.78, part: 'body' as const }];
     expect(getRestingGroundOffset(customTap, ORIENTATION_IDENTITY, 'x')).toBeCloseTo(0.45, 6);
   });
+
+  it('ignores empty air outside rounded edges symmetrically on XZ, XY, and YZ planes', () => {
+    const base = { minX: 0, maxX: 1, minY: 0, maxY: 1, minZ: 0, maxZ: 1 };
+    // YZ corner graze: oy = 0.04, oz = 0.03 -> outside rounded edges (2r = 0.18)
+    const yzGraze = { minX: 0, maxX: 1, minY: 0.96, maxY: 1.96, minZ: 0.97, maxZ: 1.97 };
+    expect(boxListsIntersect([base], [yzGraze])).toBe(false);
+
+    // XY corner graze: ox = 0.04, oy = 0.03 -> outside rounded edges
+    const xyGraze = { minX: 0.96, maxX: 1.96, minY: 0.97, maxY: 1.97, minZ: 0, maxZ: 1 };
+    expect(boxListsIntersect([base], [xyGraze])).toBe(false);
+
+    // Deeper YZ overlap: oy = 0.08, oz = 0.08 -> real solid collision
+    const yzSolid = { minX: 0, maxX: 1, minY: 0.92, maxY: 1.92, minZ: 0.92, maxZ: 1.92 };
+    expect(boxListsIntersect([base], [yzSolid])).toBe(true);
+  });
 });

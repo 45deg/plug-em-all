@@ -576,6 +576,7 @@ export const STAGE_5: StageDefinition = {
       shortName: '大型1',
       homePosition: { x: -2.95, y: S5_DESK_Y, z: S5_DEVICES_Z },
       width: 1.48,
+      depth: 0.86,
     }),
     createGrounded3PinPlug({
       id: 'monitor',
@@ -598,6 +599,7 @@ export const STAGE_5: StageDefinition = {
       accentColor: '#6b7280',
       homePosition: { x: 0.3, y: S5_DESK_Y, z: S5_DEVICES_Z },
       width: 1.24,
+      depth: 0.86,
     }),
     createPlain2PinPlug({
       id: 'lamp-b1',
