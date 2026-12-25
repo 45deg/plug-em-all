@@ -1,6 +1,6 @@
 import { formatTimeMs } from './gameState';
 import type { StorageLike } from './storage';
-import type { ClearRank, StageDefinition } from './types';
+import type { ClearRank, IssueCode, StageDefinition } from './types';
 
 export type Language = 'ja' | 'en';
 
@@ -271,6 +271,53 @@ export function getStrings(lang: Language): UIStrings {
 export function getStageDisplayTitle(stage: StageDefinition, lang: Language): string {
   const raw = lang === 'en' && stage.titleEn ? stage.titleEn : stage.title;
   return raw.replace(/^STAGE\s+\d+\s*:\s*/i, '');
+}
+
+/** Exhaustive localized warning message from typed IssueCode (no brittle Japanese substring matching). */
+export function localizeIssue(
+  issueCode: IssueCode | undefined,
+  obstacleId: string | undefined,
+  fallbackReason: string | undefined,
+  lang: Language
+): string {
+  const isJa = lang === 'ja';
+  switch (issueCode) {
+    case 'no_ground_hole':
+      return isJa
+        ? 'この穴にはアース穴がありません（2ピン専用）'
+        : '2-pin outlet only (no ground hole).';
+    case 'wrong_orientation_usb_a':
+      return isJa
+        ? 'USB-Aの裏表が穴と逆です！タップで回転してください'
+        : 'USB-A is upside down! Tap to flip it.';
+    case 'wrong_orientation_3p':
+      return isJa
+        ? '3ピンの向きが穴と合いません！アース穴に合わせて回転してください'
+        : '3-pin mismatch! Align with the ground hole.';
+    case 'wrong_orientation_plug':
+      return isJa
+        ? 'プラグの向きが穴と合いません！タップで回転してください'
+        : 'Pin orientation mismatch! Tap to rotate.';
+    case 'wrong_port':
+      return isJa ? '端子形状が一致しません' : 'Incompatible port type!';
+    case 'obstacle_collision':
+      if (obstacleId === '__desk-surface__') {
+        return isJa ? '机の天板に干渉しています' : 'Hitting the desk surface!';
+      }
+      if (obstacleId === '__strip-body__') {
+        return isJa ? '電源タップ本体に干渉しています' : 'Colliding with the power strip body!';
+      }
+      if (obstacleId?.includes('switch')) {
+        return isJa ? 'スイッチに干渉しています' : 'Colliding with the power switch!';
+      }
+      return fallbackReason && isJa ? fallbackReason : isJa ? '障害物に干渉しています' : 'Colliding with an obstacle!';
+    case 'entity_overlap':
+      return isJa
+        ? '隣のプラグ・ケーブルと物理的に干渉しています'
+        : 'Colliding with a neighboring plug or cable!';
+    default:
+      return localizeWarningReason(fallbackReason, lang);
+  }
 }
 
 /** Localize GameStateManager warning reasons cleanly for EN mode. */

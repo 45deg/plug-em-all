@@ -208,6 +208,15 @@ export interface DevicePlacementState {
   hostPortId: string | null;
 }
 
+export type IssueCode =
+  | 'no_ground_hole'
+  | 'wrong_orientation_3p'
+  | 'wrong_orientation_usb_a'
+  | 'wrong_orientation_plug'
+  | 'wrong_port'
+  | 'obstacle_collision'
+  | 'entity_overlap';
+
 export type DeviceValidationStatus =
   | 'unplugged'
   | 'valid'
@@ -219,6 +228,8 @@ export interface DeviceEvaluation {
   deviceId: string;
   status: DeviceValidationStatus;
   collidingWith: string[];
+  issueCode?: IssueCode;
+  obstacleId?: string;
   reason?: string;
 }
 

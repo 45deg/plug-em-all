@@ -15,7 +15,7 @@ import {
   getStageDisplayTitle,
   getStrings,
   loadLanguage,
-  localizeWarningReason,
+  localizeIssue,
   saveLanguage,
   type Language,
   type SharePayload,
@@ -664,15 +664,11 @@ function renderUI(snap: GameSnapshot, event?: GameEvent): void {
   const adapterIssues = Object.values(evaluation.adapters).filter(
     (a) => a.status === 'conflict' || a.status === 'wrong_orientation'
   );
-  const firstReason = devIssues[0]?.reason ?? adapterIssues[0]?.reason;
+  const firstIssue = devIssues[0] ?? adapterIssues[0];
 
-  if (
-    (devIssues.length > 0 || adapterIssues.length > 0) &&
-    !snap.isCleared &&
-    screen === 'tutorial'
-  ) {
+  if (firstIssue && !snap.isCleared && screen === 'tutorial') {
     statusBannerEl.className = 'status-banner error';
-    statusBannerEl.textContent = `⚠ ${localizeWarningReason(firstReason, lang)}`;
+    statusBannerEl.textContent = `⚠ ${localizeIssue(firstIssue.issueCode, firstIssue.obstacleId, firstIssue.reason, lang)}`;
   } else {
     statusBannerEl.className = 'status-banner hidden';
     statusBannerEl.textContent = '';

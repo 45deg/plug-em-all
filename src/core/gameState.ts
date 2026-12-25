@@ -35,6 +35,7 @@ import type {
   DeviceDefinition,
   DeviceEvaluation,
   DevicePlacementState,
+  IssueCode,
   PinType,
   SocketDefinition,
   StageDefinition,
@@ -45,6 +46,8 @@ export interface AdapterEvaluation {
   adapterId: string;
   status: 'unplugged' | 'valid' | 'conflict' | 'wrong_orientation';
   collidingWith: string[];
+  issueCode?: IssueCode;
+  obstacleId?: string;
   reason?: string;
 }
 
@@ -487,17 +490,20 @@ export class GameStateManager {
     );
   }
 
-  private getMismatchReasonForBase(
+  private getMismatchInfoForBase(
     expectedBaseOri: Orientation3D,
     pinType: PinType,
     supports3Pin: boolean,
     orientation: Orientation3D,
     targetLabel: string
-  ): string {
+  ): { issueCode: IssueCode; reason: string } {
     const expectedAxes = getOrientationAxes(expectedBaseOri);
     const axes = getOrientationAxes(orientation);
     if (!vec3Equal(axes.up, expectedAxes.up)) {
-      return `ピンの向きが${targetLabel}と合いません！回転してください`;
+      return {
+        issueCode: 'wrong_orientation_plug',
+        reason: `ピンの向きが${targetLabel}と合いません！回転してください`,
+      };
     }
 
     const oppositeRight: Vec3 = {
@@ -507,17 +513,29 @@ export class GameStateManager {
     };
 
     if (pinType === 'usb-a') {
-      return vec3Equal(axes.right, oppositeRight)
-        ? `USB-Aの裏表が${targetLabel}と逆です！タップで回転してください`
-        : `USB-Aの向きが${targetLabel}と合いません！タップで回転してください`;
+      return {
+        issueCode: 'wrong_orientation_usb_a',
+        reason: vec3Equal(axes.right, oppositeRight)
+          ? `USB-Aの裏表が${targetLabel}と逆です！タップで回転してください`
+          : `USB-Aの向きが${targetLabel}と合いません！タップで回転してください`,
+      };
     }
     if (pinType === 'ac-3pin') {
       if (!supports3Pin) {
-        return `この${targetLabel}にはアース穴がありません（2ピン専用）`;
+        return {
+          issueCode: 'no_ground_hole',
+          reason: `この${targetLabel}にはアース穴がありません（2ピン専用）`,
+        };
       }
-      return `3ピンの向きが${targetLabel}と合いません！アース穴に合わせて回転してください`;
+      return {
+        issueCode: 'wrong_orientation_3p',
+        reason: `3ピンの向きが${targetLabel}と合いません！アース穴に合わせて回転してください`,
+      };
     }
-    return `プラグの向きが${targetLabel}と合いません！タップで回転してください`;
+    return {
+      issueCode: 'wrong_orientation_plug',
+      reason: `プラグの向きが${targetLabel}と合いません！タップで回転してください`,
+    };
   }
 
   /** Rotate all nested adapters and devices hosted inside `adapterId` by `deltaOri`. */
@@ -1214,6 +1232,7 @@ export class GameStateManager {
             adapterId: ad.id,
             status: 'conflict',
             collidingWith: [],
+            issueCode: 'wrong_port',
             reason: 'ACコンセントに挿してください',
           };
           continue;
@@ -1226,17 +1245,19 @@ export class GameStateManager {
             sock.normal ?? { x: 0, y: 1, z: 0 },
             sock.baseRotation ?? 0
           );
+          const mismatch = this.getMismatchInfoForBase(
+            expectedBase,
+            ad.pinType,
+            sock.supports3Pin !== false,
+            adState.orientation,
+            '穴'
+          );
           adaptersEval[ad.id] = {
             adapterId: ad.id,
             status: 'wrong_orientation',
             collidingWith: [],
-            reason: this.getMismatchReasonForBase(
-              expectedBase,
-              ad.pinType,
-              sock.supports3Pin !== false,
-              adState.orientation,
-              '穴'
-            ),
+            issueCode: mismatch.issueCode,
+            reason: mismatch.reason,
           };
         } else {
           adaptersEval[ad.id] = { adapterId: ad.id, status: 'valid', collidingWith: [] };
@@ -1249,6 +1270,7 @@ export class GameStateManager {
             adapterId: ad.id,
             status: 'conflict',
             collidingWith: [],
+            issueCode: 'wrong_port',
             reason: 'AC口に挿してください',
           };
           continue;
@@ -1256,17 +1278,19 @@ export class GameStateManager {
 
         if (!this.isOrientationAcceptedByAdapterPort(hostPort, hostState.orientation, ad.pinType, adState.orientation)) {
           const expectedBase = getAdapterPortExpectedOrientation(hostPort, hostState.orientation);
+          const mismatch = this.getMismatchInfoForBase(
+            expectedBase,
+            ad.pinType,
+            hostPort.supports3Pin !== false,
+            adState.orientation,
+            'アダプター'
+          );
           adaptersEval[ad.id] = {
             adapterId: ad.id,
             status: 'wrong_orientation',
             collidingWith: [],
-            reason: this.getMismatchReasonForBase(
-              expectedBase,
-              ad.pinType,
-              hostPort.supports3Pin !== false,
-              adState.orientation,
-              'アダプター'
-            ),
+            issueCode: mismatch.issueCode,
+            reason: mismatch.reason,
           };
           continue;
         }
@@ -1295,6 +1319,7 @@ export class GameStateManager {
             deviceId: dev.id,
             status: 'wrong_port',
             collidingWith: [],
+            issueCode: 'wrong_port',
             reason: '端子形状が一致しません',
           };
           continue;
@@ -1307,17 +1332,19 @@ export class GameStateManager {
             sock.normal ?? { x: 0, y: 1, z: 0 },
             sock.baseRotation ?? 0
           );
+          const mismatch = this.getMismatchInfoForBase(
+            expectedBase,
+            variant.pinType,
+            sock.supports3Pin !== false,
+            p.orientation,
+            '穴'
+          );
           devicesEval[dev.id] = {
             deviceId: dev.id,
             status: 'wrong_orientation',
             collidingWith: [],
-            reason: this.getMismatchReasonForBase(
-              expectedBase,
-              variant.pinType,
-              sock.supports3Pin !== false,
-              p.orientation,
-              '穴'
-            ),
+            issueCode: mismatch.issueCode,
+            reason: mismatch.reason,
           };
         } else {
           devicesEval[dev.id] = { deviceId: dev.id, status: 'valid', collidingWith: [] };
@@ -1332,17 +1359,19 @@ export class GameStateManager {
 
         if (!this.isOrientationAcceptedByAdapterPort(port, hostState.orientation, variant.pinType, p.orientation)) {
           const expectedBase = getAdapterPortExpectedOrientation(port, hostState.orientation);
+          const mismatch = this.getMismatchInfoForBase(
+            expectedBase,
+            variant.pinType,
+            port.supports3Pin !== false,
+            p.orientation,
+            '充電器'
+          );
           devicesEval[dev.id] = {
             deviceId: dev.id,
             status: 'wrong_orientation',
             collidingWith: [],
-            reason: this.getMismatchReasonForBase(
-              expectedBase,
-              variant.pinType,
-              port.supports3Pin !== false,
-              p.orientation,
-              '充電器'
-            ),
+            issueCode: mismatch.issueCode,
+            reason: mismatch.reason,
           };
           continue;
         }
@@ -1371,11 +1400,15 @@ export class GameStateManager {
             const ev = devicesEval[ent.id];
             ev.collidingWith.push(obs.id);
             ev.status = 'conflict';
+            ev.issueCode = 'obstacle_collision';
+            ev.obstacleId = obs.id;
             ev.reason = `${obs.label}に干渉しています`;
           } else {
             const ev = adaptersEval[ent.id];
             ev.collidingWith.push(obs.id);
             ev.status = 'conflict';
+            ev.issueCode = 'obstacle_collision';
+            ev.obstacleId = obs.id;
             ev.reason = `${obs.label}に干渉しています`;
           }
         }
@@ -1392,19 +1425,23 @@ export class GameStateManager {
           if (a.kind === 'device') {
             devicesEval[a.id].collidingWith.push(b.id);
             devicesEval[a.id].status = 'conflict';
+            devicesEval[a.id].issueCode = 'entity_overlap';
             devicesEval[a.id].reason = '隣のプラグ・ケーブルと物理的に干渉しています';
           } else {
             adaptersEval[a.id].collidingWith.push(b.id);
             adaptersEval[a.id].status = 'conflict';
+            adaptersEval[a.id].issueCode = 'entity_overlap';
             adaptersEval[a.id].reason = '隣のプラグ・ケーブルと物理的に干渉しています';
           }
           if (b.kind === 'device') {
             devicesEval[b.id].collidingWith.push(a.id);
             devicesEval[b.id].status = 'conflict';
+            devicesEval[b.id].issueCode = 'entity_overlap';
             devicesEval[b.id].reason = '隣のプラグ・ケーブルと物理的に干渉しています';
           } else {
             adaptersEval[b.id].collidingWith.push(a.id);
             adaptersEval[b.id].status = 'conflict';
+            adaptersEval[b.id].issueCode = 'entity_overlap';
             adaptersEval[b.id].reason = '隣のプラグ・ケーブルと物理的に干渉しています';
           }
         }
@@ -1429,6 +1466,8 @@ export class GameStateManager {
           (parentEval.status === 'conflict' || parentEval.status === 'wrong_orientation')
         ) {
           selfEval.status = parentEval.status;
+          selfEval.issueCode = parentEval.issueCode;
+          selfEval.obstacleId = parentEval.obstacleId;
           selfEval.reason = parentEval.reason;
           changed = true;
         }
@@ -1443,6 +1482,8 @@ export class GameStateManager {
         const devEv = devicesEval[dev.id];
         if (devEv.status === 'valid') {
           devEv.status = hostEval.status;
+          devEv.issueCode = hostEval.issueCode;
+          devEv.obstacleId = hostEval.obstacleId;
           devEv.reason = hostEval.reason;
         }
       }
