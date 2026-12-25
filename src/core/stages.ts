@@ -140,6 +140,7 @@ export const STAGE_2: StageDefinition = {
     height: 0.78,
     depth: 1.52,
     deskY: S2_DESK_Y,
+    surfaceTheme: 'desk-wood',
     sockets: [
       // Top grounded 3-pin AC outlets (tight 0.78 pitch: 17.14% solution rate, monochrome-faces achievable!)
       { id: 'ac-top-1', label: 'AC 上1', type: 'ac', x: -1.16, y: 0, z: S2_STRIP_Z, baseRotation: 0, supports3Pin: true },
@@ -268,6 +269,7 @@ export const STAGE_3: StageDefinition = {
     seamColor: '#1b1f24',
     plateColor: '#dce3ec',
     cordColor: '#18181b',
+    surfaceTheme: 'desk-slate',
     deskY: S3_DESK_Y,
     sockets: [
       { id: 'ac-top-1', label: 'AC 上1', type: 'ac', x: -0.58, y: 0, z: S3_STRIP_Z, baseRotation: 0, supports3Pin: true },
@@ -400,6 +402,7 @@ export const STAGE_4: StageDefinition = {
     seamColor: '#94a3b8',
     plateColor: '#f8fafc',
     cordColor: '#334155',
+    surfaceTheme: 'floor-tile',
     deskY: S4_DESK_Y,
     sockets: [
       // Back row (+Z): 2-pin sockets mixed 0°/90°
@@ -517,6 +520,7 @@ export const STAGE_5: StageDefinition = {
     seamColor: '#a8a29e',
     plateColor: '#fafaf9',
     cordColor: '#44403c',
+    surfaceTheme: 'warehouse',
     deskY: S5_DESK_Y,
     sockets: [
       { id: 'ac-1', label: 'AC 1', type: 'ac', x: -S5_PITCH, y: 0, z: S5_STRIP_Z, baseRotation: 0, supports3Pin: false },

@@ -37,6 +37,94 @@ export function createDShapeGroundHoleGeometry(radius: number, height: number): 
   return geo;
 }
 
+export function createSurfaceTexture(
+  theme: NonNullable<PowerStripDefinition['surfaceTheme']>
+): { texture: THREE.CanvasTexture | null; color: number; repeat: number } {
+  if (theme === 'desk-light') {
+    return { texture: null, color: 0xebe7df, repeat: 1 };
+  }
+
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return { texture: null, color: 0xebe7df, repeat: 1 };
+
+  if (theme === 'desk-wood') {
+    ctx.fillStyle = '#ddd0bd';
+    ctx.fillRect(0, 0, size, size);
+    for (let y = 0; y < size; y += 2) {
+      const wave = Math.sin(y * 0.11) * 0.5 + Math.cos(y * 0.043) * 0.5;
+      const alpha = 0.04 + Math.max(0, wave) * 0.06;
+      ctx.fillStyle = `rgba(120, 88, 56, ${alpha.toFixed(3)})`;
+      ctx.fillRect(0, y, size, 1.5);
+    }
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(8, 8);
+    return { texture: tex, color: 0xffffff, repeat: 8 };
+  }
+
+  if (theme === 'desk-slate') {
+    ctx.fillStyle = '#dbe1e8';
+    ctx.fillRect(0, 0, size, size);
+    ctx.fillStyle = 'rgba(71, 85, 105, 0.045)';
+    for (let i = 0; i < 420; i++) {
+      const x = (i * 73) % size;
+      const y = (i * 137) % size;
+      ctx.fillRect(x, y, 2, 2);
+    }
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(10, 10);
+    return { texture: tex, color: 0xffffff, repeat: 10 };
+  }
+
+  if (theme === 'floor-tile') {
+    ctx.fillStyle = '#e5e7eb';
+    ctx.fillRect(0, 0, size, size);
+    ctx.strokeStyle = 'rgba(100, 116, 139, 0.18)';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(1.5, 1.5, size - 3, size - 3);
+    ctx.beginPath();
+    ctx.moveTo(size / 2, 0);
+    ctx.lineTo(size / 2, size);
+    ctx.moveTo(0, size / 2);
+    ctx.lineTo(size, size / 2);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
+    ctx.fillRect(4, 4, size / 2 - 8, size / 2 - 8);
+    ctx.fillRect(size / 2 + 4, size / 2 + 4, size / 2 - 8, size / 2 - 8);
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(12, 12);
+    return { texture: tex, color: 0xffffff, repeat: 12 };
+  }
+
+  // warehouse: subtle concrete slab with expansion joints & light speckles
+  ctx.fillStyle = '#d4d1cc';
+  ctx.fillRect(0, 0, size, size);
+  for (let i = 0; i < 650; i++) {
+    const x = (i * 97 + 13) % size;
+    const y = (i * 53 + 29) % size;
+    const dark = i % 2 === 0;
+    ctx.fillStyle = dark ? 'rgba(68, 64, 60, 0.065)' : 'rgba(255, 255, 255, 0.08)';
+    ctx.fillRect(x, y, 2, 2);
+  }
+  ctx.strokeStyle = 'rgba(68, 64, 60, 0.16)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(1, 1, size - 2, size - 2);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(10, 10);
+  return { texture: tex, color: 0xffffff, repeat: 10 };
+}
+
 /** Build the calm minimalist desk surface and multi-port power strip. */
 export function buildPowerStripVisual(
   strip: PowerStripDefinition,
@@ -47,10 +135,13 @@ export function buildPowerStripVisual(
 
   const deskY = -strip.height;
 
-  // 1. Minimalist Warm-Neutral Desk Surface (clean, no tray or pads)
+  // 1. Minimalist Desk / Floor Surface (lightweight procedural texture per stage)
+  const theme = strip.surfaceTheme ?? 'desk-light';
+  const surface = createSurfaceTexture(theme);
   const deskMat = new THREE.MeshStandardMaterial({
-    color: 0xebe7df,
-    roughness: 0.92,
+    color: surface.color,
+    map: surface.texture ?? undefined,
+    roughness: theme === 'floor-tile' ? 0.8 : 0.92,
     metalness: 0.0,
     flatShading: true,
   });
