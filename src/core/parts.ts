@@ -279,19 +279,19 @@ export function createDualUsbACharger(opts: {
     accentColor: isWhite ? '#e2e8f0' : '#3f444e',
     pinType: 'ac-2pin',
     homePosition: opts.homePosition,
-    boxes: [{ cx: 0, cy: 0.46, cz: 0, w: 1.16, h: 0.92, d: 0.86, part: 'body' }],
+    boxes: [{ cx: 0, cy: 0.46, cz: 0.14, w: 1.16, h: 0.92, d: 0.86, part: 'body' }],
     ports: [
       {
         id: 'usb-1',
         type: 'usb-a',
-        localOffset: { x: -0.27, y: 0.92, z: 0 },
+        localOffset: { x: -0.27, y: 0.92, z: 0.14 },
         baseRotation: 0,
         initialDeviceId: opts.initialDeviceIds?.[0],
       },
       {
         id: 'usb-2',
         type: 'usb-a',
-        localOffset: { x: 0.27, y: 0.92, z: 0 },
+        localOffset: { x: 0.27, y: 0.92, z: 0.14 },
         baseRotation: 2,
         initialDeviceId: opts.initialDeviceIds?.[1],
       },
