@@ -6,8 +6,18 @@ import {
   getLocalDateKey,
   loadDailyManifest,
   loadDailyStage,
+  type DailyArchetype,
   type DailyIndexEntry,
 } from './core/dailyClient';
+import {
+  generateRandomSeed,
+  parseRandomHash,
+  pickRandomArchetype,
+} from './core/randomLink';
+import type {
+  RandomWorkerRequest,
+  RandomWorkerResponse,
+} from './workers/randomGenerator.worker';
 import { formatTimeMs, GameStateManager, type GameEvent, type GameSnapshot } from './core/gameState';
 import {
   buildClipboardShareText,
@@ -77,6 +87,7 @@ const btnDailyPrev = document.getElementById('btn-daily-prev') as HTMLButtonElem
 const btnDailyNext = document.getElementById('btn-daily-next') as HTMLButtonElement;
 const btnDailyRand = document.getElementById('btn-daily-rand') as HTMLButtonElement;
 const btnTitleTutorial = document.getElementById('btn-title-tutorial') as HTMLButtonElement;
+const btnTitleRandom = document.getElementById('btn-title-random') as HTMLButtonElement;
 const btnTitleStats = document.getElementById('btn-title-stats') as HTMLButtonElement;
 const statsOverlayEl = document.getElementById('stats-overlay')!;
 const statsKickerEl = document.getElementById('stats-kicker')!;
@@ -231,8 +242,42 @@ function startTutorialMode(): void {
   tutorial.start(0);
 }
 
+let activeRandomHash: string | null = null;
+let randomWorker: Worker | null = null;
+let randomRequestSeq = 0;
+
+function launchRandomStage(archetype: DailyArchetype, seed: string): void {
+  if (!randomWorker) {
+    randomWorker = new Worker(
+      new URL('./workers/randomGenerator.worker.ts', import.meta.url),
+      { type: 'module' }
+    );
+  }
+  const requestId = ++randomRequestSeq;
+  btnTitleRandom.disabled = true;
+  btnTitleRandom.textContent = lang === 'ja' ? '🎲 生成中...' : '🎲 Generating...';
+
+  randomWorker.onmessage = (event: MessageEvent<RandomWorkerResponse>) => {
+    if (event.data.requestId !== randomRequestSeq) return;
+    btnTitleRandom.disabled = false;
+    btnTitleRandom.textContent = lang === 'ja' ? '🎲 ランダム生成' : '🎲 Random Stage';
+    activeRandomHash = event.data.hash;
+    window.history.replaceState(null, '', `${window.location.href.split('#')[0]}${event.data.hash}`);
+    startStageWithCountdown(event.data.stage, true);
+  };
+
+  randomWorker.onerror = () => {
+    btnTitleRandom.disabled = false;
+    btnTitleRandom.textContent = lang === 'ja' ? '🎲 ランダム生成' : '🎲 Random Stage';
+  };
+
+  const req: RandomWorkerRequest = { requestId, archetype, seed };
+  randomWorker.postMessage(req);
+}
+
 function getShareableGameUrl(): string {
-  return window.location.href.split('#')[0];
+  const base = window.location.href.split('#')[0];
+  return activeRandomHash ? `${base}${activeRandomHash}` : base;
 }
 
 function applyLanguageUI(): void {
@@ -248,6 +293,7 @@ function applyLanguageUI(): void {
   titleJpSubtitleEl.style.visibility = t.titleSubtitle ? 'visible' : 'hidden';
   titleJpSubtitleEl.classList.remove('hidden');
   titleStageHintEl.textContent = lang === 'ja' ? 'ステージをタップしてスタート' : 'Tap a stage to start';
+  btnTitleRandom.textContent = lang === 'ja' ? '🎲 ランダム生成' : '🎲 Random Stage';
   btnTitleTutorial.textContent = t.tutorialButton;
   btnTitleStats.textContent = lang === 'ja' ? '📊 スタッツ' : '📊 Stats';
 
@@ -547,6 +593,10 @@ function syncIssuePins(): void {
 }
 
 function showTitleScreen(): void {
+  activeRandomHash = null;
+  if (window.location.hash.startsWith('#r=')) {
+    window.history.replaceState(null, '', window.location.href.split('#')[0]);
+  }
   resetCombo();
   playFx.stop();
   tutorial.stop();
@@ -1122,6 +1172,10 @@ btnDailyRand.addEventListener('click', () => {
   renderDailyBar();
 });
 
+btnTitleRandom.addEventListener('click', () => {
+  launchRandomStage(pickRandomArchetype(), generateRandomSeed());
+});
+
 btnTitleTutorial.addEventListener('click', () => {
   startTutorialMode();
 });
@@ -1360,9 +1414,15 @@ const syncViewportAfterLoad = (): void => {
   appRootEl?.classList.add('ready');
 };
 
+const initialSharedRandom = parseRandomHash(window.location.hash);
+
 mountStage(STAGES[0]);
 applyLanguageUI();
 showTitleScreen();
+
+if (initialSharedRandom) {
+  launchRandomStage(initialSharedRandom.archetype, initialSharedRandom.seed);
+}
 
 requestAnimationFrame(() => {
   requestAnimationFrame(syncViewportAfterLoad);

@@ -1,0 +1,68 @@
+import type { DailyArchetype } from './dailyClient';
+
+/** Fast browser-friendly archetypes (excludes mixed-rot-4 which can take 10–30s on some seeds). */
+export const FAST_RANDOM_ARCHETYPES: readonly DailyArchetype[] = [
+  'cube-compact',
+  'dual-side-wing',
+  'twin-tower-3',
+  'wide-end',
+];
+
+const ARCH_TO_CODE: Record<DailyArchetype, string> = {
+  'cube-compact': 'cube',
+  'dual-side-wing': 'wing',
+  'twin-tower-3': 'tower',
+  'wide-end': 'wide',
+  'mixed-rot-4': 'mix4',
+};
+
+const CODE_TO_ARCH: Record<string, DailyArchetype> = {
+  cube: 'cube-compact',
+  wing: 'dual-side-wing',
+  tower: 'twin-tower-3',
+  wide: 'wide-end',
+  mix4: 'mixed-rot-4',
+};
+
+export interface ParsedRandomLink {
+  version: 'v1';
+  archetype: DailyArchetype;
+  code: string;
+  seed: string;
+}
+
+/** Generate a short readable 6-char base36 seed (`a-z0-9`). */
+export function generateRandomSeed(randomFn: () => number = Math.random): string {
+  const chars = 'abcdefghijkmnpqrstuvwxyz23456789';
+  let out = '';
+  for (let i = 0; i < 6; i++) {
+    out += chars[Math.floor(randomFn() * chars.length)];
+  }
+  return out;
+}
+
+export function pickRandomArchetype(randomFn: () => number = Math.random): DailyArchetype {
+  return FAST_RANDOM_ARCHETYPES[Math.floor(randomFn() * FAST_RANDOM_ARCHETYPES.length)];
+}
+
+/** Encode a shareable URL hash like `#r=v1-cube-k9x2m4`. */
+export function encodeRandomHash(archetype: DailyArchetype, seed: string): string {
+  const code = ARCH_TO_CODE[archetype] ?? 'cube';
+  return `#r=v1-${code}-${seed.toLowerCase()}`;
+}
+
+/** Parse a shareable `#r=v1-<code>-<seed>` hash (returns null if invalid or absent). */
+export function parseRandomHash(hash: string): ParsedRandomLink | null {
+  const clean = hash.replace(/^#/, '');
+  const match = /^r=(v1)-([a-z0-9]+)-([a-z0-9]{4,12})$/i.exec(clean);
+  if (!match) return null;
+  const code = match[2].toLowerCase();
+  const archetype = CODE_TO_ARCH[code];
+  if (!archetype) return null;
+  return {
+    version: 'v1',
+    archetype,
+    code,
+    seed: match[3].toLowerCase(),
+  };
+}

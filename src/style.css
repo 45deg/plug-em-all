@@ -858,6 +858,17 @@ textarea {
   filter: none;
 }
 
+.title-random-btn {
+  border-color: #818cf8;
+  color: #3730a3;
+  background: #eef2ff;
+}
+
+.title-random-btn:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
 .daily-play-title {
   font-size: 15px;
   font-weight: 800;
