@@ -113,10 +113,10 @@ export const STAGE_1: StageDefinition = {
   ],
 };
 
-const S2_STRIP_Z = 0.92;
+const S2_STRIP_Z = 1.12;
 const S2_DESK_Y = -0.78;
-const S2_SIDE_Z = S2_STRIP_Z - 0.76; // 0.16 (front/desk-facing side wall!)
-const S2_HOME_Z = -1.05;
+const S2_SIDE_Z = S2_STRIP_Z - 0.76; // 0.36 (front/desk-facing side wall!)
+const S2_HOME_Z = -1.85;
 
 export const STAGE_2: StageDefinition = {
   id: 'stage-2',
@@ -240,12 +240,12 @@ export const STAGE_2: StageDefinition = {
   ],
 };
 
-const S3_STRIP_Z = 1.15;
+const S3_STRIP_Z = 1.25;
 const S3_SIDE_Z = S3_STRIP_Z - 0.74;
 const S3_DESK_Y = -0.72;
-// Left-to-right on screen: Strip (Z=1.15) -> Selectable Chargers (Z=-0.75, no cables) -> Required Devices (Z=-2.25, cables trail freely right!)
-const S3_CHARGERS_Z = -0.75;
-const S3_DEVICES_Z = -2.25;
+// Left-to-right on screen: Strip (Z=1.25) -> Selectable Chargers (Z=-1.45, clear of side-mounted plugs!) -> Required Devices (Z=-3.05, cables trail freely right!)
+const S3_CHARGERS_Z = -1.45;
+const S3_DEVICES_Z = -3.05;
 
 export const STAGE_3: StageDefinition = {
   id: 'stage-3',
