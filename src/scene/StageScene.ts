@@ -1,0 +1,1473 @@
+import * as THREE from 'three';
+import { getAdapterPortWorldNormal } from '../core/collision';
+import type { GameSnapshot, GameStateManager } from '../core/gameState';
+import {
+  alignOrientationToNormal,
+  multiplyOrientation,
+  orientationToQuaternion,
+  transposeOrientation,
+  type Orientation3D,
+} from '../core/orientation';
+import {
+  buildAdapterGhostVisual,
+  buildAdapterVisual,
+  buildGhostVisual,
+  buildPlugVisual,
+  type AdapterVisual,
+  type PlugVisual,
+} from './plugBuilder';
+import { buildPowerStripVisual, type PowerStripVisual } from './powerStripBuilder';
+
+interface DragState {
+  id: string;
+  kind: 'device' | 'adapter';
+  pointerId: number;
+  startClientX: number;
+  startClientY: number;
+  isDragging: boolean;
+  hoverSocketId: string | null;
+  hoverAdapterId: string | null;
+  hoverPortId: string | null;
+  worldPos: THREE.Vector3;
+}
+
+interface OrbitState {
+  pointerId: number;
+  lastX: number;
+  lastY: number;
+}
+
+interface CameraTransition {
+  startTime: number;
+  durationMs: number;
+  fromAzimuth: number;
+  toAzimuth: number;
+  fromPolar: number;
+  toPolar: number;
+  fromDistance: number;
+  toDistance: number;
+  fromTarget: THREE.Vector3;
+  toTarget: THREE.Vector3;
+  onComplete?: () => void;
+}
+
+const SNAP_RADIUS = 1.05;
+const ADAPTER_PORT_SNAP_RADIUS = 1.1;
+const DRAG_THRESHOLD_PX = 8;
+const RESTING_SIDEWAYS_QUAT = new THREE.Quaternion().setFromEuler(
+  new THREE.Euler(-Math.PI / 2, 0, 0, 'XYZ')
+);
+
+export class StageScene {
+  private container: HTMLElement;
+  private game: GameStateManager;
+  private renderer: THREE.WebGLRenderer;
+  private scene: THREE.Scene;
+  private camera: THREE.PerspectiveCamera;
+  private stripVisual: PowerStripVisual;
+  private plugVisuals = new Map<string, PlugVisual>();
+  private adapterVisuals = new Map<string, AdapterVisual>();
+  private popAnim = new Map<string, number>();
+
+  private plugTargetPos = new Map<string, THREE.Vector3>();
+  private plugTargetQuat = new Map<string, THREE.Quaternion>();
+  private adapterTargetPos = new Map<string, THREE.Vector3>();
+  private adapterTargetQuat = new Map<string, THREE.Quaternion>();
+
+  private ghostVisual: {
+    key: string;
+    root: THREE.Group;
+    material: THREE.MeshBasicMaterial;
+    dispose: () => void;
+  } | null = null;
+
+  private raycaster = new THREE.Raycaster();
+  private dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.35);
+  private pointerNdc = new THREE.Vector2();
+
+  private readonly defaultAzimuth = 1.82;
+  private readonly defaultPolar = 0.84;
+  private baseDistance = 11.4;
+  private targetAzimuth = this.defaultAzimuth;
+  private targetPolar = this.defaultPolar;
+  private targetDistance = 11.4;
+  private currentAzimuth = this.defaultAzimuth;
+  private currentPolar = this.defaultPolar;
+  private currentDistance = 11.4;
+  private readonly defaultCameraTarget = new THREE.Vector3(0.15, -0.18, -0.16);
+  private cameraTarget = new THREE.Vector3(0.15, -0.18, -0.16);
+  private targetCameraTarget = new THREE.Vector3(0.15, -0.18, -0.16);
+  private cameraTransition: CameraTransition | null = null;
+
+  private dragState: DragState | null = null;
+  private orbitState: OrbitState | null = null;
+  private hoveredTarget: { kind: 'device' | 'adapter'; id: string } | null = null;
+  private demoHighlight: { kind: 'device' | 'adapter'; id: string } | null = null;
+  private demoDrag: { kind: 'device' | 'adapter'; id: string } | null = null;
+  private interactionLocked = false;
+
+  private rafId = 0;
+  private lastFrameTime = performance.now();
+  private elapsedClock = 0;
+  private lastViewportW = 0;
+  private lastViewportH = 0;
+  private resizeObserver: ResizeObserver | null = null;
+  private latestSnapshot: GameSnapshot;
+  private onFrameTick?: (elapsedMs: number) => void;
+
+  constructor(
+    container: HTMLElement,
+    game: GameStateManager,
+    onFrameTick?: (elapsedMs: number) => void
+  ) {
+    this.container = container;
+    this.game = game;
+    this.onFrameTick = onFrameTick;
+    this.latestSnapshot = game.getSnapshot();
+
+    const isTouchDevice =
+      typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
+
+    this.renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      alpha: false,
+      preserveDrawingBuffer: false,
+      powerPreference: 'high-performance',
+    });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, isTouchDevice ? 1.5 : 2));
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.autoUpdate = false;
+    this.renderer.shadowMap.needsUpdate = true;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.06;
+    container.appendChild(this.renderer.domElement);
+
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color(0xe2eaf4);
+    this.scene.fog = new THREE.Fog(0xe2eaf4, 24, 52);
+
+    const rect = container.getBoundingClientRect();
+    const aspect = Math.max(rect.width, 1) / Math.max(rect.height, 1);
+    this.camera = new THREE.PerspectiveCamera(40, aspect, 0.1, 80);
+    this.updateCameraTransform(true);
+
+    const hemi = new THREE.HemisphereLight(0xffffff, 0xcbd5e1, 1.08);
+    this.scene.add(hemi);
+
+    const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.32);
+    dirLight.position.set(5.5, 10.5, 6.8);
+    dirLight.castShadow = true;
+    const shadowSize = isTouchDevice ? 512 : 1024;
+    dirLight.shadow.mapSize.width = shadowSize;
+    dirLight.shadow.mapSize.height = shadowSize;
+    dirLight.shadow.camera.near = 2;
+    dirLight.shadow.camera.far = 26;
+    dirLight.shadow.camera.left = -6.5;
+    dirLight.shadow.camera.right = 6.5;
+    dirLight.shadow.camera.top = 6;
+    dirLight.shadow.camera.bottom = -6;
+    dirLight.shadow.bias = -0.001;
+    this.scene.add(dirLight);
+
+    const rimLight = new THREE.DirectionalLight(0xbae6fd, 0.45);
+    rimLight.position.set(-6, 4.5, -5);
+    this.scene.add(rimLight);
+
+    const stage = this.game.getStage();
+    this.stripVisual = buildPowerStripVisual(stage.strip, stage.devices);
+    this.scene.add(this.stripVisual.root);
+
+    for (const ad of stage.adapters) {
+      const av = buildAdapterVisual(ad);
+      this.adapterVisuals.set(ad.id, av);
+      this.scene.add(av.root);
+    }
+
+    this.syncFromSnapshot(this.latestSnapshot, true);
+
+    this.game.subscribe((snap, event) => {
+      this.latestSnapshot = snap;
+      if (event?.type === 'reset' || event?.type === 'cleared') {
+        this.dragState = null;
+        this.hideGhost();
+      }
+      if (event) {
+        if (
+          event.type === 'placed' ||
+          event.type === 'placed_on_adapter' ||
+          event.type === 'unplugged'
+        ) {
+          this.popAnim.set(`device:${event.deviceId}`, 1.0);
+        } else if (
+          event.type === 'adapter_placed' ||
+          event.type === 'adapter_placed_on_adapter' ||
+          event.type === 'adapter_unplugged'
+        ) {
+          this.popAnim.set(`adapter:${event.adapterId}`, 1.0);
+        }
+      }
+      this.syncFromSnapshot(snap, event?.type === 'reset');
+      this.renderer.shadowMap.needsUpdate = true;
+    });
+
+    this.resize();
+    this.bindEvents();
+    this.startLoop();
+  }
+
+  private normalizeAngleNear(angle: number, reference: number): number {
+    const twoPi = Math.PI * 2;
+    const delta = ((((angle - reference) % twoPi) + twoPi + Math.PI) % twoPi) - Math.PI;
+    return reference + delta;
+  }
+
+  public resetCamera(): void {
+    this.cameraTransition = null;
+    this.currentAzimuth = this.normalizeAngleNear(this.currentAzimuth, this.defaultAzimuth);
+    this.targetAzimuth = this.defaultAzimuth;
+    this.targetPolar = this.defaultPolar;
+    this.targetDistance = this.baseDistance;
+    this.targetCameraTarget.copy(this.defaultCameraTarget);
+  }
+
+  public captureScreenshot(): string {
+    this.renderer.shadowMap.needsUpdate = true;
+    this.renderer.render(this.scene, this.camera);
+    return this.renderer.domElement.toDataURL('image/png');
+  }
+
+  public moveToClearShowcaseAndCapture(onArrived: (screenshotDataUrl: string) => void): void {
+    const strip = this.game.getStage().strip;
+    const showcaseAzimuth = 0.44;
+    const showcasePolar = 0.84;
+    const showcaseTarget = new THREE.Vector3(strip.centerX, 0.24, strip.centerZ);
+
+    const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
+    const aspect = Math.max(this.camera.aspect, 0.4);
+    const fitByWidth = 3.7 / (tanHalfFov * aspect);
+    const fitByHeight = 2.6 / tanHalfFov;
+    const showcaseDistance = THREE.MathUtils.clamp(Math.max(fitByWidth, fitByHeight), 8.2, 18.0);
+
+    const fromAzimuth = this.normalizeAngleNear(this.currentAzimuth, showcaseAzimuth);
+    this.currentAzimuth = fromAzimuth;
+    this.orbitState = null;
+
+    this.cameraTransition = {
+      startTime: performance.now(),
+      durationMs: 520,
+      fromAzimuth,
+      toAzimuth: showcaseAzimuth,
+      fromPolar: this.currentPolar,
+      toPolar: showcasePolar,
+      fromDistance: this.currentDistance,
+      toDistance: showcaseDistance,
+      fromTarget: this.cameraTarget.clone(),
+      toTarget: showcaseTarget,
+      onComplete: () => {
+        const shot = this.captureScreenshot();
+        onArrived(shot);
+      },
+    };
+  }
+
+  public setInteractionLocked(locked: boolean): void {
+    this.interactionLocked = locked;
+    if (locked) {
+      this.hoveredTarget = null;
+      this.renderer.domElement.style.cursor = 'default';
+      if (this.dragState) {
+        this.dragState = null;
+        this.hideGhost();
+        this.syncFromSnapshot(this.latestSnapshot, false);
+      }
+    }
+  }
+
+  /** Project a 3D world point to pixel coordinates inside the viewport container (for tutorial pointer). */
+  public projectWorldToViewport(worldPos: THREE.Vector3): { x: number; y: number } {
+    this.camera.updateMatrixWorld();
+    const projected = worldPos.clone().project(this.camera);
+    const w = this.container.clientWidth || 1;
+    const h = this.container.clientHeight || 1;
+    return {
+      x: (projected.x * 0.5 + 0.5) * w,
+      y: (-projected.y * 0.5 + 0.5) * h,
+    };
+  }
+
+  /** Get the visual world center of a device plug or USB connector. */
+  public getDeviceCenterWorld(deviceId: string): THREE.Vector3 | null {
+    const visual = this.plugVisuals.get(deviceId);
+    const dev = this.game.getDevice(deviceId);
+    const placement = this.latestSnapshot.placements[deviceId];
+    if (!visual || !dev || !placement) return null;
+    const body = dev.variants[placement.mode]?.boxes.find((b) => b.part === 'body');
+    const localCenter = body
+      ? new THREE.Vector3(body.cx, body.cy, body.cz)
+      : new THREE.Vector3(0, 0.35, 0);
+    return localCenter.applyQuaternion(visual.root.quaternion).add(visual.root.position);
+  }
+
+  /** Get the visual world center of a reusable AC adapter brick. */
+  public getAdapterCenterWorld(adapterId: string): THREE.Vector3 | null {
+    const visual = this.adapterVisuals.get(adapterId);
+    const ad = this.game.getAdapter(adapterId);
+    if (!visual || !ad) return null;
+    const body = ad.boxes[0];
+    const localCenter = body
+      ? new THREE.Vector3(body.cx, body.cy, body.cz)
+      : new THREE.Vector3(0, 0.4, 0);
+    return localCenter.applyQuaternion(visual.root.quaternion).add(visual.root.position);
+  }
+
+  public getSocketWorldPos(socketId: string): THREE.Vector3 | null {
+    const sock = this.game.getSocket(socketId);
+    if (!sock) return null;
+    return new THREE.Vector3(sock.x, sock.y + 0.06, sock.z);
+  }
+
+  public getAdapterPortWorldPoint(adapterId: string, portId: string): THREE.Vector3 | null {
+    const pose = this.getAdapterPortWorldPose(adapterId, portId);
+    return pose ? pose.pos.clone() : null;
+  }
+
+  public setDemoHighlight(target: { kind: 'device' | 'adapter'; id: string } | null): void {
+    this.demoHighlight = target;
+  }
+
+  /** Smoothly animate a plug/USB/adapter floating along a tutorial drag trajectory. */
+  public setDemoDrag(
+    kind: 'device' | 'adapter',
+    id: string,
+    worldPos: THREE.Vector3
+  ): void {
+    this.demoDrag = { kind, id };
+    this.demoHighlight = { kind, id };
+    if (kind === 'device') {
+      const p = this.latestSnapshot.placements[id];
+      const visual = this.plugVisuals.get(id);
+      if (p && visual) {
+        const aligned = alignOrientationToNormal(p.orientation, { x: 0, y: 1, z: 0 });
+        visual.prongsGroup.visible = true;
+        visual.setCableCompact(false);
+        this.plugTargetPos.set(id, worldPos.clone());
+        this.plugTargetQuat.set(id, orientationToQuaternion(aligned));
+      }
+    } else {
+      const st = this.latestSnapshot.adapters[id];
+      const visual = this.adapterVisuals.get(id);
+      if (st && visual) {
+        const aligned = alignOrientationToNormal(st.orientation, { x: 0, y: 1, z: 0 });
+        const q = orientationToQuaternion(aligned);
+        visual.prongsGroup.visible = true;
+        this.adapterTargetPos.set(id, worldPos.clone());
+        this.adapterTargetQuat.set(id, q);
+        const deltaOri = multiplyOrientation(aligned, transposeOrientation(st.orientation));
+        this.syncDraggedAdapterDescendants(id, worldPos, q, deltaOri);
+      }
+    }
+  }
+
+  public clearDemoDrag(): void {
+    if (!this.demoDrag) return;
+    this.demoDrag = null;
+    this.syncFromSnapshot(this.latestSnapshot, false);
+  }
+
+  /** Dev helper: return client-viewport (x, y) coordinates of all devices, adapters, and sockets. */
+  public getDebugScreenCoords(): {
+    devices: Record<string, { x: number; y: number }>;
+    adapters: Record<string, { x: number; y: number }>;
+    sockets: Record<string, { x: number; y: number }>;
+  } {
+    const rect = this.container.getBoundingClientRect();
+    const toClient = (w: THREE.Vector3) => {
+      const p = this.projectWorldToViewport(w);
+      return { x: Math.round(rect.left + p.x), y: Math.round(rect.top + p.y) };
+    };
+    const devices: Record<string, { x: number; y: number }> = {};
+    const adapters: Record<string, { x: number; y: number }> = {};
+    const sockets: Record<string, { x: number; y: number }> = {};
+
+    for (const dev of this.latestSnapshot.stage.devices) {
+      const c = this.getDeviceCenterWorld(dev.id);
+      if (c) devices[dev.id] = toClient(c);
+    }
+    for (const ad of this.latestSnapshot.stage.adapters) {
+      const c = this.getAdapterCenterWorld(ad.id);
+      if (c) adapters[ad.id] = toClient(c);
+    }
+    for (const sock of this.latestSnapshot.stage.strip.sockets) {
+      const c = this.getSocketWorldPos(sock.id);
+      if (c) sockets[sock.id] = toClient(c);
+    }
+    return { devices, adapters, sockets };
+  }
+
+  /** Gently orbit the camera slightly for tutorial camera demonstration. */
+  public nudgeCameraOrbit(deltaAzimuth: number, deltaPolar = 0): void {
+    this.cameraTransition = null;
+    this.targetAzimuth = this.defaultAzimuth + deltaAzimuth;
+    this.targetPolar = THREE.MathUtils.clamp(this.defaultPolar + deltaPolar, 0.25, 1.35);
+  }
+
+  /** Smoothly guide the camera to a focal point & distance during tutorial steps (aspect-compensated). */
+  public setDemoCameraView(
+    azimuth: number,
+    polar: number,
+    distance: number,
+    target: THREE.Vector3
+  ): void {
+    this.cameraTransition = null;
+    this.currentAzimuth = this.normalizeAngleNear(this.currentAzimuth, azimuth);
+    this.targetAzimuth = azimuth;
+    this.targetPolar = THREE.MathUtils.clamp(polar, 0.12, 1.42);
+    // Keep narrow portrait viewports framed comfortably so close-ups never clip horizontally
+    const aspectScale = this.camera.aspect < 0.85 ? 0.85 / Math.max(this.camera.aspect, 0.45) : 1;
+    this.targetDistance = THREE.MathUtils.clamp(distance * aspectScale, 5.2, 18.0);
+    this.targetCameraTarget.copy(target);
+  }
+
+  public rotateActivePlug(): void {
+    if (this.interactionLocked || this.latestSnapshot.isCleared) return;
+    if (this.dragState) {
+      if (this.dragState.kind === 'adapter') this.game.rotateAdapter(this.dragState.id);
+      else this.game.rotateDevice(this.dragState.id);
+      return;
+    }
+    if (this.latestSnapshot.selectedAdapterId) {
+      this.game.rotateAdapter(this.latestSnapshot.selectedAdapterId);
+    } else if (this.latestSnapshot.selectedDeviceId) {
+      this.game.rotateDevice(this.latestSnapshot.selectedDeviceId);
+    }
+  }
+
+  private ensurePlugVisual(deviceId: string): PlugVisual | null {
+    const dev = this.game.getDevice(deviceId);
+    const placement = this.latestSnapshot.placements[deviceId];
+    if (!dev || !placement) return null;
+
+    const existing = this.plugVisuals.get(deviceId);
+    if (existing && existing.mode === placement.mode) return existing;
+
+    if (existing) {
+      this.scene.remove(existing.root);
+      existing.dispose();
+    }
+
+    const visual = buildPlugVisual(dev, placement.mode);
+    this.plugVisuals.set(deviceId, visual);
+    this.scene.add(visual.root);
+    return visual;
+  }
+
+  /** Compute the exact world position, port outward vector, & desk state of a specific adapter port. */
+  private getAdapterPortWorldPose(
+    adapterId: string,
+    portId: string
+  ): {
+    pos: THREE.Vector3;
+    brickQuat: THREE.Quaternion;
+    outwardNormal: THREE.Vector3;
+    isSidewaysOnDesk: boolean;
+  } | null {
+    const port = this.game.getAdapterPort(adapterId, portId);
+    const adPos = this.adapterTargetPos.get(adapterId);
+    const adQuat = this.adapterTargetQuat.get(adapterId);
+    if (!port || !adPos || !adQuat) return null;
+
+    const isSidewaysOnDesk = this.isAdapterTreeRestingOnDesk(adapterId);
+
+    const localOff = new THREE.Vector3(
+      port.localOffset.x,
+      port.localOffset.y,
+      port.localOffset.z
+    );
+    const worldPortPos = localOff.applyQuaternion(adQuat).add(adPos);
+    const localNormal = port.normal
+      ? new THREE.Vector3(port.normal.x, port.normal.y, port.normal.z)
+      : new THREE.Vector3(0, 1, 0);
+    const outwardNormal = localNormal.applyQuaternion(adQuat).normalize();
+    return { pos: worldPortPos, brickQuat: adQuat.clone(), outwardNormal, isSidewaysOnDesk };
+  }
+
+  private isAdapterTreeRestingOnDesk(adapterId: string): boolean {
+    let curr: string | null = adapterId;
+    const visited = new Set<string>();
+    while (curr && !visited.has(curr)) {
+      visited.add(curr);
+      if (this.dragState?.isDragging && this.dragState.kind === 'adapter' && this.dragState.id === curr) {
+        return false;
+      }
+      const st: GameSnapshot['adapters'][string] | undefined = this.latestSnapshot.adapters[curr];
+      if (!st) return true;
+      if (st.socketId) return false;
+      curr = st.hostAdapterId;
+    }
+    return true;
+  }
+
+  private isEntityInActiveDragSubtree(kind: 'device' | 'adapter', id: string): boolean {
+    if (this.demoDrag) {
+      if (this.demoDrag.kind === 'device') {
+        return kind === 'device' && this.demoDrag.id === id;
+      }
+      const sub = this.game.getAdapterSubtree(this.demoDrag.id);
+      return kind === 'adapter' ? sub.adapters.includes(id) : sub.devices.includes(id);
+    }
+    if (!this.dragState?.isDragging) return false;
+    if (this.dragState.kind === 'device') {
+      return kind === 'device' && this.dragState.id === id;
+    }
+    const sub = this.game.getAdapterSubtree(this.dragState.id);
+    return kind === 'adapter' ? sub.adapters.includes(id) : sub.devices.includes(id);
+  }
+
+  /** Recursively update target poses for all descendants of a currently dragged adapter. */
+  private syncDraggedAdapterDescendants(
+    parentAdapterId: string,
+    parentPos: THREE.Vector3,
+    parentQuat: THREE.Quaternion,
+    deltaOri: Orientation3D
+  ): void {
+    const parentDef = this.game.getAdapter(parentAdapterId);
+    if (!parentDef) return;
+
+    for (const port of parentDef.ports) {
+      const occ = this.game.getAdapterPortOccupant(parentAdapterId, port.id);
+      if (!occ) continue;
+
+      const portOff = new THREE.Vector3(
+        port.localOffset.x,
+        port.localOffset.y,
+        port.localOffset.z
+      ).applyQuaternion(parentQuat);
+      const childPos = parentPos.clone().add(portOff);
+
+      if (occ.kind === 'device') {
+        const guestPlacement = this.latestSnapshot.placements[occ.id];
+        const guestVisual = this.plugVisuals.get(occ.id);
+        if (guestPlacement && guestVisual) {
+          const nextOri = multiplyOrientation(deltaOri, guestPlacement.orientation);
+          this.plugTargetPos.set(occ.id, childPos);
+          this.plugTargetQuat.set(occ.id, orientationToQuaternion(nextOri));
+          guestVisual.setCableCompact(false);
+        }
+      } else {
+        const childState = this.latestSnapshot.adapters[occ.id];
+        const childVisual = this.adapterVisuals.get(occ.id);
+        if (childState && childVisual) {
+          const nextOri = multiplyOrientation(deltaOri, childState.orientation);
+          const childQuat = orientationToQuaternion(nextOri);
+          this.adapterTargetPos.set(occ.id, childPos);
+          this.adapterTargetQuat.set(occ.id, childQuat);
+          childVisual.prongsGroup.visible = false;
+          this.syncDraggedAdapterDescendants(occ.id, childPos, childQuat, deltaOri);
+        }
+      }
+    }
+  }
+
+  private syncFromSnapshot(snap: GameSnapshot, immediate = false): void {
+    // 1. Update all reusable AC adapters in topological parent-before-child order!
+    const syncedAdapters = new Set<string>();
+    const syncAdapter = (adapterId: string): void => {
+      if (syncedAdapters.has(adapterId)) return;
+      const ad = this.game.getAdapter(adapterId);
+      const adState = snap.adapters[adapterId];
+      const adEval = snap.evaluation.adapters[adapterId];
+      const visual = this.adapterVisuals.get(adapterId);
+      if (!ad || !adState || !visual) return;
+
+      if (adState.hostAdapterId && !syncedAdapters.has(adState.hostAdapterId)) {
+        syncAdapter(adState.hostAdapterId);
+      }
+      syncedAdapters.add(adapterId);
+
+      if (this.isEntityInActiveDragSubtree('adapter', adapterId)) return;
+
+      const oriQuat = orientationToQuaternion(adState.orientation);
+      const pos = new THREE.Vector3();
+      const quat = new THREE.Quaternion();
+
+      if (adState.socketId) {
+        const sock = this.game.getSocket(adState.socketId);
+        if (sock) {
+          const isMisaligned = adEval?.status === 'wrong_orientation';
+          const n = sock.normal ?? { x: 0, y: 1, z: 0 };
+          pos.set(
+            sock.x + (isMisaligned ? n.x * 0.28 : 0),
+            sock.y + (isMisaligned ? n.y * 0.28 : 0),
+            sock.z + (isMisaligned ? n.z * 0.28 : 0)
+          );
+          quat.copy(oriQuat);
+          visual.prongsGroup.visible = isMisaligned;
+        }
+      } else if (adState.hostAdapterId && adState.hostPortId) {
+        const portPose = this.getAdapterPortWorldPose(adState.hostAdapterId, adState.hostPortId);
+        if (portPose) {
+          const isMisaligned = adEval?.status === 'wrong_orientation';
+          pos.copy(portPose.pos);
+          if (portPose.isSidewaysOnDesk) {
+            quat.copy(RESTING_SIDEWAYS_QUAT).multiply(oriQuat);
+          } else {
+            quat.copy(oriQuat);
+          }
+          if (isMisaligned) {
+            pos.addScaledVector(portPose.outwardNormal, 0.24);
+          }
+          visual.prongsGroup.visible = isMisaligned;
+        }
+      } else {
+        pos.set(
+          ad.homePosition.x,
+          ad.homePosition.y + 0.004 + visual.restingHalfDepth,
+          ad.homePosition.z
+        );
+        quat.copy(RESTING_SIDEWAYS_QUAT).multiply(oriQuat);
+        visual.prongsGroup.visible = true;
+      }
+
+      this.adapterTargetPos.set(ad.id, pos);
+      this.adapterTargetQuat.set(ad.id, quat);
+      if (immediate) {
+        visual.root.position.copy(pos);
+        visual.root.quaternion.copy(quat);
+      }
+    };
+
+    for (const ad of snap.stage.adapters) {
+      syncAdapter(ad.id);
+    }
+
+    // 2. Update all devices (direct on strip, hosted inside any adapter port, or resting on desk!)
+    for (const dev of snap.stage.devices) {
+      const placement = snap.placements[dev.id];
+      const evaluation = snap.evaluation.devices[dev.id];
+      const visual = this.ensurePlugVisual(dev.id);
+      if (!visual || !placement) continue;
+
+      if (this.isEntityInActiveDragSubtree('device', dev.id)) continue;
+
+      visual.root.visible = true;
+      const oriQuat = orientationToQuaternion(placement.orientation);
+      const pos = new THREE.Vector3();
+      const quat = new THREE.Quaternion();
+
+      if (placement.socketId) {
+        const socket = this.game.getSocket(placement.socketId);
+        if (socket) {
+          const isMisaligned = evaluation.status === 'wrong_orientation';
+          const n = socket.normal ?? { x: 0, y: 1, z: 0 };
+          pos.set(
+            socket.x + (isMisaligned ? n.x * 0.28 : 0),
+            socket.y + (isMisaligned ? n.y * 0.28 : 0),
+            socket.z + (isMisaligned ? n.z * 0.28 : 0)
+          );
+          quat.copy(oriQuat);
+          visual.prongsGroup.visible = isMisaligned;
+          visual.setCableCompact(false);
+        }
+      } else if (placement.hostAdapterId && placement.hostPortId) {
+        const portPose = this.getAdapterPortWorldPose(placement.hostAdapterId, placement.hostPortId);
+        if (portPose) {
+          const isMisaligned = evaluation.status === 'wrong_orientation';
+          pos.copy(portPose.pos);
+          if (portPose.isSidewaysOnDesk) {
+            quat.copy(RESTING_SIDEWAYS_QUAT).multiply(oriQuat);
+            visual.setCableCompact(true);
+          } else {
+            quat.copy(oriQuat);
+            visual.setCableCompact(false);
+          }
+          if (isMisaligned) {
+            pos.addScaledVector(portPose.outwardNormal, 0.22);
+          }
+          visual.prongsGroup.visible = isMisaligned;
+        }
+      } else {
+        const sharesPadWithAdapter = snap.stage.adapters.some(
+          (a) =>
+            Math.hypot(
+              a.homePosition.x - dev.homePosition.x,
+              a.homePosition.z - dev.homePosition.z
+            ) < 0.3 &&
+            snap.adapters[a.id]?.socketId === null &&
+            snap.adapters[a.id]?.hostAdapterId === null
+        );
+        const offX = sharesPadWithAdapter ? 0.44 : 0;
+        const offZ = sharesPadWithAdapter ? 0.18 : 0;
+        pos.set(
+          dev.homePosition.x + offX,
+          dev.homePosition.y + 0.004 + visual.restingHalfDepth,
+          dev.homePosition.z + offZ
+        );
+        quat.copy(RESTING_SIDEWAYS_QUAT).multiply(oriQuat);
+        visual.prongsGroup.visible = true;
+        visual.setCableCompact(true);
+      }
+
+      this.plugTargetPos.set(dev.id, pos);
+      this.plugTargetQuat.set(dev.id, quat);
+      if (immediate) {
+        visual.root.position.copy(pos);
+        visual.root.quaternion.copy(quat);
+      }
+    }
+
+    this.updateSocketAndPortHighlights();
+  }
+
+  private updateSocketAndPortHighlights(): void {
+    const snap = this.latestSnapshot;
+    const dragging = this.dragState?.isDragging ? this.dragState : null;
+
+    // 1. Power strip sockets
+    for (const [socketId, sv] of this.stripVisual.sockets.entries()) {
+      const occ = this.game.getSocketOccupant(socketId);
+      if (dragging && dragging.hoverSocketId === socketId) {
+        let isBad = false;
+        if (dragging.kind === 'device') {
+          const preview = this.game.previewDeviceOnSocket(dragging.id, socketId);
+          isBad = preview.wouldCollide || preview.wrongOrientation || preview.underpowered;
+        } else {
+          const preview = this.game.previewAdapterOnSocket(dragging.id, socketId);
+          isBad = preview.wouldCollide || preview.wrongOrientation;
+        }
+        sv.ringMat.color.setHex(isBad ? 0xef4444 : 0x22c55e);
+        sv.ringMat.opacity = 0.92;
+        continue;
+      }
+
+      if (dragging && !snap.isCleared) {
+        const expectedType =
+          dragging.kind === 'adapter' ? 'ac' : snap.placements[dragging.id]?.mode;
+        const isFree = occ === null || (occ.kind === dragging.kind && occ.id === dragging.id);
+        if (sv.socket.type === expectedType && isFree) {
+          sv.ringMat.color.setHex(sv.socket.type === 'ac' ? 0x38bdf8 : 0x2563eb);
+          sv.ringMat.opacity = 0.5;
+          continue;
+        }
+      }
+      sv.ringMat.opacity = 0;
+    }
+
+    // 2. Reusable adapter ports (glow per-port when dragging a compatible device or AC adapter!)
+    for (const [adapterId, av] of this.adapterVisuals.entries()) {
+      const adDef = this.game.getAdapter(adapterId);
+      if (!adDef) continue;
+
+      for (const port of adDef.ports) {
+        const ringMat = av.portRingMats.get(port.id);
+        if (!ringMat) continue;
+
+        if (
+          dragging &&
+          dragging.hoverAdapterId === adapterId &&
+          dragging.hoverPortId === port.id
+        ) {
+          let isBad = false;
+          if (dragging.kind === 'device') {
+            const preview = this.game.previewDeviceOnAdapter(dragging.id, adapterId, port.id);
+            isBad = preview.wouldCollide || preview.wrongOrientation || preview.underpowered;
+          } else {
+            const preview = this.game.previewAdapterOnAdapter(dragging.id, adapterId, port.id);
+            isBad = preview.wouldCollide || preview.wrongOrientation;
+          }
+          ringMat.color.setHex(isBad ? 0xef4444 : 0x22c55e);
+          ringMat.opacity = 0.95;
+          continue;
+        }
+
+        if (dragging && !snap.isCleared) {
+          const expectedType =
+            dragging.kind === 'adapter' ? 'ac' : snap.placements[dragging.id]?.mode;
+          const isSelfOrDesc =
+            dragging.kind === 'adapter' && this.game.isDescendantAdapter(adapterId, dragging.id);
+          const occ = this.game.getAdapterPortOccupant(adapterId, port.id);
+          const isFree =
+            occ === null || (occ.kind === dragging.kind && occ.id === dragging.id);
+          if (!isSelfOrDesc && port.type === expectedType && isFree) {
+            ringMat.color.setHex(port.type === 'ac' ? 0x38bdf8 : 0x2563eb);
+            ringMat.opacity = 0.65;
+            continue;
+          }
+        }
+        ringMat.opacity = 0;
+      }
+    }
+  }
+
+  private screenToNdc(clientX: number, clientY: number): THREE.Vector2 {
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    this.pointerNdc.set(
+      ((clientX - rect.left) / rect.width) * 2 - 1,
+      -((clientY - rect.top) / rect.height) * 2 + 1
+    );
+    return this.pointerNdc;
+  }
+
+  private screenToDragPlane(clientX: number, clientY: number): THREE.Vector3 | null {
+    const ndc = this.screenToNdc(clientX, clientY);
+    this.raycaster.setFromCamera(ndc, this.camera);
+    const out = new THREE.Vector3();
+    return this.raycaster.ray.intersectPlane(this.dragPlane, out);
+  }
+
+  private findNearestDropTarget(
+    id: string,
+    kind: 'device' | 'adapter',
+    worldPos: THREE.Vector3
+  ): { socketId: string | null; adapterId: string | null; portId: string | null } {
+    const expectedType =
+      kind === 'adapter' ? 'ac' : this.latestSnapshot.placements[id]?.mode;
+    if (!expectedType) return { socketId: null, adapterId: null, portId: null };
+
+    let bestSocketId: string | null = null;
+    let bestSocketDist = SNAP_RADIUS;
+
+    for (const socket of this.latestSnapshot.stage.strip.sockets) {
+      if (socket.type !== expectedType) continue;
+      const occ = this.game.getSocketOccupant(socket.id);
+      if (occ && !(occ.kind === kind && occ.id === id)) continue;
+
+      const dist = Math.hypot(worldPos.x - socket.x, worldPos.z - socket.z);
+      if (dist < bestSocketDist) {
+        bestSocketDist = dist;
+        bestSocketId = socket.id;
+      }
+    }
+
+    let bestAdapterId: string | null = null;
+    let bestPortId: string | null = null;
+    let bestAdapterDist = ADAPTER_PORT_SNAP_RADIUS;
+
+    for (const ad of this.latestSnapshot.stage.adapters) {
+      if (kind === 'adapter' && this.game.isDescendantAdapter(ad.id, id)) continue;
+
+      for (const port of ad.ports) {
+        if (port.type !== expectedType) continue;
+        const occ = this.game.getAdapterPortOccupant(ad.id, port.id);
+        if (occ && !(occ.kind === kind && occ.id === id)) continue;
+
+        const portPose = this.getAdapterPortWorldPose(ad.id, port.id);
+        if (!portPose) continue;
+        const dist = Math.hypot(worldPos.x - portPose.pos.x, worldPos.z - portPose.pos.z);
+        if (dist < bestAdapterDist) {
+          bestAdapterDist = dist;
+          bestAdapterId = ad.id;
+          bestPortId = port.id;
+        }
+      }
+    }
+
+    if (bestAdapterId && bestPortId && (!bestSocketId || bestAdapterDist < bestSocketDist)) {
+      return { socketId: null, adapterId: bestAdapterId, portId: bestPortId };
+    }
+    return { socketId: bestSocketId, adapterId: null, portId: null };
+  }
+
+  private showGhost(
+    key: string,
+    buildFn: () => { root: THREE.Group; material: THREE.MeshBasicMaterial; dispose: () => void },
+    pos: THREE.Vector3,
+    quat: THREE.Quaternion,
+    isBad: boolean
+  ): void {
+    if (!this.ghostVisual || this.ghostVisual.key !== key) {
+      this.hideGhost();
+      const built = buildFn();
+      this.ghostVisual = { key, ...built };
+      this.scene.add(built.root);
+    }
+    this.ghostVisual.material.color.setHex(isBad ? 0xef4444 : 0x22c55e);
+    this.ghostVisual.root.visible = true;
+    this.ghostVisual.root.position.copy(pos);
+    this.ghostVisual.root.quaternion.copy(quat);
+  }
+
+  private hideGhost(): void {
+    if (!this.ghostVisual) return;
+    this.scene.remove(this.ghostVisual.root);
+    this.ghostVisual.dispose();
+    this.ghostVisual = null;
+  }
+
+  private updateDraggingVisual(clientX: number, clientY: number): void {
+    if (!this.dragState) return;
+    const hitPos = this.screenToDragPlane(clientX, clientY);
+    if (!hitPos) return;
+
+    this.dragState.worldPos.copy(hitPos);
+    const { id, kind } = this.dragState;
+    const { socketId, adapterId, portId } = this.findNearestDropTarget(id, kind, hitPos);
+    this.dragState.hoverSocketId = socketId;
+    this.dragState.hoverAdapterId = adapterId;
+    this.dragState.hoverPortId = portId;
+
+    if (kind === 'device') {
+      const dev = this.game.getDevice(id);
+      const placement = this.latestSnapshot.placements[id];
+      const visual = this.ensurePlugVisual(id);
+      if (!dev || !placement || !visual) return;
+
+      const targetPos = new THREE.Vector3();
+      let targetQuat = orientationToQuaternion(placement.orientation);
+
+      if (socketId) {
+        const sock = this.game.getSocket(socketId)!;
+        const n = sock.normal ?? { x: 0, y: 1, z: 0 };
+        const alignedOri = alignOrientationToNormal(placement.orientation, n);
+        targetQuat = orientationToQuaternion(alignedOri);
+        targetPos.set(
+          THREE.MathUtils.lerp(hitPos.x, sock.x, 0.58),
+          Math.max(0.44, sock.y + 0.44),
+          THREE.MathUtils.lerp(hitPos.z, sock.z, 0.58)
+        );
+        const preview = this.game.previewDeviceOnSocket(id, socketId, alignedOri);
+        const isBad = preview.wouldCollide || preview.wrongOrientation || preview.underpowered;
+        const offset = preview.wrongOrientation ? 0.28 : 0.01;
+        this.showGhost(
+          `dev:${id}:${placement.mode}`,
+          () => buildGhostVisual(dev, placement.mode),
+          new THREE.Vector3(sock.x + n.x * offset, sock.y + n.y * offset, sock.z + n.z * offset),
+          targetQuat,
+          isBad
+        );
+      } else if (adapterId && portId) {
+        const port = this.game.getAdapterPort(adapterId, portId)!;
+        const hostState = this.latestSnapshot.adapters[adapterId]!;
+        const portPose = this.getAdapterPortWorldPose(adapterId, portId)!;
+        const portNormal = getAdapterPortWorldNormal(port, hostState.orientation);
+        const alignedOri = alignOrientationToNormal(placement.orientation, portNormal);
+        const alignedQuat = orientationToQuaternion(alignedOri);
+        const preview = this.game.previewDeviceOnAdapter(id, adapterId, portId);
+        const isBad = preview.wouldCollide || preview.wrongOrientation || preview.underpowered;
+        const ghostQuat = portPose.isSidewaysOnDesk
+          ? RESTING_SIDEWAYS_QUAT.clone().multiply(alignedQuat)
+          : alignedQuat.clone();
+        targetQuat = ghostQuat;
+        targetPos.set(
+          THREE.MathUtils.lerp(hitPos.x, portPose.pos.x, 0.55),
+          Math.max(0.45, portPose.pos.y + 0.35),
+          THREE.MathUtils.lerp(hitPos.z, portPose.pos.z, 0.55)
+        );
+        const ghostPos = portPose.pos.clone();
+        if (preview.wrongOrientation) {
+          ghostPos.addScaledVector(portPose.outwardNormal, 0.22);
+        }
+        this.showGhost(
+          `dev:${id}:${placement.mode}`,
+          () => buildGhostVisual(dev, placement.mode),
+          ghostPos,
+          ghostQuat,
+          isBad
+        );
+      } else {
+        targetPos.set(hitPos.x, 0.48, hitPos.z);
+        this.hideGhost();
+      }
+
+      visual.root.visible = true;
+      visual.prongsGroup.visible = true;
+      visual.setCableCompact(false);
+      this.plugTargetPos.set(id, targetPos);
+      this.plugTargetQuat.set(id, targetQuat);
+    } else {
+      // Dragging a reusable AC adapter (carrying its entire hosted subtree smoothly with it!)
+      const ad = this.game.getAdapter(id);
+      const adState = this.latestSnapshot.adapters[id];
+      const visual = this.adapterVisuals.get(id);
+      if (!ad || !adState || !visual) return;
+
+      const targetPos = new THREE.Vector3();
+      let alignedOri = alignOrientationToNormal(adState.orientation, { x: 0, y: 1, z: 0 });
+      let targetQuat = orientationToQuaternion(alignedOri);
+
+      if (socketId) {
+        const hoverSock = this.game.getSocket(socketId)!;
+        const n = hoverSock.normal ?? { x: 0, y: 1, z: 0 };
+        alignedOri = alignOrientationToNormal(adState.orientation, n);
+        targetQuat = orientationToQuaternion(alignedOri);
+        targetPos.set(
+          THREE.MathUtils.lerp(hitPos.x, hoverSock.x, 0.58),
+          Math.max(0.44, hoverSock.y + 0.44),
+          THREE.MathUtils.lerp(hitPos.z, hoverSock.z, 0.58)
+        );
+        const preview = this.game.previewAdapterOnSocket(id, hoverSock.id);
+        const offset = preview.wrongOrientation ? 0.28 : 0.01;
+        this.showGhost(
+          `ad:${id}`,
+          () => buildAdapterGhostVisual(ad),
+          new THREE.Vector3(
+            hoverSock.x + n.x * offset,
+            hoverSock.y + n.y * offset,
+            hoverSock.z + n.z * offset
+          ),
+          targetQuat,
+          preview.wouldCollide || preview.wrongOrientation
+        );
+      } else if (adapterId && portId) {
+        const port = this.game.getAdapterPort(adapterId, portId)!;
+        const hostState = this.latestSnapshot.adapters[adapterId]!;
+        const portPose = this.getAdapterPortWorldPose(adapterId, portId)!;
+        const portNormal = getAdapterPortWorldNormal(port, hostState.orientation);
+        alignedOri = alignOrientationToNormal(adState.orientation, portNormal);
+        const alignedQuat = orientationToQuaternion(alignedOri);
+        const preview = this.game.previewAdapterOnAdapter(id, adapterId, portId);
+        const ghostQuat = portPose.isSidewaysOnDesk
+          ? RESTING_SIDEWAYS_QUAT.clone().multiply(alignedQuat)
+          : alignedQuat.clone();
+        targetQuat = ghostQuat;
+        targetPos.set(
+          THREE.MathUtils.lerp(hitPos.x, portPose.pos.x, 0.55),
+          Math.max(0.45, portPose.pos.y + 0.35),
+          THREE.MathUtils.lerp(hitPos.z, portPose.pos.z, 0.55)
+        );
+        const ghostPos = portPose.pos.clone();
+        if (preview.wrongOrientation) {
+          ghostPos.addScaledVector(portPose.outwardNormal, 0.24);
+        }
+        this.showGhost(
+          `ad:${id}`,
+          () => buildAdapterGhostVisual(ad),
+          ghostPos,
+          ghostQuat,
+          preview.wouldCollide || preview.wrongOrientation
+        );
+      } else {
+        targetPos.set(hitPos.x, 0.48, hitPos.z);
+        this.hideGhost();
+      }
+
+      visual.prongsGroup.visible = true;
+      this.adapterTargetPos.set(id, targetPos);
+      this.adapterTargetQuat.set(id, targetQuat);
+
+      const deltaOri = multiplyOrientation(alignedOri, transposeOrientation(adState.orientation));
+      this.syncDraggedAdapterDescendants(id, targetPos, targetQuat, deltaOri);
+    }
+
+    this.updateSocketAndPortHighlights();
+  }
+
+  private finishDrag(): void {
+    if (!this.dragState) return;
+    const { id, kind, hoverSocketId, hoverAdapterId, hoverPortId } = this.dragState;
+    this.dragState = null;
+    this.hideGhost();
+
+    if (kind === 'device') {
+      if (hoverAdapterId && hoverPortId) {
+        this.game.placeDeviceOnAdapter(id, hoverAdapterId, hoverPortId);
+      } else if (hoverSocketId) {
+        this.game.placeDevice(id, hoverSocketId);
+      } else {
+        this.game.unplugDevice(id);
+      }
+    } else {
+      if (hoverAdapterId && hoverPortId) {
+        this.game.placeAdapterOnAdapter(id, hoverAdapterId, hoverPortId);
+      } else if (hoverSocketId) {
+        this.game.placeAdapter(id, hoverSocketId);
+      } else {
+        this.game.unplugAdapter(id);
+      }
+    }
+
+    this.syncFromSnapshot(this.latestSnapshot, false);
+  }
+
+  private bindEvents(): void {
+    const dom = this.renderer.domElement;
+    dom.style.touchAction = 'none';
+
+    dom.addEventListener('pointerdown', this.onPointerDown);
+    dom.addEventListener('contextmenu', this.onContextMenu);
+    window.addEventListener('pointermove', this.onPointerMove);
+    window.addEventListener('pointerup', this.onPointerUp);
+    window.addEventListener('pointercancel', this.onPointerUp);
+    dom.addEventListener('wheel', this.onWheel, { passive: false });
+    window.addEventListener('resize', this.resize);
+    window.addEventListener('orientationchange', this.resize);
+    window.visualViewport?.addEventListener('resize', this.resize);
+    if (typeof ResizeObserver !== 'undefined') {
+      this.resizeObserver = new ResizeObserver(() => this.resize());
+      this.resizeObserver.observe(this.container);
+    }
+  }
+
+  private pickSceneObject(clientX: number, clientY: number): { kind: 'device' | 'adapter'; id: string } | null {
+    const ndc = this.screenToNdc(clientX, clientY);
+    this.raycaster.setFromCamera(ndc, this.camera);
+
+    const pickables: THREE.Object3D[] = [];
+    for (const v of this.plugVisuals.values()) if (v.root.visible) pickables.push(v.root);
+    for (const a of this.adapterVisuals.values()) if (a.root.visible) pickables.push(a.root);
+
+    const hits = this.raycaster
+      .intersectObjects(pickables, true)
+      .filter((h) => !h.object.userData.isOutline);
+
+    if (hits.length === 0) return null;
+
+    type HitMeta = {
+      kind?: string;
+      deviceId?: string;
+      adapterId?: string;
+      isUsbGrabTarget?: boolean;
+    };
+
+    const first = hits[0];
+    const firstData = first.object.userData as HitMeta;
+
+    // Prioritize a hosted USB connector when the ray brushes past its host charger brick's edge/rim!
+    if (firstData.kind === 'adapter' && firstData.adapterId) {
+      for (const h of hits) {
+        if (h.distance - first.distance > 0.72) break;
+        const d = h.object.userData as HitMeta;
+        if (d.deviceId) {
+          const p = this.latestSnapshot.placements[d.deviceId];
+          if (p?.hostAdapterId === firstData.adapterId || d.isUsbGrabTarget) {
+            return { kind: 'device', id: d.deviceId };
+          }
+        }
+      }
+      return { kind: 'adapter', id: firstData.adapterId };
+    }
+
+    if (firstData.deviceId) {
+      return { kind: 'device', id: firstData.deviceId };
+    }
+    return null;
+  }
+
+  private onContextMenu = (e: MouseEvent): void => {
+    e.preventDefault();
+    if (this.interactionLocked || this.latestSnapshot.isCleared) return;
+    const picked = this.pickSceneObject(e.clientX, e.clientY);
+    if (!picked) return;
+    if (picked.kind === 'adapter') this.game.rotateAdapter(picked.id);
+    else this.game.rotateDevice(picked.id);
+  };
+
+  private onPointerDown = (e: PointerEvent): void => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    if (this.cameraTransition) return;
+
+    if (!this.interactionLocked && !this.latestSnapshot.isCleared) {
+      const picked = this.pickSceneObject(e.clientX, e.clientY);
+      if (picked) {
+        const hitPos = this.screenToDragPlane(e.clientX, e.clientY) ?? new THREE.Vector3();
+        this.dragState = {
+          id: picked.id,
+          kind: picked.kind,
+          pointerId: e.pointerId,
+          startClientX: e.clientX,
+          startClientY: e.clientY,
+          isDragging: false,
+          hoverSocketId: null,
+          hoverAdapterId: null,
+          hoverPortId: null,
+          worldPos: hitPos,
+        };
+        return;
+      }
+    }
+
+    this.orbitState = {
+      pointerId: e.pointerId,
+      lastX: e.clientX,
+      lastY: e.clientY,
+    };
+  };
+
+  private onPointerMove = (e: PointerEvent): void => {
+    if (this.dragState && e.pointerId === this.dragState.pointerId) {
+      if (!this.dragState.isDragging) {
+        const dist = Math.hypot(
+          e.clientX - this.dragState.startClientX,
+          e.clientY - this.dragState.startClientY
+        );
+        if (dist >= DRAG_THRESHOLD_PX) {
+          this.dragState.isDragging = true;
+          if (this.dragState.kind === 'adapter') this.game.selectAdapter(this.dragState.id);
+          else this.game.selectDevice(this.dragState.id);
+        }
+      }
+      if (this.dragState.isDragging) {
+        this.hoveredTarget = null;
+        this.renderer.domElement.style.cursor = 'grabbing';
+        this.updateDraggingVisual(e.clientX, e.clientY);
+      }
+      return;
+    }
+
+    if (this.orbitState && e.pointerId === this.orbitState.pointerId) {
+      if (this.cameraTransition) {
+        this.orbitState = null;
+        return;
+      }
+      const dx = e.clientX - this.orbitState.lastX;
+      const dy = e.clientY - this.orbitState.lastY;
+      this.orbitState.lastX = e.clientX;
+      this.orbitState.lastY = e.clientY;
+
+      this.targetAzimuth -= dx * 0.0075;
+      this.targetPolar = THREE.MathUtils.clamp(this.targetPolar - dy * 0.0065, 0.04, 1.48);
+      return;
+    }
+
+    if (!this.interactionLocked && !this.latestSnapshot.isCleared) {
+      const hovered = this.pickSceneObject(e.clientX, e.clientY);
+      this.hoveredTarget = hovered;
+      this.renderer.domElement.style.cursor = hovered ? 'grab' : 'default';
+    } else {
+      this.hoveredTarget = null;
+      this.renderer.domElement.style.cursor = 'default';
+    }
+  };
+
+  private onPointerUp = (e: PointerEvent): void => {
+    if (this.dragState && e.pointerId === this.dragState.pointerId) {
+      this.renderer.domElement.style.cursor = 'default';
+      if (this.dragState.isDragging) {
+        this.finishDrag();
+      } else {
+        const { id, kind } = this.dragState;
+        this.dragState = null;
+        if (kind === 'adapter') this.game.rotateAdapter(id);
+        else this.game.rotateDevice(id);
+      }
+      return;
+    }
+
+    if (this.orbitState && e.pointerId === this.orbitState.pointerId) {
+      this.orbitState = null;
+    }
+  };
+
+  private onWheel = (e: WheelEvent): void => {
+    e.preventDefault();
+    this.targetDistance = THREE.MathUtils.clamp(
+      this.targetDistance + e.deltaY * 0.007,
+      5.0,
+      20.0
+    );
+  };
+
+  public resize = (): void => {
+    const rect = this.container.getBoundingClientRect();
+    const w = Math.max(Math.round(rect.width), 1);
+    const h = Math.max(Math.round(rect.height), 1);
+    this.lastViewportW = w;
+    this.lastViewportH = h;
+    const aspect = w / h;
+    this.camera.aspect = aspect;
+
+    const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
+    const fitByHeight = 3.55 / tanHalfFov;
+    const fitByWidth = 2.52 / (tanHalfFov * aspect);
+    const nextBase = THREE.MathUtils.clamp(Math.max(fitByHeight, fitByWidth), 9.6, 17.5);
+
+    const wasAtBase = Math.abs(this.targetDistance - this.baseDistance) < 0.05;
+    this.baseDistance = nextBase;
+    if (wasAtBase) {
+      this.targetDistance = nextBase;
+      this.currentDistance = nextBase;
+    }
+    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(w, h, false);
+  };
+
+  private updateCameraTransform(immediate = false, nowMs = performance.now()): void {
+    if (this.cameraTransition && !immediate) {
+      const tr = this.cameraTransition;
+      const rawT = THREE.MathUtils.clamp((nowMs - tr.startTime) / tr.durationMs, 0, 1);
+      const t = 1 - Math.pow(1 - rawT, 3);
+
+      this.currentAzimuth = THREE.MathUtils.lerp(tr.fromAzimuth, tr.toAzimuth, t);
+      this.currentPolar = THREE.MathUtils.lerp(tr.fromPolar, tr.toPolar, t);
+      this.currentDistance = THREE.MathUtils.lerp(tr.fromDistance, tr.toDistance, t);
+      this.cameraTarget.lerpVectors(tr.fromTarget, tr.toTarget, t);
+
+      this.targetAzimuth = this.currentAzimuth;
+      this.targetPolar = this.currentPolar;
+      this.targetDistance = this.currentDistance;
+      this.targetCameraTarget.copy(this.cameraTarget);
+
+      if (rawT >= 1) {
+        const done = tr.onComplete;
+        this.cameraTransition = null;
+        if (done) {
+          this.applyCameraPosition();
+          done();
+        }
+      }
+    } else {
+      const k = immediate ? 1 : 0.14;
+      this.currentAzimuth = THREE.MathUtils.lerp(this.currentAzimuth, this.targetAzimuth, k);
+      this.currentPolar = THREE.MathUtils.lerp(this.currentPolar, this.targetPolar, k);
+      this.currentDistance = THREE.MathUtils.lerp(this.currentDistance, this.targetDistance, k);
+      this.cameraTarget.lerp(this.targetCameraTarget, k);
+    }
+
+    this.applyCameraPosition();
+  }
+
+  private applyCameraPosition(): void {
+    const sinP = Math.sin(this.currentPolar);
+    const x = this.cameraTarget.x + this.currentDistance * sinP * Math.sin(this.currentAzimuth);
+    const y = this.cameraTarget.y + this.currentDistance * Math.cos(this.currentPolar);
+    const z = this.cameraTarget.z + this.currentDistance * sinP * Math.cos(this.currentAzimuth);
+
+    this.camera.position.set(x, y, z);
+    this.camera.lookAt(this.cameraTarget);
+  }
+
+  private startLoop(): void {
+    const tick = (now: number): void => {
+      this.rafId = requestAnimationFrame(tick);
+      const cw = Math.round(this.container.clientWidth);
+      const ch = Math.round(this.container.clientHeight);
+      if (cw > 0 && ch > 0 && (cw !== this.lastViewportW || ch !== this.lastViewportH)) {
+        this.resize();
+      }
+      const dtMs = Math.min(now - this.lastFrameTime, 100);
+      this.lastFrameTime = now;
+      this.elapsedClock += dtMs * 0.001;
+
+      this.game.tick(dtMs);
+      this.updateCameraTransform(false, now);
+
+      if (this.onFrameTick) {
+        this.onFrameTick(this.game.getElapsedMs());
+      }
+
+      const smooth = 1 - Math.exp(-dtMs * 0.02);
+      const dragSmooth = 1 - Math.exp(-dtMs * 0.036);
+      const snap = this.latestSnapshot;
+      let anyTransformMoved = Boolean(this.dragState?.isDragging || this.demoDrag || this.popAnim.size > 0);
+
+      for (const [adapterId, visual] of this.adapterVisuals.entries()) {
+        const isDragged = this.isEntityInActiveDragSubtree('adapter', adapterId);
+        const alpha = isDragged ? dragSmooth : smooth;
+        const tPos = this.adapterTargetPos.get(adapterId);
+        const tQuat = this.adapterTargetQuat.get(adapterId);
+
+        if (tPos && visual.root.position.distanceToSquared(tPos) > 1e-6) {
+          visual.root.position.lerp(tPos, alpha);
+          anyTransformMoved = true;
+        }
+        if (tQuat && visual.root.quaternion.angleTo(tQuat) > 1e-4) {
+          visual.root.quaternion.slerp(tQuat, alpha);
+          anyTransformMoved = true;
+        }
+
+        const ev = snap.evaluation.adapters[adapterId];
+        const isConflict =
+          !isDragged && (ev?.status === 'conflict' || ev?.status === 'wrong_orientation');
+        const isDemoHi =
+          this.demoHighlight?.kind === 'adapter' && this.demoHighlight.id === adapterId;
+        const isHovered =
+          !isDragged &&
+          this.hoveredTarget?.kind === 'adapter' &&
+          this.hoveredTarget.id === adapterId;
+        if (isConflict) visual.setHighlight('conflict', this.elapsedClock);
+        else if (isDragged || isDemoHi) visual.setHighlight('selected', this.elapsedClock);
+        else if (isHovered) visual.setHighlight('hover', this.elapsedClock);
+        else visual.setHighlight('none', 0);
+
+        const popKey = `adapter:${adapterId}`;
+        const pop = this.popAnim.get(popKey);
+        if (pop !== undefined && pop > 0) {
+          const nextPop = Math.max(0, pop - dtMs * 0.0055);
+          this.popAnim.set(popKey, nextPop);
+          const bounce = 1 + Math.sin(nextPop * Math.PI) * 0.09;
+          visual.root.scale.set(bounce, (1 / bounce) * 0.5 + 0.5, bounce);
+          if (nextPop === 0) {
+            visual.root.scale.setScalar(1);
+            this.popAnim.delete(popKey);
+          }
+        }
+      }
+
+      for (const [deviceId, visual] of this.plugVisuals.entries()) {
+        if (!visual.root.visible) continue;
+        const isDragged = this.isEntityInActiveDragSubtree('device', deviceId);
+        const alpha = isDragged ? dragSmooth : smooth;
+        const tPos = this.plugTargetPos.get(deviceId);
+        const tQuat = this.plugTargetQuat.get(deviceId);
+
+        if (tPos && visual.root.position.distanceToSquared(tPos) > 1e-6) {
+          visual.root.position.lerp(tPos, alpha);
+          anyTransformMoved = true;
+        }
+        if (tQuat && visual.root.quaternion.angleTo(tQuat) > 1e-4) {
+          visual.root.quaternion.slerp(tQuat, alpha);
+          anyTransformMoved = true;
+        }
+
+        const evalItem = snap.evaluation.devices[deviceId];
+        const isConflict =
+          !isDragged &&
+          (evalItem?.status === 'conflict' ||
+            evalItem?.status === 'wrong_orientation' ||
+            evalItem?.status === 'underpowered');
+
+        const isDemoHi =
+          this.demoHighlight?.kind === 'device' && this.demoHighlight.id === deviceId;
+        const isHovered =
+          !isDragged &&
+          this.hoveredTarget?.kind === 'device' &&
+          this.hoveredTarget.id === deviceId;
+        if (isConflict) visual.setHighlight('conflict', this.elapsedClock);
+        else if (isDragged || isDemoHi) visual.setHighlight('selected', this.elapsedClock);
+        else if (isHovered) visual.setHighlight('hover', this.elapsedClock);
+        else visual.setHighlight('none', 0);
+
+        const popKey = `device:${deviceId}`;
+        const pop = this.popAnim.get(popKey);
+        if (pop !== undefined && pop > 0) {
+          const nextPop = Math.max(0, pop - dtMs * 0.0055);
+          this.popAnim.set(popKey, nextPop);
+          const bounce = 1 + Math.sin(nextPop * Math.PI) * 0.09;
+          visual.root.scale.set(bounce, (1 / bounce) * 0.5 + 0.5, bounce);
+          if (nextPop === 0) {
+            visual.root.scale.setScalar(1);
+            this.popAnim.delete(popKey);
+          }
+        }
+      }
+
+      if (anyTransformMoved) {
+        this.renderer.shadowMap.needsUpdate = true;
+      }
+      this.renderer.render(this.scene, this.camera);
+    };
+
+    this.rafId = requestAnimationFrame(tick);
+  }
+
+  public dispose(): void {
+    cancelAnimationFrame(this.rafId);
+    const dom = this.renderer.domElement;
+    dom.removeEventListener('pointerdown', this.onPointerDown);
+    dom.removeEventListener('contextmenu', this.onContextMenu);
+    window.removeEventListener('pointermove', this.onPointerMove);
+    window.removeEventListener('pointerup', this.onPointerUp);
+    window.removeEventListener('pointercancel', this.onPointerUp);
+    dom.removeEventListener('wheel', this.onWheel);
+    window.removeEventListener('resize', this.resize);
+    window.removeEventListener('orientationchange', this.resize);
+    window.visualViewport?.removeEventListener('resize', this.resize);
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = null;
+
+    this.hideGhost();
+    for (const v of this.plugVisuals.values()) v.dispose();
+    for (const a of this.adapterVisuals.values()) a.dispose();
+    this.renderer.dispose();
+  }
+}

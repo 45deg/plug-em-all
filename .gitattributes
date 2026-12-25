@@ -1,0 +1,9 @@
+# Normalize all text files to LF so Windows Git never warns about LF/CRLF conversion
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.woff2 binary

@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <title>Plug 'Em All — 全部挿したい！</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="app" class="app-shell">
+      <div class="game-frame">
+        <!-- 3D WebGL Viewport (100% pure direct-manipulation play area) -->
+        <div id="viewport" class="viewport"></div>
+
+        <!-- Minimal Top HUD (hidden on Title Screen) -->
+        <header class="hud-top hidden" id="hud-top">
+          <div class="hud-bar">
+            <div class="hud-left">
+              <span class="stage-badge" id="stage-badge">STAGE 1</span>
+              <span class="power-pill" id="power-pill">
+                <span>⚡</span>
+                <span id="power-count">0 / 5</span>
+              </span>
+            </div>
+
+            <div class="hud-center">
+              <div class="timer-pill" id="timer-pill">
+                <span class="timer-dot"></span>
+                <span class="timer-value" id="timer-value">00:00.00</span>
+              </div>
+              <div class="moves-pill" id="moves-pill" title="参考手数（ドラッグ＋タップ回数）">
+                <span>👆</span>
+                <span class="moves-value" id="moves-value">0手</span>
+              </div>
+            </div>
+
+            <div class="tool-buttons">
+              <button type="button" class="icon-btn" id="btn-reset" title="リスタート (Esc)">↺</button>
+              <button type="button" class="icon-btn" id="btn-camera" title="視点を戻す">🎥</button>
+              <button type="button" class="icon-btn" id="btn-mute" title="音声オン/オフ">🔊</button>
+              <button type="button" class="icon-btn" id="btn-home" title="タイトル画面へ">🏠</button>
+            </div>
+          </div>
+
+          <!-- Appears ONLY when a physical mismatch or collision occurs -->
+          <div class="status-banner hidden" id="status-banner"></div>
+        </header>
+
+        <!-- Title Screen Overlay -->
+        <div class="title-overlay" id="title-overlay">
+          <div class="title-card">
+            <div class="title-top-row">
+              <div class="title-kicker" id="title-kicker">3D POWER STRIP PUZZLE</div>
+              <div class="lang-toggle" role="group" aria-label="Language">
+                <button type="button" class="lang-btn active" id="btn-lang-ja" data-lang="ja">JP</button>
+                <button type="button" class="lang-btn" id="btn-lang-en" data-lang="en">EN</button>
+              </div>
+            </div>
+
+            <div class="title-brand">
+              <h1 class="title-logo">PLUG 'EM ALL</h1>
+              <div class="title-jp-subtitle" id="title-jp-subtitle">全部挿したい！</div>
+              <div class="title-progress-pill" id="title-progress-pill">CLEAR 0 / 1</div>
+            </div>
+
+            <div class="stage-list" id="title-stage-list"></div>
+
+            <div class="title-actions">
+              <button type="button" class="primary-btn title-play-btn" id="btn-title-play">
+                ▶ スタート
+              </button>
+              <button type="button" class="secondary-btn title-tutorial-btn" id="btn-title-tutorial">
+                📖 チュートリアル
+              </button>
+            </div>
+
+            <div class="title-hint" id="title-hint">
+              ドラッグで挿抜 ・ タップで90°回転 ・ 空白ドラッグで視点回転
+            </div>
+          </div>
+        </div>
+
+        <!-- 3-2-1-GO Countdown Overlay -->
+        <div class="countdown-overlay hidden" id="countdown-overlay" aria-live="assertive">
+          <div class="countdown-text" id="countdown-text">3</div>
+        </div>
+
+        <!-- Live-3D Animated Tutorial Cursor & Bottom Card -->
+        <div class="tutorial-ripple hidden" id="tutorial-ripple"></div>
+        <div class="tutorial-cursor hidden" id="tutorial-cursor" aria-hidden="true">
+          <svg viewBox="0 0 36 36" width="36" height="36" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path
+              d="M18 3.5C16.35 3.5 15 4.85 15 6.5V16.8L12.6 15.1C11.35 14.2 9.6 14.45 8.7 15.7C7.95 16.75 8.1 18.2 9.05 19.05L15.4 25.1C17.1 26.7 19.35 27.6 21.7 27.6H23.2C26.7 27.6 29.5 24.8 29.5 21.3V15.4C29.5 13.85 28.25 12.6 26.7 12.6C26.15 12.6 25.65 12.75 25.2 13.05C24.9 11.75 23.75 10.8 22.35 10.8C21.75 10.8 21.2 11 20.75 11.35C20.5 10.75 20.15 10.25 19.65 9.95V6.5C19.65 4.85 18.3 3.5 18 3.5Z"
+              fill="#ffffff"
+              stroke="#0f172a"
+              stroke-width="2.2"
+              stroke-linejoin="round"
+            />
+            <circle cx="17.3" cy="6.5" r="1.4" fill="#0284c7" />
+          </svg>
+        </div>
+
+        <div class="tutorial-panel hidden" id="tutorial-panel">
+          <div class="tutorial-top-row">
+            <span class="tutorial-step-badge" id="tutorial-step-badge">1 / 5  ドラッグ</span>
+            <div class="tutorial-dots" id="tutorial-dots"></div>
+          </div>
+          <div class="tutorial-title" id="tutorial-title">ドラッグして挿し込む</div>
+          <div class="tutorial-desc" id="tutorial-desc">
+            プラグを掴んで、対応するコンセントやUSB口へドロップ！
+          </div>
+          <div class="tutorial-controls">
+            <div class="tutorial-nav-group">
+              <button type="button" class="tut-btn" id="btn-tut-prev" title="前へ">◀</button>
+              <button type="button" class="tut-btn" id="btn-tut-replay">↺ もう一度</button>
+              <button type="button" class="tut-btn" id="btn-tut-next" title="次へ">▶</button>
+            </div>
+            <div class="tutorial-exit-group">
+              <button type="button" class="tut-btn tut-play-btn" id="btn-tut-play">▶ プレイする</button>
+              <button type="button" class="tut-btn" id="btn-tut-home" title="タイトル">🏠</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tutorial Complete Modal -->
+        <div class="result-overlay hidden" id="tutorial-complete-overlay">
+          <div class="tutorial-complete-card">
+            <div class="result-kicker" id="tut-done-kicker">TUTORIAL COMPLETE!</div>
+            <h2 class="tut-done-heading" id="tut-done-heading">チュートリアル完了！</h2>
+            <p class="tut-done-desc" id="tut-done-desc">
+              基本操作はバッチリです！さっそく全部挿してみましょう。
+            </p>
+            <div class="tut-done-actions">
+              <button type="button" class="primary-btn" id="btn-tut-done-title">
+                🏠 タイトルに戻る
+              </button>
+              <button type="button" class="secondary-btn" id="btn-tut-done-replay">
+                ↺ もう一度
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Floating Return-to-Result Pill (when inspecting cleared board) -->
+        <button type="button" class="inspect-return-btn hidden" id="btn-return-result">
+          🏆 リザルトへ
+        </button>
+
+        <!-- Stage Clear Overlay -->
+        <div class="result-overlay hidden" id="result-overlay">
+          <div class="result-card">
+            <div class="result-kicker" id="result-kicker">ALL PLUGGED IN!</div>
+            <h2 class="result-heading" id="result-heading">STAGE 1 CLEAR</h2>
+
+            <div class="result-score-row">
+              <div class="rank-badge" id="result-rank">S</div>
+              <div class="result-time-block">
+                <div class="result-time-header">
+                  <span class="result-time-label" id="result-time-label">CLEAR TIME</span>
+                  <span class="new-best-badge hidden" id="result-new-best">🏆 NEW BEST!</span>
+                </div>
+                <div class="result-score-total" id="result-time">00:12.34</div>
+                <div class="result-best-sub" id="result-best-sub"></div>
+              </div>
+            </div>
+
+            <div class="result-ref-row">
+              <span class="ref-label" id="result-ref-label">参考手数</span>
+              <span class="ref-value" id="result-moves">5手</span>
+              <span class="ref-detail" id="result-moves-detail">(ドラッグ 5 / タップ 0)</span>
+            </div>
+
+            <div class="bonus-row" id="result-bonuses"></div>
+
+            <div class="snapshot-wrap">
+              <img id="result-snapshot" class="result-snapshot" alt="Clear board snapshot" />
+            </div>
+
+            <!-- 1-Click SNS Share Bar -->
+            <div class="share-section">
+              <div class="share-label" id="share-label">結果をシェア</div>
+              <div class="share-row">
+                <button type="button" class="share-btn share-x" id="btn-share-x" title="X">
+                  𝕏
+                </button>
+                <button type="button" class="share-btn share-bsky" id="btn-share-bsky" title="Bluesky">
+                  Bluesky
+                </button>
+                <button type="button" class="share-btn share-threads" id="btn-share-threads" title="Threads">
+                  Threads
+                </button>
+                <button type="button" class="share-btn share-line" id="btn-share-line" title="LINE">
+                  LINE
+                </button>
+                <button type="button" class="share-btn share-copy" id="btn-share-copy">
+                  📋 コピー
+                </button>
+              </div>
+            </div>
+
+            <div class="result-actions">
+              <button type="button" class="primary-btn" id="btn-retry">
+                ⚡ もう一度挑戦
+              </button>
+              <div class="result-secondary-row result-secondary-3">
+                <button type="button" class="secondary-btn" id="btn-download-shot">
+                  📸 保存
+                </button>
+                <button type="button" class="secondary-btn" id="btn-inspect">
+                  👀 盤面
+                </button>
+                <button type="button" class="secondary-btn" id="btn-result-title">
+                  🏠 タイトル
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

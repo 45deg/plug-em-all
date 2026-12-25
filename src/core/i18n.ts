@@ -1,0 +1,338 @@
+import { formatTimeMs } from './gameState';
+import type { StorageLike } from './storage';
+import type { ClearRank, StageDefinition } from './types';
+
+export type Language = 'ja' | 'en';
+
+export const LANG_STORAGE_KEY = 'plug-em-all.lang.v1';
+
+function getDefaultStorage(): StorageLike | null {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      return window.localStorage;
+    }
+  } catch {
+    // Ignore restricted storage errors
+  }
+  return null;
+}
+
+export function loadLanguage(
+  storage: StorageLike | null = getDefaultStorage(),
+  navigatorLang?: string
+): Language {
+  if (storage) {
+    try {
+      const saved = storage.getItem(LANG_STORAGE_KEY);
+      if (saved === 'ja' || saved === 'en') return saved;
+    } catch {
+      // Ignore
+    }
+  }
+  const browserLang =
+    navigatorLang ?? (typeof navigator !== 'undefined' ? navigator.language : 'ja');
+  return browserLang.toLowerCase().startsWith('ja') ? 'ja' : 'en';
+}
+
+export function saveLanguage(
+  lang: Language,
+  storage: StorageLike | null = getDefaultStorage()
+): void {
+  if (!storage) return;
+  try {
+    storage.setItem(LANG_STORAGE_KEY, lang);
+  } catch {
+    // Ignore
+  }
+}
+
+export interface TutorialStepCopy {
+  badge: string;
+  title: string;
+  desc: string;
+}
+
+export interface UIStrings {
+  pageTitle: string;
+  titleKicker: string;
+  titleSubtitle: string;
+  playButton: string;
+  tutorialButton: string;
+  tutorialHeader: string;
+  tutorialReplay: string;
+  tutorialPlayNow: string;
+  tutorialDoneKicker: string;
+  tutorialDoneHeading: string;
+  tutorialDoneDesc: string;
+  tutorialDoneReplay: string;
+  tutorialDoneTitle: string;
+  tutorialSteps: TutorialStepCopy[];
+  titleHint: string;
+  notCleared: string;
+  bestTimeLabel: string;
+  clearCount: (count: number) => string;
+  refMovesShort: (moves: number) => string;
+  hudMoves: (moves: number) => string;
+  hudMovesTooltip: string;
+  resetTooltip: string;
+  cameraTooltip: string;
+  muteTooltip: string;
+  homeTooltip: string;
+  returnResult: string;
+  resultKicker: string;
+  stageClearHeading: (num: number) => string;
+  clearTimeLabel: string;
+  newBestBadge: string;
+  newBestImproved: (diffFormatted: string) => string;
+  firstClearSaved: string;
+  bestSub: (bestFormatted: string) => string;
+  refMovesLabel: string;
+  movesDetail: (drags: number, taps: number) => string;
+  bonusNoMistake: string;
+  bonusNoReset: string;
+  bonusDirectUsb: (count: number) => string;
+  shareLabel: string;
+  copyLabel: string;
+  copiedLabel: string;
+  retryBtn: string;
+  saveShotBtn: string;
+  inspectBtn: string;
+  titleBtn: string;
+  defaultConflict: string;
+}
+
+const STRINGS: Record<Language, UIStrings> = {
+  ja: {
+    pageTitle: "Plug 'Em All — 全部挿したい！",
+    titleKicker: '3D POWER STRIP PUZZLE',
+    titleSubtitle: '全部挿したい！',
+    playButton: '▶ スタート',
+    tutorialButton: '📖 チュートリアル',
+    tutorialHeader: 'TUTORIAL',
+    tutorialReplay: '↺ もう一度',
+    tutorialPlayNow: '▶ プレイする',
+    tutorialDoneKicker: 'TUTORIAL COMPLETE!',
+    tutorialDoneHeading: 'チュートリアル完了！',
+    tutorialDoneDesc: '基本操作はバッチリです！さっそく全部挿してみましょう。',
+    tutorialDoneReplay: '↺ もう一度',
+    tutorialDoneTitle: '🏠 タイトルに戻る',
+    tutorialSteps: [
+      {
+        badge: '1 / 5  ドラッグ',
+        title: 'ドラッグして挿し込む',
+        desc: 'プラグを掴んで、対応するコンセントやUSB口へドロップ！',
+      },
+      {
+        badge: '2 / 5  干渉チェック',
+        title: 'ぶつかると赤く警告',
+        desc: 'スイッチや隣のプラグ・ケーブルに当たるとNG。空いている穴へ逃がそう！',
+      },
+      {
+        badge: '3 / 5  タップ回転',
+        title: 'タップで90°ずつ回転',
+        desc: 'プラグをタップすると90°回転！向きを180°変えるだけで干渉を避けられることも。',
+      },
+      {
+        badge: '4 / 5  USB & 充電器',
+        title: 'USBの引き抜き・裏表・付け替え',
+        desc: 'USBコネクタだけ抜いて直挿しや別充電器への付け替えOK！裏表が逆ならタップで反転。',
+      },
+      {
+        badge: '5 / 5  視点 & リセット',
+        title: '視点回転と ↺ リセット',
+        desc: '空白ドラッグで見やすく回転！やり直したい時は右上の ↺（またはEsc）を押そう。',
+      },
+    ],
+    titleHint: 'ドラッグで挿抜 ・ タップで90°回転 ・ 空白ドラッグで視点回転',
+    notCleared: '未クリア',
+    bestTimeLabel: 'BEST TIME',
+    clearCount: (n) => `CLEAR (${n}回)`,
+    refMovesShort: (m) => `参考 ${m}手`,
+    hudMoves: (m) => `${m}手`,
+    hudMovesTooltip: '参考手数（ドラッグ＋タップ回数）',
+    resetTooltip: 'リスタート (Esc)',
+    cameraTooltip: '視点を戻す',
+    muteTooltip: '音声オン/オフ',
+    homeTooltip: 'タイトル画面へ',
+    returnResult: '🏆 リザルトへ',
+    resultKicker: 'ALL PLUGGED IN!',
+    stageClearHeading: (num) => `STAGE ${num} CLEAR`,
+    clearTimeLabel: 'CLEAR TIME',
+    newBestBadge: '🏆 NEW BEST!',
+    newBestImproved: (diff) => `自己ベスト更新！ (-${diff})`,
+    firstClearSaved: '初クリア記録を保存しました',
+    bestSub: (best) => `BEST ${best}`,
+    refMovesLabel: '参考手数',
+    movesDetail: (drags, taps) => `(ドラッグ ${drags} / タップ ${taps})`,
+    bonusNoMistake: '✨ ミスゼロ',
+    bonusNoReset: '🔥 ノーリセット',
+    bonusDirectUsb: (c) => `🔌 USB直挿し ×${c}`,
+    shareLabel: '結果をシェア',
+    copyLabel: '📋 コピー',
+    copiedLabel: '✓ コピー済',
+    retryBtn: '⚡ もう一度挑戦',
+    saveShotBtn: '📸 保存',
+    inspectBtn: '👀 盤面',
+    titleBtn: '🏠 タイトル',
+    defaultConflict: '物理的に干渉しています',
+  },
+  en: {
+    pageTitle: "Plug 'Em All — 3D Power Strip Puzzle",
+    titleKicker: '3D POWER STRIP PUZZLE',
+    titleSubtitle: '',
+    playButton: '▶ PLAY',
+    tutorialButton: '📖 Tutorial',
+    tutorialHeader: 'TUTORIAL',
+    tutorialReplay: '↺ Replay',
+    tutorialPlayNow: '▶ Play Now',
+    tutorialDoneKicker: 'TUTORIAL COMPLETE!',
+    tutorialDoneHeading: 'Tutorial Complete!',
+    tutorialDoneDesc: "You've got the basics down — ready to plug 'em all in!",
+    tutorialDoneReplay: '↺ Replay',
+    tutorialDoneTitle: '🏠 Back to Title',
+    tutorialSteps: [
+      {
+        badge: '1 / 5  DRAG',
+        title: 'Drag & Drop to Plug In',
+        desc: 'Grab any plug and drop it onto a matching AC outlet or USB port!',
+      },
+      {
+        badge: '2 / 5  COLLISION',
+        title: 'Avoid Physical Interference',
+        desc: 'Red glow means it hits a switch, plug, or cable. Move it to a clear spot!',
+      },
+      {
+        badge: '3 / 5  TAP ROTATE',
+        title: 'Tap to Rotate 90°',
+        desc: 'Tap a plug to spin it 90°. Flipping an offset brick 180° often clears tight spaces!',
+      },
+      {
+        badge: '4 / 5  USB & CHARGERS',
+        title: 'Unplug, Flip & Reuse USB Bricks',
+        desc: 'Pull just the USB connector to plug directly or swap bricks! Tap twice if upside-down.',
+      },
+      {
+        badge: '5 / 5  ORBIT & RESET',
+        title: 'Camera Orbit & ↺ Reset',
+        desc: 'Drag empty space to orbit the view. Hit ↺ (or Esc) anytime to restart cleanly!',
+      },
+    ],
+    titleHint: 'Drag to plug/unplug · Tap to rotate 90° · Drag empty space to orbit',
+    notCleared: 'Not Cleared',
+    bestTimeLabel: 'BEST TIME',
+    clearCount: (n) => `CLEARED (${n}x)`,
+    refMovesShort: (m) => `${m} moves`,
+    hudMoves: (m) => `${m}m`,
+    hudMovesTooltip: 'Reference moves (drags + taps)',
+    resetTooltip: 'Restart (Esc)',
+    cameraTooltip: 'Reset Camera',
+    muteTooltip: 'Toggle Sound',
+    homeTooltip: 'Title Screen',
+    returnResult: '🏆 Results',
+    resultKicker: 'ALL PLUGGED IN!',
+    stageClearHeading: (num) => `STAGE ${num} CLEAR`,
+    clearTimeLabel: 'CLEAR TIME',
+    newBestBadge: '🏆 NEW BEST!',
+    newBestImproved: (diff) => `New Personal Best! (-${diff})`,
+    firstClearSaved: 'First clear saved!',
+    bestSub: (best) => `BEST ${best}`,
+    refMovesLabel: 'Moves (ref)',
+    movesDetail: (drags, taps) => `(${drags} drags / ${taps} taps)`,
+    bonusNoMistake: '✨ No Mistakes',
+    bonusNoReset: '🔥 No Resets',
+    bonusDirectUsb: (c) => `🔌 Direct USB ×${c}`,
+    shareLabel: 'SHARE RESULT',
+    copyLabel: '📋 Copy',
+    copiedLabel: '✓ Copied!',
+    retryBtn: '⚡ Play Again',
+    saveShotBtn: '📸 Save',
+    inspectBtn: '👀 Board',
+    titleBtn: '🏠 Title',
+    defaultConflict: 'Physical interference detected',
+  },
+};
+
+export function getStrings(lang: Language): UIStrings {
+  return STRINGS[lang];
+}
+
+export function getStageDisplayTitle(stage: StageDefinition, lang: Language): string {
+  if (lang === 'en' && stage.titleEn) return stage.titleEn;
+  return stage.title;
+}
+
+/** Localize GameStateManager warning reasons cleanly for EN mode. */
+export function localizeWarningReason(reason: string | undefined, lang: Language): string {
+  if (!reason) return STRINGS[lang].defaultConflict;
+  if (lang === 'ja') return reason;
+
+  if (reason.includes('USB-Aの裏表')) return 'USB-A is upside down! Tap to flip it.';
+  if (reason.includes('USB-Aの向き')) return 'USB-A orientation mismatch! Tap to rotate.';
+  if (reason.includes('アース穴がありません')) return '2-pin outlet only (no ground hole).';
+  if (reason.includes('3ピンの向き')) return '3-pin mismatch! Align with the ground hole.';
+  if (reason.includes('プラグの向き') || reason.includes('ピンの向き')) {
+    return 'Pin orientation mismatch! Tap to rotate.';
+  }
+  if (reason.includes('主電源スイッチ')) return 'Colliding with the power switch!';
+  if (reason.includes('机の天板')) return 'Hitting the desk surface!';
+  if (reason.includes('電源タップ本体')) return 'Colliding with the power strip body!';
+  if (reason.includes('隣のプラグ')) return 'Colliding with a neighboring plug or cable!';
+  if (reason.includes('出力不足')) return 'Insufficient wattage for this device!';
+  if (reason.includes('端子形状')) return 'Incompatible port type!';
+  if (reason.includes('AC')) return 'Plug into an AC outlet!';
+  return STRINGS.en.defaultConflict;
+}
+
+export interface SharePayload {
+  stage: StageDefinition;
+  clearTimeMs: number;
+  rank: ClearRank;
+  moveCount: number;
+  isNewBest: boolean;
+  lang: Language;
+  gameUrl: string;
+}
+
+export type SharePlatform = 'x' | 'bluesky' | 'threads' | 'line';
+
+/** Build crisp localized share text (without trailing URL for intents that take `url` separately). */
+export function buildShareMessage(payload: SharePayload): string {
+  const timeStr = formatTimeMs(payload.clearTimeMs);
+  const title = getStageDisplayTitle(payload.stage, payload.lang);
+  if (payload.lang === 'en') {
+    const bestTag = payload.isNewBest ? ' 🏆NEW BEST!' : '';
+    return `Plug 'Em All ⚡ ${title} cleared!\nRank ${payload.rank} | ⏱ ${timeStr}${bestTag} (${payload.moveCount} moves)\n#PlugEmAll`;
+  }
+  const bestTag = payload.isNewBest ? ' 🏆自己ベスト!' : '';
+  return `Plug 'Em All「全部挿したい！」⚡ ${title} クリア！\nランク${payload.rank}｜⏱ ${timeStr}${bestTag}（参考 ${payload.moveCount}手）\n#PlugEmAll #全部挿したい`;
+}
+
+/** Build full clipboard share text including the clickable game URL. */
+export function buildClipboardShareText(payload: SharePayload): string {
+  return `${buildShareMessage(payload)}\n${payload.gameUrl}`;
+}
+
+/** Build 1-click web intent URL for X, Bluesky, Threads, or LINE. */
+export function buildShareIntentUrl(platform: SharePlatform, payload: SharePayload): string {
+  const msg = buildShareMessage(payload);
+  const fullWithUrl = `${msg}\n${payload.gameUrl}`;
+
+  switch (platform) {
+    case 'x': {
+      const params = new URLSearchParams({ text: msg, url: payload.gameUrl });
+      return `https://twitter.com/intent/tweet?${params.toString()}`;
+    }
+    case 'bluesky': {
+      const params = new URLSearchParams({ text: fullWithUrl });
+      return `https://bsky.app/intent/compose?${params.toString()}`;
+    }
+    case 'threads': {
+      const params = new URLSearchParams({ text: fullWithUrl });
+      return `https://www.threads.net/intent/post?${params.toString()}`;
+    }
+    case 'line': {
+      const params = new URLSearchParams({ text: fullWithUrl });
+      return `https://line.me/R/share?${params.toString()}`;
+    }
+  }
+}

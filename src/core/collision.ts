@@ -1,0 +1,230 @@
+import {
+  applyOrientation,
+  buildSocketBaseOrientation,
+  localBoxToWorldBox3D,
+  multiplyOrientation,
+  type Orientation3D,
+} from './orientation';
+import type {
+  AdapterDefinition,
+  AdapterPortDefinition,
+  Box3D,
+  CableExit,
+  DeviceDefinition,
+  DevicePlacementState,
+  LocalBox,
+  ObstacleBox,
+  PlugVariant,
+  PortType,
+  PowerStripDefinition,
+  SocketDefinition,
+  Vec3,
+} from './types';
+
+/** Small tolerance so exact face-touching does not trigger false overlap. */
+export const COLLISION_EPSILON = 0.015;
+
+export const DEFAULT_CABLE_SOLID_LENGTH = 1.6;
+export const DEFAULT_CABLE_FADE_LENGTH = 0.75;
+export const DEFAULT_CABLE_RADIUS = 0.055;
+
+/** Resolve the solid (collidable) and fade (visual-only) lengths of a cable exit. */
+export function resolveCableMetrics(cableExit: CableExit): {
+  solidLength: number;
+  fadeLength: number;
+  radius: number;
+  collidable: boolean;
+} {
+  const solidLength = cableExit.solidLength ?? cableExit.length ?? DEFAULT_CABLE_SOLID_LENGTH;
+  const fadeLength = cableExit.fadeLength ?? DEFAULT_CABLE_FADE_LENGTH;
+  const radius = cableExit.radius ?? DEFAULT_CABLE_RADIUS;
+  const collidable = cableExit.collidable !== false && solidLength > 0.01;
+  return { solidLength, fadeLength, radius, collidable };
+}
+
+/** Build the local-space axis-aligned box for the solid collidable portion of a straight cable. */
+export function getCableLocalBox(cableExit: CableExit): LocalBox | null {
+  const { solidLength, radius, collidable } = resolveCableMetrics(cableExit);
+  if (!collidable) return null;
+
+  const mag = Math.hypot(cableExit.dirX, cableExit.dirY, cableExit.dirZ);
+  if (mag < 1e-6) return null;
+  const dx = cableExit.dirX / mag;
+  const dy = cableExit.dirY / mag;
+  const dz = cableExit.dirZ / mag;
+
+  const thickness = radius * 2;
+  const w = Math.abs(dx) > 0.5 ? solidLength : thickness;
+  const h = Math.abs(dy) > 0.5 ? solidLength : thickness;
+  const d = Math.abs(dz) > 0.5 ? solidLength : thickness;
+
+  return {
+    cx: cableExit.x + dx * (solidLength / 2),
+    cy: cableExit.y + dy * (solidLength / 2),
+    cz: cableExit.z + dz * (solidLength / 2),
+    w,
+    h,
+    d,
+    part: 'cable',
+    collidable: true,
+  };
+}
+
+/** Get all collidable world-space 3D boxes (body + strain relief + solid cable segment) for a plug variant. */
+export function getPlugWorldBoxes(
+  variant: PlugVariant,
+  anchor: Vec3,
+  orientation: Orientation3D
+): Box3D[] {
+  const result: Box3D[] = [];
+  for (const box of variant.boxes) {
+    if (box.collidable === false) continue;
+    result.push(localBoxToWorldBox3D(box, anchor, orientation));
+  }
+  const cableBox = getCableLocalBox(variant.cableExit);
+  if (cableBox) {
+    result.push(localBoxToWorldBox3D(cableBox, anchor, orientation));
+  }
+  return result;
+}
+
+/** Get collidable world-space boxes for an AC adapter brick at an anchor & 3D orientation. */
+export function getAdapterWorldBoxes(
+  adapter: AdapterDefinition,
+  anchor: Vec3,
+  orientation: Orientation3D
+): Box3D[] {
+  const result: Box3D[] = [];
+  for (const box of adapter.boxes) {
+    if (box.collidable === false) continue;
+    result.push(localBoxToWorldBox3D(box, anchor, orientation));
+  }
+  return result;
+}
+
+/** Compute the world-space insertion point of a specific port on an adapter brick. */
+export function getAdapterPortWorldAnchor(
+  port: AdapterPortDefinition,
+  brickAnchor: Vec3,
+  brickOrientation: Orientation3D
+): Vec3 {
+  const off = applyOrientation(brickOrientation, port.localOffset);
+  return {
+    x: brickAnchor.x + off.x,
+    y: brickAnchor.y + off.y,
+    z: brickAnchor.z + off.z,
+  };
+}
+
+/** Compute the world-space outward normal of a specific port on an adapter brick. */
+export function getAdapterPortWorldNormal(
+  port: AdapterPortDefinition,
+  brickOrientation: Orientation3D
+): Vec3 {
+  return applyOrientation(brickOrientation, port.normal ?? { x: 0, y: 1, z: 0 });
+}
+
+/** Compute the exact reference Orientation3D expected by a specific port on an adapter brick. */
+export function getAdapterPortExpectedOrientation(
+  port: AdapterPortDefinition,
+  brickOrientation: Orientation3D
+): Orientation3D {
+  const localPortBase = buildSocketBaseOrientation(
+    port.normal ?? { x: 0, y: 1, z: 0 },
+    port.baseRotation ?? 0
+  );
+  return multiplyOrientation(brickOrientation, localPortBase);
+}
+
+/**
+ * Return implicit physical environment obstacles for a power strip:
+ * 1. The power strip's own chassis body (prevents plugs/cables piercing into the strip housing).
+ * 2. The desk tabletop surface (prevents downward-protruding plugs/cables penetrating the desk).
+ */
+export function getStripEnvironmentObstacles(strip: PowerStripDefinition): ObstacleBox[] {
+  const deskY = strip.deskY ?? -strip.height;
+  return [
+    {
+      id: '__strip-body__',
+      label: '電源タップ本体',
+      box: {
+        minX: strip.centerX - strip.width / 2,
+        maxX: strip.centerX + strip.width / 2,
+        minY: -strip.height,
+        maxY: 0,
+        minZ: strip.centerZ - strip.depth / 2,
+        maxZ: strip.centerZ + strip.depth / 2,
+      },
+    },
+    {
+      id: '__desk-surface__',
+      label: '机の天板',
+      box: {
+        minX: -50,
+        maxX: 50,
+        minY: deskY - 10,
+        maxY: deskY,
+        minZ: -50,
+        maxZ: 50,
+      },
+    },
+  ];
+}
+
+/** Return ALL obstacles for a strip (explicit stage obstacles + strip body + desk surface). */
+export function getAllStripObstacles(strip: PowerStripDefinition): ObstacleBox[] {
+  return [...strip.obstacles, ...getStripEnvironmentObstacles(strip)];
+}
+
+/** Exact 3D AABB overlap test with epsilon shrink so touching edges do not collide. */
+export function boxesIntersect(a: Box3D, b: Box3D, epsilon = COLLISION_EPSILON): boolean {
+  return (
+    a.minX < b.maxX - epsilon &&
+    a.maxX > b.minX + epsilon &&
+    a.minY < b.maxY - epsilon &&
+    a.maxY > b.minY + epsilon &&
+    a.minZ < b.maxZ - epsilon &&
+    a.maxZ > b.minZ + epsilon
+  );
+}
+
+/** Check if any box in list A intersects any box in list B. */
+export function boxListsIntersect(
+  listA: Box3D[],
+  listB: Box3D[],
+  epsilon = COLLISION_EPSILON
+): boolean {
+  for (const a of listA) {
+    for (const b of listB) {
+      if (boxesIntersect(a, b, epsilon)) return true;
+    }
+  }
+  return false;
+}
+
+/** Retrieve the active PlugVariant for a device mode. */
+export function getActiveVariant(device: DeviceDefinition, mode: PortType): PlugVariant {
+  const variant = device.variants[mode];
+  if (!variant) {
+    const fallback = device.variants[device.defaultMode];
+    if (!fallback) {
+      throw new Error(`Device ${device.id} has no variant for mode ${mode}`);
+    }
+    return fallback;
+  }
+  return variant;
+}
+
+/** Compute world-space collidable boxes for a device directly plugged into a strip socket. */
+export function getPlacedDeviceBoxes(
+  device: DeviceDefinition,
+  placement: DevicePlacementState,
+  socket: SocketDefinition
+): Box3D[] {
+  const variant = getActiveVariant(device, placement.mode);
+  return getPlugWorldBoxes(
+    variant,
+    { x: socket.x, y: socket.y, z: socket.z },
+    placement.orientation
+  );
+}

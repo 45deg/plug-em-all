@@ -1,0 +1,711 @@
+import './style.css';
+import { SoundEffects } from './audio/sfx';
+import { formatTimeMs, GameStateManager, type GameEvent, type GameSnapshot } from './core/gameState';
+import {
+  buildClipboardShareText,
+  buildShareIntentUrl,
+  getStageDisplayTitle,
+  getStrings,
+  loadLanguage,
+  localizeWarningReason,
+  saveLanguage,
+  type Language,
+  type SharePayload,
+  type SharePlatform,
+} from './core/i18n';
+import { STAGES } from './core/stages';
+import {
+  getStageRecord,
+  loadProgress,
+  recordStageClear,
+  type ClearRecordResult,
+} from './core/storage';
+import type { StageDefinition } from './core/types';
+import { StageScene } from './scene/StageScene';
+import { TUTORIAL_STEP_COUNT, TutorialController } from './scene/TutorialController';
+
+type AppScreen = 'title' | 'tutorial' | 'countdown' | 'playing' | 'cleared';
+
+const viewportEl = document.getElementById('viewport')!;
+const hudTopEl = document.getElementById('hud-top')!;
+const stageBadgeEl = document.getElementById('stage-badge')!;
+const timerPillEl = document.getElementById('timer-pill')!;
+const timerValueEl = document.getElementById('timer-value')!;
+const movesPillEl = document.getElementById('moves-pill')!;
+const movesValueEl = document.getElementById('moves-value')!;
+const powerPillEl = document.getElementById('power-pill')!;
+const powerCountEl = document.getElementById('power-count')!;
+const statusBannerEl = document.getElementById('status-banner')!;
+
+const btnReset = document.getElementById('btn-reset') as HTMLButtonElement;
+const btnCamera = document.getElementById('btn-camera') as HTMLButtonElement;
+const btnMute = document.getElementById('btn-mute') as HTMLButtonElement;
+const btnHome = document.getElementById('btn-home') as HTMLButtonElement;
+
+const titleOverlayEl = document.getElementById('title-overlay')!;
+const titleKickerEl = document.getElementById('title-kicker')!;
+const titleJpSubtitleEl = document.getElementById('title-jp-subtitle')!;
+const titleProgressPillEl = document.getElementById('title-progress-pill')!;
+const titleStageListEl = document.getElementById('title-stage-list')!;
+const titleHintEl = document.getElementById('title-hint')!;
+const btnTitlePlay = document.getElementById('btn-title-play') as HTMLButtonElement;
+const btnTitleTutorial = document.getElementById('btn-title-tutorial') as HTMLButtonElement;
+const btnLangJa = document.getElementById('btn-lang-ja') as HTMLButtonElement;
+const btnLangEn = document.getElementById('btn-lang-en') as HTMLButtonElement;
+
+const countdownOverlayEl = document.getElementById('countdown-overlay')!;
+const countdownTextEl = document.getElementById('countdown-text')!;
+
+const tutorialCursorEl = document.getElementById('tutorial-cursor')!;
+const tutorialRippleEl = document.getElementById('tutorial-ripple')!;
+const tutorialPanelEl = document.getElementById('tutorial-panel')!;
+const tutorialStepBadgeEl = document.getElementById('tutorial-step-badge')!;
+const tutorialDotsEl = document.getElementById('tutorial-dots')!;
+const tutorialTitleEl = document.getElementById('tutorial-title')!;
+const tutorialDescEl = document.getElementById('tutorial-desc')!;
+const btnTutPrev = document.getElementById('btn-tut-prev') as HTMLButtonElement;
+const btnTutReplay = document.getElementById('btn-tut-replay') as HTMLButtonElement;
+const btnTutNext = document.getElementById('btn-tut-next') as HTMLButtonElement;
+const btnTutPlay = document.getElementById('btn-tut-play') as HTMLButtonElement;
+const btnTutHome = document.getElementById('btn-tut-home') as HTMLButtonElement;
+
+const tutorialCompleteOverlayEl = document.getElementById('tutorial-complete-overlay')!;
+const tutDoneKickerEl = document.getElementById('tut-done-kicker')!;
+const tutDoneHeadingEl = document.getElementById('tut-done-heading')!;
+const tutDoneDescEl = document.getElementById('tut-done-desc')!;
+const btnTutDoneReplay = document.getElementById('btn-tut-done-replay') as HTMLButtonElement;
+const btnTutDoneTitle = document.getElementById('btn-tut-done-title') as HTMLButtonElement;
+
+const resultOverlayEl = document.getElementById('result-overlay')!;
+const resultKickerEl = document.getElementById('result-kicker')!;
+const resultHeadingEl = document.getElementById('result-heading')!;
+const resultRankEl = document.getElementById('result-rank')!;
+const resultTimeLabelEl = document.getElementById('result-time-label')!;
+const resultNewBestEl = document.getElementById('result-new-best')!;
+const resultTimeEl = document.getElementById('result-time')!;
+const resultBestSubEl = document.getElementById('result-best-sub')!;
+const resultRefLabelEl = document.getElementById('result-ref-label')!;
+const resultMovesEl = document.getElementById('result-moves')!;
+const resultMovesDetailEl = document.getElementById('result-moves-detail')!;
+const resultBonusesEl = document.getElementById('result-bonuses')!;
+const resultSnapshotEl = document.getElementById('result-snapshot') as HTMLImageElement;
+
+const shareLabelEl = document.getElementById('share-label')!;
+const btnShareX = document.getElementById('btn-share-x') as HTMLButtonElement;
+const btnShareBsky = document.getElementById('btn-share-bsky') as HTMLButtonElement;
+const btnShareThreads = document.getElementById('btn-share-threads') as HTMLButtonElement;
+const btnShareLine = document.getElementById('btn-share-line') as HTMLButtonElement;
+const btnShareCopy = document.getElementById('btn-share-copy') as HTMLButtonElement;
+
+const btnRetry = document.getElementById('btn-retry') as HTMLButtonElement;
+const btnDownloadShot = document.getElementById('btn-download-shot') as HTMLButtonElement;
+const btnInspect = document.getElementById('btn-inspect') as HTMLButtonElement;
+const btnResultTitle = document.getElementById('btn-result-title') as HTMLButtonElement;
+const btnReturnResult = document.getElementById('btn-return-result') as HTMLButtonElement;
+
+const sfx = new SoundEffects();
+let lang: Language = loadLanguage();
+let screen: AppScreen = 'title';
+let selectedStageId = STAGES[0].id;
+let activeStage: StageDefinition = STAGES[0];
+let game: GameStateManager;
+let stageScene: StageScene;
+let unsubscribeGame: (() => void) | null = null;
+let countdownTimers: number[] = [];
+let copyResetTimer = 0;
+let lastSnapshotDataUrl = '';
+let lastClearSnap: GameSnapshot | null = null;
+let lastClearSaved: ClearRecordResult | null = null;
+
+const tutorial = new TutorialController({
+  getGame: () => game,
+  getScene: () => stageScene,
+  viewportEl,
+  cursorEl: tutorialCursorEl,
+  rippleEl: tutorialRippleEl,
+  resetBtnEl: btnReset,
+  onStepChange: () => {
+    tutorialCompleteOverlayEl.classList.add('hidden');
+    renderTutorialPanel();
+  },
+  onComplete: () => {
+    if (screen === 'tutorial') {
+      tutorialCompleteOverlayEl.classList.remove('hidden');
+    }
+  },
+});
+
+function renderTutorialPanel(): void {
+  const t = getStrings(lang);
+  const idx = tutorial.getStepIndex();
+  const copy = t.tutorialSteps[idx] ?? t.tutorialSteps[0];
+  tutorialStepBadgeEl.textContent = copy.badge;
+  tutorialTitleEl.textContent = copy.title;
+  tutorialDescEl.textContent = copy.desc;
+  btnTutReplay.textContent = t.tutorialReplay;
+  btnTutPlay.textContent = t.tutorialPlayNow;
+
+  tutDoneKickerEl.textContent = t.tutorialDoneKicker;
+  tutDoneHeadingEl.textContent = t.tutorialDoneHeading;
+  tutDoneDescEl.textContent = t.tutorialDoneDesc;
+  btnTutDoneReplay.textContent = t.tutorialDoneReplay;
+  btnTutDoneTitle.textContent = t.tutorialDoneTitle;
+
+  tutorialDotsEl.innerHTML = '';
+  for (let i = 0; i < TUTORIAL_STEP_COUNT; i++) {
+    const dot = document.createElement('button');
+    dot.type = 'button';
+    dot.className = `tutorial-dot${i === idx ? ' active' : ''}`;
+    dot.setAttribute('aria-label', `Step ${i + 1}`);
+    dot.addEventListener('click', () => tutorial.goToStep(i));
+    tutorialDotsEl.appendChild(dot);
+  }
+}
+
+function startTutorialMode(): void {
+  clearCountdownTimers();
+  hideResultModal();
+  tutorialCompleteOverlayEl.classList.add('hidden');
+  titleOverlayEl.classList.add('hidden');
+  hudTopEl.classList.remove('hidden');
+  tutorialPanelEl.classList.remove('hidden');
+  screen = 'tutorial';
+
+  if (activeStage.id !== STAGES[0].id) {
+    mountStage(STAGES[0]);
+  }
+  stageScene.setInteractionLocked(true);
+  stageScene.resetCamera();
+  tutorial.start(0);
+}
+
+function getShareableGameUrl(): string {
+  return window.location.href.split('#')[0];
+}
+
+function applyLanguageUI(): void {
+  const t = getStrings(lang);
+  document.documentElement.lang = lang;
+  document.title = t.pageTitle;
+
+  btnLangJa.classList.toggle('active', lang === 'ja');
+  btnLangEn.classList.toggle('active', lang === 'en');
+
+  titleKickerEl.textContent = t.titleKicker;
+  titleJpSubtitleEl.textContent = t.titleSubtitle;
+  titleJpSubtitleEl.classList.toggle('hidden', !t.titleSubtitle);
+  btnTitlePlay.textContent = t.playButton;
+  btnTitleTutorial.textContent = t.tutorialButton;
+  titleHintEl.textContent = t.titleHint;
+
+  movesPillEl.title = t.hudMovesTooltip;
+  btnReset.title = t.resetTooltip;
+  btnCamera.title = t.cameraTooltip;
+  btnMute.title = t.muteTooltip;
+  btnHome.title = t.homeTooltip;
+  btnReturnResult.textContent = t.returnResult;
+
+  resultKickerEl.textContent = t.resultKicker;
+  resultTimeLabelEl.textContent = t.clearTimeLabel;
+  resultNewBestEl.textContent = t.newBestBadge;
+  resultRefLabelEl.textContent = t.refMovesLabel;
+  shareLabelEl.textContent = t.shareLabel;
+  btnShareCopy.textContent = t.copyLabel;
+  btnShareCopy.classList.remove('copied');
+
+  btnRetry.textContent = t.retryBtn;
+  btnDownloadShot.textContent = t.saveShotBtn;
+  btnInspect.textContent = t.inspectBtn;
+  btnResultTitle.textContent = t.titleBtn;
+
+  renderTitleScreen();
+  renderTutorialPanel();
+  if (game) {
+    renderUI(game.getSnapshot());
+  }
+  if (lastClearSnap && lastClearSaved && screen === 'cleared') {
+    populateResultTexts(lastClearSnap, lastClearSaved);
+  }
+}
+
+function setLanguage(next: Language): void {
+  if (lang === next) return;
+  lang = next;
+  saveLanguage(lang);
+  applyLanguageUI();
+}
+
+function clearCountdownTimers(): void {
+  for (const id of countdownTimers) window.clearTimeout(id);
+  countdownTimers = [];
+  countdownOverlayEl.classList.add('hidden');
+}
+
+function mountStage(stage: StageDefinition): void {
+  if (unsubscribeGame) {
+    unsubscribeGame();
+    unsubscribeGame = null;
+  }
+  if (stageScene) {
+    stageScene.dispose();
+  }
+  viewportEl.innerHTML = '';
+
+  activeStage = stage;
+  game = new GameStateManager(stage);
+  stageScene = new StageScene(viewportEl, game, (elapsedMs) => {
+    timerValueEl.textContent = formatTimeMs(elapsedMs);
+  });
+  stageScene.setInteractionLocked(screen !== 'playing');
+
+  unsubscribeGame = game.subscribe((snap, event) => renderUI(snap, event));
+  renderUI(game.getSnapshot());
+
+  if (import.meta.env.DEV) {
+    (window as unknown as Record<string, unknown>).__PLUG_DEBUG__ = {
+      getCoords: () => stageScene.getDebugScreenCoords(),
+      getSnapshot: () => game.getSnapshot(),
+      goToTutorialStep: (step: number) => {
+        if (screen !== 'tutorial') startTutorialMode();
+        tutorial.goToStep(step);
+      },
+    };
+  }
+}
+
+function renderTitleScreen(): void {
+  const t = getStrings(lang);
+  const progress = loadProgress();
+  const clearedCount = STAGES.filter((s) => progress.stages[s.id]?.cleared).length;
+  titleProgressPillEl.textContent = `CLEAR ${clearedCount} / ${STAGES.length}`;
+  titleProgressPillEl.classList.toggle('all-cleared', clearedCount === STAGES.length && STAGES.length > 0);
+
+  titleStageListEl.innerHTML = '';
+  for (const stage of STAGES) {
+    const rec = progress.stages[stage.id] ?? getStageRecord(stage.id);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `stage-item${stage.id === selectedStageId ? ' selected' : ''}`;
+    btn.dataset.stageId = stage.id;
+
+    const rankClass = rec.bestRank ? `rank-${rec.bestRank}` : 'unplayed';
+    const rankText = rec.bestRank ?? String(stage.number);
+    const displayTitle = getStageDisplayTitle(stage, lang);
+    const statusText = rec.cleared ? t.clearCount(rec.clearCount) : t.notCleared;
+    const bestTimeText = rec.bestTimeMs !== null ? formatTimeMs(rec.bestTimeMs) : '--:--.--';
+    const bestMovesText =
+      rec.bestTimeMoves !== null ? t.refMovesShort(rec.bestTimeMoves) : t.bestTimeLabel;
+
+    btn.innerHTML = `
+      <div class="stage-item-left">
+        <div class="stage-mini-rank ${rankClass}">${rankText}</div>
+        <div class="stage-item-info">
+          <div class="stage-item-title">${displayTitle}</div>
+          <div class="stage-item-status${rec.cleared ? ' cleared' : ''}">${statusText}</div>
+        </div>
+      </div>
+      <div class="stage-item-right">
+        <div class="stage-best-time${rec.bestTimeMs === null ? ' empty' : ''}">${bestTimeText}</div>
+        <div class="stage-best-moves">${bestMovesText}</div>
+      </div>
+    `;
+
+    btn.addEventListener('click', () => {
+      selectedStageId = stage.id;
+      startStageWithCountdown(stage, true);
+    });
+
+    titleStageListEl.appendChild(btn);
+  }
+}
+
+function showTitleScreen(): void {
+  tutorial.stop();
+  tutorialPanelEl.classList.add('hidden');
+  tutorialCompleteOverlayEl.classList.add('hidden');
+  clearCountdownTimers();
+  hideResultModal();
+  screen = 'title';
+  hudTopEl.classList.add('hidden');
+  statusBannerEl.classList.add('hidden');
+  game.restartFresh();
+  stageScene.setInteractionLocked(true);
+  stageScene.resetCamera();
+  renderTitleScreen();
+  titleOverlayEl.classList.remove('hidden');
+}
+
+function triggerCountdownVisual(label: string, isGo: boolean): void {
+  countdownOverlayEl.classList.remove('hidden');
+  countdownTextEl.textContent = label;
+  countdownTextEl.classList.remove('pop', 'go');
+  void countdownTextEl.offsetWidth;
+  countdownTextEl.classList.add(isGo ? 'go' : 'pop');
+}
+
+function startStageWithCountdown(stage: StageDefinition, freshRestart: boolean): void {
+  tutorial.stop();
+  tutorialPanelEl.classList.add('hidden');
+  tutorialCompleteOverlayEl.classList.add('hidden');
+  clearCountdownTimers();
+  hideResultModal();
+  titleOverlayEl.classList.add('hidden');
+  hudTopEl.classList.remove('hidden');
+  selectedStageId = stage.id;
+  screen = 'countdown';
+
+  if (activeStage.id !== stage.id) {
+    mountStage(stage);
+  } else if (freshRestart) {
+    game.restartFresh();
+  } else {
+    game.resetStage(true);
+  }
+
+  stageScene.setInteractionLocked(true);
+  stageScene.resetCamera();
+
+  const stepMs = 600;
+  const steps = ['3', '2', '1'];
+
+  steps.forEach((digit, idx) => {
+    const id = window.setTimeout(() => {
+      if (screen !== 'countdown') return;
+      triggerCountdownVisual(digit, false);
+      sfx.playCountdownTick();
+    }, idx * stepMs);
+    countdownTimers.push(id);
+  });
+
+  const goId = window.setTimeout(() => {
+    if (screen !== 'countdown') return;
+    screen = 'playing';
+    triggerCountdownVisual('GO!', true);
+    sfx.playCountdownGo();
+    stageScene.setInteractionLocked(false);
+    game.startRun();
+
+    const hideId = window.setTimeout(() => {
+      countdownOverlayEl.classList.add('hidden');
+    }, 520);
+    countdownTimers.push(hideId);
+  }, steps.length * stepMs);
+  countdownTimers.push(goId);
+}
+
+function renderUI(snap: GameSnapshot, event?: GameEvent): void {
+  const t = getStrings(lang);
+  const { stage, evaluation } = snap;
+  stageBadgeEl.textContent = `STAGE ${stage.number}`;
+
+  timerPillEl.classList.toggle('running', snap.timerRunning);
+  timerPillEl.classList.toggle('cleared', snap.isCleared);
+  timerValueEl.textContent = formatTimeMs(snap.clearTimeMs ?? snap.elapsedMs);
+  movesValueEl.textContent = t.hudMoves(snap.moveCount);
+
+  powerCountEl.textContent = `${evaluation.poweredCount} / ${evaluation.totalCount}`;
+  powerPillEl.classList.toggle('complete', snap.isCleared);
+
+  const devIssues = Object.values(evaluation.devices).filter(
+    (d) =>
+      d.status === 'conflict' ||
+      d.status === 'wrong_orientation' ||
+      d.status === 'underpowered'
+  );
+  const adapterIssues = Object.values(evaluation.adapters).filter(
+    (a) => a.status === 'conflict' || a.status === 'wrong_orientation'
+  );
+  const firstReason = devIssues[0]?.reason ?? adapterIssues[0]?.reason;
+
+  if (
+    (devIssues.length > 0 || adapterIssues.length > 0) &&
+    !snap.isCleared &&
+    (screen === 'playing' || screen === 'tutorial')
+  ) {
+    statusBannerEl.className = 'status-banner error';
+    statusBannerEl.textContent = `⚠ ${localizeWarningReason(firstReason, lang)}`;
+  } else {
+    statusBannerEl.className = 'status-banner hidden';
+    statusBannerEl.textContent = '';
+  }
+
+  if (event) {
+    switch (event.type) {
+      case 'placed':
+      case 'placed_on_adapter':
+      case 'adapter_placed':
+      case 'adapter_placed_on_adapter':
+        if (event.valid) sfx.playSnap();
+        else sfx.playConflict();
+        break;
+      case 'rotated':
+      case 'adapter_rotated':
+        if (event.valid) sfx.playRotate();
+        else sfx.playConflict();
+        break;
+      case 'unplugged':
+      case 'adapter_unplugged':
+        sfx.playUnplug();
+        break;
+      case 'cleared': {
+        screen = 'cleared';
+        stageScene.setInteractionLocked(true);
+        sfx.playClear();
+        const saved = recordStageClear(
+          stage.id,
+          event.clearTimeMs,
+          event.rank,
+          snap.moveCount
+        );
+        lastClearSnap = snap;
+        lastClearSaved = saved;
+        renderTitleScreen();
+        showResultModal(snap, saved);
+        break;
+      }
+      case 'reset':
+        hideResultModal();
+        stageScene.resetCamera();
+        break;
+    }
+  }
+}
+
+function populateResultTexts(snap: GameSnapshot, saved: ClearRecordResult): void {
+  const t = getStrings(lang);
+  const rank = snap.rank ?? 'C';
+  const clearMs = snap.clearTimeMs ?? snap.elapsedMs;
+  resultHeadingEl.textContent = t.stageClearHeading(snap.stage.number);
+  resultRankEl.textContent = rank;
+  resultRankEl.className = `rank-badge rank-${rank}`;
+  resultTimeEl.textContent = formatTimeMs(clearMs);
+
+  resultNewBestEl.classList.toggle('hidden', !saved.isNewBest);
+  if (saved.isNewBest && saved.prevBestTimeMs !== null) {
+    const diff = saved.prevBestTimeMs - clearMs;
+    resultBestSubEl.textContent = t.newBestImproved(formatTimeMs(diff));
+    resultBestSubEl.className = 'result-best-sub improved';
+  } else if (saved.isNewBest) {
+    resultBestSubEl.textContent = t.firstClearSaved;
+    resultBestSubEl.className = 'result-best-sub improved';
+  } else if (saved.record.bestTimeMs !== null) {
+    resultBestSubEl.textContent = t.bestSub(formatTimeMs(saved.record.bestTimeMs));
+    resultBestSubEl.className = 'result-best-sub';
+  } else {
+    resultBestSubEl.textContent = '';
+    resultBestSubEl.className = 'result-best-sub';
+  }
+
+  resultMovesEl.textContent = t.hudMoves(snap.moveCount);
+  resultMovesDetailEl.textContent = t.movesDetail(snap.dragCount, snap.tapCount);
+
+  const bonuses: string[] = [];
+  if (snap.interferenceEvents === 0) bonuses.push(t.bonusNoMistake);
+  if (snap.resetCount === 0) bonuses.push(t.bonusNoReset);
+  const usbDirect = Object.values(snap.placements).filter(
+    (p) => p.socketId !== null && p.mode !== 'ac'
+  ).length;
+  if (usbDirect > 0) bonuses.push(t.bonusDirectUsb(usbDirect));
+
+  resultBonusesEl.innerHTML = bonuses
+    .map((label) => `<span class="bonus-tag">${label}</span>`)
+    .join('');
+
+  btnShareCopy.textContent = t.copyLabel;
+  btnShareCopy.classList.remove('copied');
+}
+
+function showResultModal(snap: GameSnapshot, saved: ClearRecordResult): void {
+  btnReturnResult.classList.add('hidden');
+  let opened = false;
+
+  const openModalWithShot = (shotDataUrl: string): void => {
+    if (opened || !game.getSnapshot().isCleared || screen !== 'cleared') return;
+    opened = true;
+    lastSnapshotDataUrl = shotDataUrl;
+    resultSnapshotEl.src = lastSnapshotDataUrl;
+    populateResultTexts(snap, saved);
+    resultOverlayEl.classList.remove('hidden');
+  };
+
+  stageScene.moveToClearShowcaseAndCapture(openModalWithShot);
+
+  // Safety net in case the clear camera animation is throttled (e.g. tab switch)
+  window.setTimeout(() => {
+    if (!opened && game.getSnapshot().isCleared && screen === 'cleared') {
+      openModalWithShot(stageScene.captureScreenshot());
+    }
+  }, 950);
+}
+
+function hideResultModal(): void {
+  resultOverlayEl.classList.add('hidden');
+  btnReturnResult.classList.add('hidden');
+}
+
+function getCurrentSharePayload(): SharePayload | null {
+  if (!lastClearSnap || !lastClearSaved) return null;
+  return {
+    stage: lastClearSnap.stage,
+    clearTimeMs: lastClearSnap.clearTimeMs ?? lastClearSnap.elapsedMs,
+    rank: lastClearSnap.rank ?? 'C',
+    moveCount: lastClearSnap.moveCount,
+    isNewBest: lastClearSaved.isNewBest,
+    lang,
+    gameUrl: getShareableGameUrl(),
+  };
+}
+
+function openSnsShare(platform: SharePlatform): void {
+  const payload = getCurrentSharePayload();
+  if (!payload) return;
+  const intentUrl = buildShareIntentUrl(platform, payload);
+  window.open(intentUrl, '_blank', 'noopener,noreferrer');
+}
+
+async function copyShareText(): Promise<void> {
+  const payload = getCurrentSharePayload();
+  if (!payload) return;
+  const text = buildClipboardShareText(payload);
+
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+    const t = getStrings(lang);
+    btnShareCopy.textContent = t.copiedLabel;
+    btnShareCopy.classList.add('copied');
+    window.clearTimeout(copyResetTimer);
+    copyResetTimer = window.setTimeout(() => {
+      btnShareCopy.textContent = getStrings(lang).copyLabel;
+      btnShareCopy.classList.remove('copied');
+    }, 1800);
+  } catch {
+    // Ignore clipboard rejection
+  }
+}
+
+// Language toggle buttons
+btnLangJa.addEventListener('click', () => setLanguage('ja'));
+btnLangEn.addEventListener('click', () => setLanguage('en'));
+
+// Title Screen buttons
+btnTitlePlay.addEventListener('click', () => {
+  const stage = STAGES.find((s) => s.id === selectedStageId) ?? STAGES[0];
+  startStageWithCountdown(stage, true);
+});
+
+btnTitleTutorial.addEventListener('click', () => {
+  startTutorialMode();
+});
+
+// Tutorial controls
+btnTutPrev.addEventListener('click', () => tutorial.prevStep());
+btnTutNext.addEventListener('click', () => tutorial.nextStep());
+btnTutReplay.addEventListener('click', () => tutorial.replayCurrentStep());
+btnTutPlay.addEventListener('click', () => startStageWithCountdown(STAGES[0], true));
+btnTutHome.addEventListener('click', () => showTitleScreen());
+btnTutDoneReplay.addEventListener('click', () => {
+  tutorialCompleteOverlayEl.classList.add('hidden');
+  tutorial.start(0);
+});
+btnTutDoneTitle.addEventListener('click', () => showTitleScreen());
+
+// Top HUD buttons
+btnReset.addEventListener('click', () => {
+  if (screen === 'title') return;
+  if (screen === 'tutorial') {
+    tutorial.replayCurrentStep();
+    return;
+  }
+  startStageWithCountdown(activeStage, false);
+});
+
+btnCamera.addEventListener('click', () => {
+  stageScene.resetCamera();
+});
+
+btnMute.addEventListener('click', () => {
+  const muted = sfx.toggleMute();
+  btnMute.textContent = muted ? '🔇' : '🔊';
+});
+
+btnHome.addEventListener('click', () => {
+  showTitleScreen();
+});
+
+// 1-Click Share buttons
+btnShareX.addEventListener('click', () => openSnsShare('x'));
+btnShareBsky.addEventListener('click', () => openSnsShare('bluesky'));
+btnShareThreads.addEventListener('click', () => openSnsShare('threads'));
+btnShareLine.addEventListener('click', () => openSnsShare('line'));
+btnShareCopy.addEventListener('click', () => {
+  void copyShareText();
+});
+
+// Result modal buttons
+btnRetry.addEventListener('click', () => {
+  startStageWithCountdown(activeStage, true);
+});
+
+btnInspect.addEventListener('click', () => {
+  resultOverlayEl.classList.add('hidden');
+  btnReturnResult.classList.remove('hidden');
+});
+
+btnReturnResult.addEventListener('click', () => {
+  btnReturnResult.classList.add('hidden');
+  resultOverlayEl.classList.remove('hidden');
+});
+
+btnResultTitle.addEventListener('click', () => {
+  showTitleScreen();
+});
+
+btnDownloadShot.addEventListener('click', () => {
+  if (!lastSnapshotDataUrl) return;
+  const link = document.createElement('a');
+  link.download = `plug-em-all-${activeStage.id}-${Date.now()}.png`;
+  link.href = lastSnapshotDataUrl;
+  link.click();
+});
+
+// Keyboard shortcuts
+window.addEventListener('keydown', (e) => {
+  if (e.repeat) return;
+  if (screen === 'title') {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      const stage = STAGES.find((s) => s.id === selectedStageId) ?? STAGES[0];
+      startStageWithCountdown(stage, true);
+    }
+    return;
+  }
+  if (screen === 'tutorial') {
+    if (e.key === 'ArrowRight') tutorial.nextStep();
+    else if (e.key === 'ArrowLeft') tutorial.prevStep();
+    else if (e.key === 'Escape') showTitleScreen();
+    return;
+  }
+  if (e.key === 'Escape') {
+    startStageWithCountdown(activeStage, false);
+    return;
+  }
+  if ((e.key === 'r' || e.key === 'R') && screen === 'playing') {
+    stageScene.rotateActivePlug();
+  }
+});
+
+// Boot directly into Title Screen with live 3D desk backdrop!
+mountStage(STAGES[0]);
+applyLanguageUI();
+showTitleScreen();
