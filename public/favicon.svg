@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- Rounded icon base matching the game's slate UI -->
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="#0f172a" />
+  <!-- Crisp off-white 3-pin outlet faceplate -->
+  <rect x="11" y="11" width="42" height="42" rx="10" fill="#f8fafc" />
+  <!-- Left blade slot (neutral, slightly taller) -->
+  <rect x="20.5" y="19.5" width="6.5" height="17" rx="1.8" fill="#0f172a" />
+  <!-- Right blade slot (hot) -->
+  <rect x="37" y="21.5" width="6.5" height="13.5" rx="1.8" fill="#0f172a" />
+  <!-- Authentic D-shaped ground hole (rounded arch facing up) -->
+  <path d="M26.5 46.5 V43 A5.5 5.5 0 0 1 37.5 43 V46.5 Z" fill="#0f172a" />
+  <!-- Subtle amber power accent badge in top-right -->
+  <circle cx="51" cy="13" r="10" fill="#f59e0b" />
+  <path d="M52.4 7.2 L47.2 14.2 H50.8 L49.6 18.8 L54.8 11.8 H51.2 Z" fill="#ffffff" />
+</svg>
