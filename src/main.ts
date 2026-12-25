@@ -109,9 +109,7 @@ const resultTimeLabelEl = document.getElementById('result-time-label')!;
 const resultNewBestEl = document.getElementById('result-new-best')!;
 const resultTimeEl = document.getElementById('result-time')!;
 const resultBestSubEl = document.getElementById('result-best-sub')!;
-const resultRefLabelEl = document.getElementById('result-ref-label')!;
 const resultMovesEl = document.getElementById('result-moves')!;
-const resultMovesDetailEl = document.getElementById('result-moves-detail')!;
 const resultBonusesEl = document.getElementById('result-bonuses')!;
 const resultSnapshotEl = document.getElementById('result-snapshot') as HTMLImageElement;
 
@@ -248,7 +246,6 @@ function applyLanguageUI(): void {
   resultKickerEl.textContent = t.resultKicker;
   resultTimeLabelEl.textContent = t.clearTimeLabel;
   resultNewBestEl.textContent = t.newBestBadge;
-  resultRefLabelEl.textContent = t.refMovesLabel;
   shareLabelEl.textContent = t.shareLabel;
   btnShareImage.textContent = t.shareWithImageBtn;
   btnShareImage.classList.remove('copied');
@@ -738,7 +735,6 @@ function populateResultTexts(snap: GameSnapshot, saved: ClearRecordResult): void
   }
 
   resultMovesEl.textContent = t.hudMoves(snap.moveCount);
-  resultMovesDetailEl.textContent = t.movesDetail(snap.dragCount, snap.tapCount);
 
   const bonuses = getResultBonuses(snap);
   lastResultCardDataUrl = '';

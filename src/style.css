@@ -1315,50 +1315,33 @@ textarea {
   color: #16a34a;
 }
 
+.result-time-inline {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  white-space: nowrap;
+}
+
 .result-score-total {
   font-family: var(--font-main);
   font-variant-numeric: tabular-nums;
-  font-size: 30px;
+  font-size: 32px;
   font-weight: 800;
   line-height: 1.05;
 }
 
-.result-ref-col {
-  margin-left: auto;
-  padding: 6px 12px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 1px;
-  flex-shrink: 0;
-}
-
-.ref-label {
-  font-size: 12px;
-  font-weight: 700;
-  color: #64748b;
-  line-height: 1.1;
-}
-
-.ref-value {
+.result-moves-inline {
   font-family: var(--font-main);
   font-variant-numeric: tabular-nums;
-  font-size: 18px;
-  font-weight: 800;
-  color: var(--text-main);
-  line-height: 1.15;
+  font-size: 16px;
+  font-weight: 700;
+  color: #64748b;
+  white-space: nowrap;
 }
 
-.ref-detail {
-  font-size: 12px;
-  font-weight: 500;
-  color: #64748b;
-  line-height: 1.1;
-  white-space: nowrap;
+.moves-sep {
+  opacity: 0.55;
+  margin-right: 4px;
 }
 
 .bonus-row {
