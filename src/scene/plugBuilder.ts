@@ -645,18 +645,18 @@ export function buildPlugVisual(device: DeviceDefinition, mode: PortType): PlugV
     }
     outlineGroup.visible = true;
     if (highlightMode === 'hover') {
-      outlineMaterial.color.setHex(0x7dd3fc);
+      outlineMaterial.color.setHex(light ? 0x0284c7 : 0x7dd3fc);
       for (const o of outlineEntries) o.mesh.scale.setScalar(OUTLINE_SCALE_HOVER);
       for (const m of bodyMaterials) {
-        m.emissive.setHex(0x0ea5e9);
-        m.emissiveIntensity = 0.06;
+        m.emissive.setHex(light ? 0x0284c7 : 0x0ea5e9);
+        m.emissiveIntensity = light ? 0.24 : 0.08;
       }
     } else if (highlightMode === 'selected') {
-      outlineMaterial.color.setHex(0x38bdf8);
+      outlineMaterial.color.setHex(light ? 0x0369a1 : 0x38bdf8);
       for (const o of outlineEntries) o.mesh.scale.setScalar(OUTLINE_SCALE_SELECTED);
       for (const m of bodyMaterials) {
-        m.emissive.setHex(0x0ea5e9);
-        m.emissiveIntensity = 0.12;
+        m.emissive.setHex(light ? 0x0284c7 : 0x0ea5e9);
+        m.emissiveIntensity = light ? 0.34 : 0.14;
       }
     } else {
       outlineMaterial.color.setHex(0xef4444);
@@ -977,18 +977,18 @@ export function buildAdapterVisual(adapter: AdapterDefinition): AdapterVisual {
     }
     outlineGroup.visible = true;
     if (highlightMode === 'hover') {
-      outlineMaterial.color.setHex(0x7dd3fc);
+      outlineMaterial.color.setHex(light ? 0x0284c7 : 0x7dd3fc);
       for (const o of outlineEntries) o.mesh.scale.setScalar(OUTLINE_SCALE_HOVER);
       for (const m of bodyMaterials) {
-        m.emissive.setHex(0x0ea5e9);
-        m.emissiveIntensity = 0.06;
+        m.emissive.setHex(light ? 0x0284c7 : 0x0ea5e9);
+        m.emissiveIntensity = light ? 0.24 : 0.08;
       }
     } else if (highlightMode === 'selected') {
-      outlineMaterial.color.setHex(0x38bdf8);
+      outlineMaterial.color.setHex(light ? 0x0369a1 : 0x38bdf8);
       for (const o of outlineEntries) o.mesh.scale.setScalar(OUTLINE_SCALE_SELECTED);
       for (const m of bodyMaterials) {
-        m.emissive.setHex(0x0ea5e9);
-        m.emissiveIntensity = 0.12;
+        m.emissive.setHex(light ? 0x0284c7 : 0x0ea5e9);
+        m.emissiveIntensity = light ? 0.34 : 0.14;
       }
     } else {
       outlineMaterial.color.setHex(0xef4444);
