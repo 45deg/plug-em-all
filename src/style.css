@@ -808,6 +808,29 @@ textarea {
   border-color: rgba(220, 38, 38, 0.45);
 }
 
+.confirm-reset-card {
+  max-width: 360px;
+  gap: 12px;
+}
+
+.confirm-reset-desc {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: #475569;
+  font-weight: 500;
+}
+
+.danger-btn {
+  background: #dc2626;
+  color: #ffffff;
+  border-color: #b91c1c;
+}
+
+.danger-btn:hover {
+  background: #b91c1c;
+}
+
 .title-hint {
   font-size: 15px;
   font-weight: 500;

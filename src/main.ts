@@ -68,6 +68,11 @@ const statsAchTitleEl = document.getElementById('stats-ach-title')!;
 const statsAchListEl = document.getElementById('stats-ach-list')!;
 const btnStatsClose = document.getElementById('btn-stats-close') as HTMLButtonElement;
 const btnStatsReset = document.getElementById('btn-stats-reset') as HTMLButtonElement;
+const confirmResetOverlayEl = document.getElementById('confirm-reset-overlay')!;
+const confirmResetHeadingEl = document.getElementById('confirm-reset-heading')!;
+const confirmResetDescEl = document.getElementById('confirm-reset-desc')!;
+const btnConfirmResetYes = document.getElementById('btn-confirm-reset-yes') as HTMLButtonElement;
+const btnConfirmResetNo = document.getElementById('btn-confirm-reset-no') as HTMLButtonElement;
 const btnLangJa = document.getElementById('btn-lang-ja') as HTMLButtonElement;
 const btnLangEn = document.getElementById('btn-lang-en') as HTMLButtonElement;
 
@@ -989,14 +994,31 @@ btnStatsClose.addEventListener('click', () => {
 });
 
 btnStatsReset.addEventListener('click', () => {
-  const msg =
-    lang === 'ja'
-      ? 'これまでのクリア記録・ベストタイム・スタッツ・アチーブメントをすべて消去しますか？'
-      : 'Reset all cleared stages, best times, stats, and achievements?';
-  if (!window.confirm(msg)) return;
+  const isJa = lang === 'ja';
+  confirmResetHeadingEl.textContent = isJa ? 'データをリセット？' : 'Reset All Data?';
+  confirmResetDescEl.textContent = isJa
+    ? 'これまでのクリア記録・ベストタイム・スタッツ・アチーブメントがすべて消去されます。'
+    : 'All cleared stages, best times, stats, and achievements will be permanently erased.';
+  btnConfirmResetYes.textContent = isJa ? '消去する' : 'Reset';
+  btnConfirmResetNo.textContent = isJa ? 'やめる' : 'Cancel';
+  confirmResetOverlayEl.classList.remove('hidden');
+});
+
+btnConfirmResetNo.addEventListener('click', () => {
+  confirmResetOverlayEl.classList.add('hidden');
+});
+
+btnConfirmResetYes.addEventListener('click', () => {
   clearAllProgress();
+  confirmResetOverlayEl.classList.add('hidden');
   renderStatsModal();
   renderTitleScreen();
+});
+
+confirmResetOverlayEl.addEventListener('click', (e) => {
+  if (e.target === confirmResetOverlayEl) {
+    confirmResetOverlayEl.classList.add('hidden');
+  }
 });
 
 statsOverlayEl.addEventListener('click', (e) => {

@@ -147,6 +147,25 @@
           </div>
         </div>
 
+        <!-- In-Game Reset Confirmation Modal -->
+        <div class="result-overlay hidden" id="confirm-reset-overlay">
+          <div class="result-card confirm-reset-card">
+            <div class="result-kicker" id="confirm-reset-kicker">CONFIRM</div>
+            <h2 class="result-heading" id="confirm-reset-heading">データをリセット？</h2>
+            <p class="confirm-reset-desc" id="confirm-reset-desc">
+              これまでのクリア記録・ベストタイム・スタッツ・アチーブメントがすべて消去されます。
+            </p>
+            <div class="result-actions">
+              <button type="button" class="secondary-btn danger-btn" id="btn-confirm-reset-yes">
+                消去する
+              </button>
+              <button type="button" class="primary-btn" id="btn-confirm-reset-no">
+                やめる
+              </button>
+            </div>
+          </div>
+        </div>
+
         <!-- 3-2-1-GO Countdown Overlay -->
         <div class="countdown-overlay hidden" id="countdown-overlay" aria-live="assertive">
           <div class="countdown-text" id="countdown-text">3</div>
