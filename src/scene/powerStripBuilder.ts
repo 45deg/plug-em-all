@@ -52,19 +52,60 @@ export function createSurfaceTexture(
   if (!ctx) return { texture: null, color: 0xebe7df, repeat: 1 };
 
   if (theme === 'desk-wood') {
-    ctx.fillStyle = '#ddd0bd';
-    ctx.fillRect(0, 0, size, size);
-    for (let y = 0; y < size; y += 2) {
-      const wave = Math.sin(y * 0.11) * 0.5 + Math.cos(y * 0.043) * 0.5;
-      const alpha = 0.04 + Math.max(0, wave) * 0.06;
-      ctx.fillStyle = `rgba(120, 88, 56, ${alpha.toFixed(3)})`;
-      ctx.fillRect(0, y, size, 1.5);
+    const planks = 4;
+    const plankH = size / planks;
+    const baseTones = ['#c9a679', '#c19c6e', '#cfa97e', '#b99264'];
+
+    for (let p = 0; p < planks; p++) {
+      const y0 = p * plankH;
+      ctx.fillStyle = baseTones[p % baseTones.length];
+      ctx.fillRect(0, y0, size, plankH);
+
+      // Organic flowing wood grain lines per plank
+      for (let i = 0; i < 24; i++) {
+        const baseY = y0 + (i / 24) * plankH;
+        const dark = i % 3 === 0;
+        ctx.strokeStyle = dark
+          ? 'rgba(92, 58, 28, 0.22)'
+          : 'rgba(138, 92, 48, 0.14)';
+        ctx.lineWidth = dark ? 1.6 : 1.0;
+        ctx.beginPath();
+        for (let x = 0; x <= size; x += 8) {
+          const wave =
+            Math.sin(x * 0.035 + i * 0.8 + p * 2.1) * 2.6 +
+            Math.cos(x * 0.075 + p * 1.3) * 1.1;
+          const yy = Math.max(y0 + 1, Math.min(y0 + plankH - 1, baseY + wave));
+          if (x === 0) ctx.moveTo(x, yy);
+          else ctx.lineTo(x, yy);
+        }
+        ctx.stroke();
+      }
+
+      // Subtle oval wood knot on alternating planks
+      if (p % 2 === 1) {
+        const kx = p === 1 ? size * 0.34 : size * 0.72;
+        const ky = y0 + plankH * 0.52;
+        for (let r = 1; r <= 3; r++) {
+          ctx.strokeStyle = `rgba(82, 50, 24, ${(0.24 - r * 0.05).toFixed(2)})`;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.ellipse(kx, ky, r * 6, r * 2.8, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+
+      // Crisp plank seam line
+      ctx.fillStyle = 'rgba(72, 44, 20, 0.35)';
+      ctx.fillRect(0, y0, size, 2);
+      ctx.fillStyle = 'rgba(255, 240, 215, 0.16)';
+      ctx.fillRect(0, y0 + 2, size, 1.5);
     }
+
     const tex = new THREE.CanvasTexture(canvas);
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(8, 8);
-    return { texture: tex, color: 0xffffff, repeat: 8 };
+    tex.repeat.set(6, 6);
+    return { texture: tex, color: 0xffffff, repeat: 6 };
   }
 
   if (theme === 'desk-slate') {
