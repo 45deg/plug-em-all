@@ -15,15 +15,16 @@ export interface PowerStripVisual {
 }
 
 /**
- * Create a NEMA 5-15R style D-shaped ground hole geometry lying flat in the XZ plane.
- * Flat side faces -Z (toward the two vertical blade slots); rounded arc faces +Z (outward).
+ * Create a NEMA 5-15R style arch/D-shaped ground hole geometry lying flat in the XZ plane.
+ * Rounded arc faces -Z (toward the two vertical blade slots); flat side faces +Z (outward).
  */
 export function createDShapeGroundHoleGeometry(radius: number, height: number): THREE.BufferGeometry {
-  const flatOffset = -radius * 0.42;
+  const flatY = radius * 0.6;
   const shape = new THREE.Shape();
-  shape.moveTo(-radius, flatOffset);
-  shape.lineTo(radius, flatOffset);
-  shape.absarc(0, flatOffset, radius, 0, Math.PI, false);
+  shape.moveTo(-radius, flatY);
+  shape.lineTo(radius, flatY);
+  shape.lineTo(radius, 0);
+  shape.absarc(0, 0, radius, 0, Math.PI, true);
   shape.closePath();
 
   const geo = new THREE.ExtrudeGeometry(shape, {
