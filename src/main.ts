@@ -1172,7 +1172,26 @@ document.addEventListener('gesturestart', preventSafariGesture, { passive: false
 document.addEventListener('gesturechange', preventSafariGesture, { passive: false });
 document.addEventListener('gestureend', preventSafariGesture, { passive: false });
 
-// Boot directly into Title Screen with live 3D desk backdrop!
+// Boot directly into Title Screen once CSS/layout settles so Safari never measures an unstyled frame!
+const appRootEl = document.getElementById('app');
+const syncViewportAfterLoad = (): void => {
+  window.dispatchEvent(new Event('resize'));
+  if (stageScene) {
+    stageScene.resize();
+    stageScene.resetCamera();
+  }
+  appRootEl?.classList.add('ready');
+};
+
 mountStage(STAGES[0]);
 applyLanguageUI();
 showTitleScreen();
+
+requestAnimationFrame(() => {
+  requestAnimationFrame(syncViewportAfterLoad);
+});
+window.addEventListener('load', syncViewportAfterLoad, { once: true });
+document.fonts?.ready.then(() => {
+  window.dispatchEvent(new Event('resize'));
+  stageScene?.resize();
+});
