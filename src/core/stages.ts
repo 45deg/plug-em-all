@@ -12,9 +12,9 @@ export const STAGE_1: StageDefinition = {
   subtitle: '標準プラグ・大型ACアダプター・USB-Aを組み合わせて全5台を給電しよう',
   hint: 'ドラッグで移動・タップで90°回転！USBケーブルは引き抜いて他の充電器やタップへ挿せます。',
   rankThresholds: {
-    S: 18_000,
-    A: 32_000,
-    B: 50_000,
+    S: 5_000,
+    A: 9_000,
+    B: 15_000,
   },
   parMoves: 7,
   strip: {

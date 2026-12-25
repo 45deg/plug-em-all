@@ -185,13 +185,13 @@ describe('Reusable AC-to-USB adapter bricks, scoring & Stage 1 solutions', () =>
     expect(fastSnap.tapCount).toBe(8);
     expect(fastSnap.dragCount).toBe(5);
 
-    // Slow clear (past A threshold, within B threshold) -> B rank despite minimal 5 moves!
+    // Slow clear (past A threshold 9s, within B threshold 15s) -> B rank despite minimal 5 moves!
     gm.restartFresh();
     gm.placeDevice('lamp', 'ac-1');
     gm.placeDevice('laptop', 'ac-2');
     gm.placeDevice('monitor', 'ac-3');
     gm.placeAdapter('charger-white', 'ac-4');
-    gm.tick(40_000);
+    gm.tick(12_000);
     gm.placeDevice('earbuds', 'usb-a-2');
 
     const slowSnap = gm.getSnapshot();
