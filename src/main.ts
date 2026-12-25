@@ -767,7 +767,12 @@ function startStageWithCountdown(stage: StageDefinition, freshRestart: boolean):
 function renderUI(snap: GameSnapshot, event?: GameEvent): void {
   const t = getStrings(lang);
   const { stage, evaluation } = snap;
-  stageBadgeEl.textContent = stage.number > 0 ? `STAGE ${stage.number}` : 'DAILY';
+  stageBadgeEl.textContent =
+    stage.number > 0
+      ? `STAGE ${stage.number}`
+      : stage.id.startsWith('random-')
+        ? 'RANDOM'
+        : 'DAILY';
 
   timerPillEl.classList.toggle('running', snap.timerRunning);
   timerPillEl.classList.toggle('cleared', snap.isCleared);
