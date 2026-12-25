@@ -109,6 +109,14 @@ export interface PowerStripDefinition {
   width: number;
   height: number;
   depth: number;
+  /** Optional housing color override (defaults to matte off-white #f8fafc). */
+  bodyColor?: string;
+  /** Optional base plate / seam color override (defaults to #cbd5e1). */
+  seamColor?: string;
+  /** Optional socket faceplate color override (defaults to #f1f5f9). */
+  plateColor?: string;
+  /** Optional supply cord color override (defaults to #27272a). */
+  cordColor?: string;
   /** Y coordinate of the desk surface supporting the strip (defaults to -height). */
   deskY?: number;
   sockets: SocketDefinition[];

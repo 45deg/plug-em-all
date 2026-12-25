@@ -240,10 +240,12 @@ export const STAGE_2: StageDefinition = {
   ],
 };
 
-const S3_STRIP_Z = -0.82;
-const S3_SIDE_Z = S3_STRIP_Z - 0.76;
+const S3_STRIP_Z = -0.92;
+const S3_SIDE_Z = S3_STRIP_Z - 0.74;
 const S3_DESK_Y = -0.72;
-const S3_HOME_Z = 0.95;
+// Row 1 (devices that MUST be plugged in) and Row 2 (selectable chargers) clearly separated!
+const S3_DEVICES_Z = 0.68;
+const S3_CHARGERS_Z = 2.42;
 
 export const STAGE_3: StageDefinition = {
   id: 'stage-3',
@@ -257,19 +259,23 @@ export const STAGE_3: StageDefinition = {
   strip: {
     centerX: 0,
     centerZ: S3_STRIP_Z,
-    width: 5.2,
+    width: 4.7,
     height: 0.72,
-    depth: 1.52,
+    depth: 1.48,
+    bodyColor: '#2a2f36',
+    seamColor: '#1b1f24',
+    plateColor: '#dce3ec',
+    cordColor: '#18181b',
     deskY: S3_DESK_Y,
     sockets: [
-      { id: 'ac-top-1', label: 'AC 上1', type: 'ac', x: -0.65, y: 0, z: S3_STRIP_Z, baseRotation: 0, supports3Pin: true },
-      { id: 'ac-top-2', label: 'AC 上2', type: 'ac', x: 0.25, y: 0, z: S3_STRIP_Z, baseRotation: 0, supports3Pin: true },
-      { id: 'ac-top-3', label: 'AC 上3', type: 'ac', x: 1.15, y: 0, z: S3_STRIP_Z, baseRotation: 0, supports3Pin: true },
+      { id: 'ac-top-1', label: 'AC 上1', type: 'ac', x: -0.58, y: 0, z: S3_STRIP_Z, baseRotation: 0, supports3Pin: true },
+      { id: 'ac-top-2', label: 'AC 上2', type: 'ac', x: 0.32, y: 0, z: S3_STRIP_Z, baseRotation: 0, supports3Pin: true },
+      { id: 'ac-top-3', label: 'AC 上3', type: 'ac', x: 1.22, y: 0, z: S3_STRIP_Z, baseRotation: 0, supports3Pin: true },
       {
         id: 'ac-side-1',
         label: 'AC 側面',
         type: 'ac',
-        x: 0.25,
+        x: 0.32,
         y: -0.36,
         z: S3_SIDE_Z,
         normal: { x: 0, y: 0, z: -1 },
@@ -282,8 +288,8 @@ export const STAGE_3: StageDefinition = {
         id: 'power-switch',
         label: '主電源スイッチ',
         box: {
-          minX: -2.25,
-          maxX: -1.65,
+          minX: -2.02,
+          maxX: -1.42,
           minY: 0,
           maxY: 0.28,
           minZ: S3_STRIP_Z - 0.36,
@@ -293,53 +299,55 @@ export const STAGE_3: StageDefinition = {
     ],
   },
   adapters: [
+    // Front row: selectable chargers (well spaced, zero overlap)
     createDualUsbACharger({
       id: 'wide-dual',
-      homePosition: { x: -2.0, y: S3_DESK_Y, z: S3_HOME_Z },
+      homePosition: { x: -2.3, y: S3_DESK_Y, z: S3_CHARGERS_Z },
       variant: 'white',
       initialRotation: 2,
     }),
     createSlimDualUsbACharger({
       id: 'slim-dual',
-      homePosition: { x: -0.95, y: S3_DESK_Y, z: S3_HOME_Z },
+      homePosition: { x: -0.95, y: S3_DESK_Y, z: S3_CHARGERS_Z },
       variant: 'black',
       width: 0.76,
     }),
     createSidePortUsbACharger({
       id: 'side-single',
-      homePosition: { x: 0.05, y: S3_DESK_Y, z: S3_HOME_Z },
+      homePosition: { x: 0.22, y: S3_DESK_Y, z: S3_CHARGERS_Z },
       variant: 'white',
     }),
     createCompactCubeUsbACharger({
       id: 'cube-single',
-      homePosition: { x: 0.95, y: S3_DESK_Y, z: S3_HOME_Z },
+      homePosition: { x: 1.25, y: S3_DESK_Y, z: S3_CHARGERS_Z },
       variant: 'black',
     }),
     createSingleUsbACharger({
       id: 'bulky-single',
-      homePosition: { x: 1.95, y: S3_DESK_Y, z: S3_HOME_Z },
+      homePosition: { x: 2.35, y: S3_DESK_Y, z: S3_CHARGERS_Z },
       variant: 'white',
     }),
   ],
   devices: [
+    // Middle row: devices that MUST all be plugged in (well spaced, zero overlap)
     createLargeWallWart({
       id: 'laptop',
       name: '大型ACアダプター',
       shortName: '大型AC',
-      homePosition: { x: -2.0, y: S3_DESK_Y, z: S3_HOME_Z + 1.05 },
+      homePosition: { x: -2.15, y: S3_DESK_Y, z: S3_DEVICES_Z },
       width: 1.3,
     }),
     createGrounded3PinPlug({
       id: 'monitor',
       name: 'モニター電源',
       shortName: 'モニター',
-      homePosition: { x: -0.65, y: S3_DESK_Y, z: S3_HOME_Z + 1.05 },
+      homePosition: { x: -0.78, y: S3_DESK_Y, z: S3_DEVICES_Z },
     }),
     createUsbACable({
       id: 'usb-1',
       name: '白USBケーブル1',
       shortName: '白USB1',
-      homePosition: { x: 0.45, y: S3_DESK_Y, z: S3_HOME_Z + 1.05 },
+      homePosition: { x: 0.35, y: S3_DESK_Y, z: S3_DEVICES_Z },
       variant: 'white',
       initialRotation: 0,
     }),
@@ -347,7 +355,7 @@ export const STAGE_3: StageDefinition = {
       id: 'usb-2',
       name: '黒USBケーブル',
       shortName: '黒USB',
-      homePosition: { x: 1.2, y: S3_DESK_Y, z: S3_HOME_Z + 1.05 },
+      homePosition: { x: 1.22, y: S3_DESK_Y, z: S3_DEVICES_Z },
       variant: 'black',
       initialRotation: 2,
     }),
@@ -355,7 +363,7 @@ export const STAGE_3: StageDefinition = {
       id: 'usb-3',
       name: '白USBケーブル2',
       shortName: '白USB2',
-      homePosition: { x: 1.95, y: S3_DESK_Y, z: S3_HOME_Z + 1.05 },
+      homePosition: { x: 2.1, y: S3_DESK_Y, z: S3_DEVICES_Z },
       variant: 'white',
       initialRotation: 2,
     }),

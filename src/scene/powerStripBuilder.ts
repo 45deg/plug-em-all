@@ -36,15 +36,15 @@ export function buildPowerStripVisual(
   desk.receiveShadow = true;
   root.add(desk);
 
-  // 2. Power Strip Housing (matte off-white)
+  // 2. Power Strip Housing (defaults to matte off-white, overridable per stage)
   const bodyMat = new THREE.MeshStandardMaterial({
-    color: 0xf8fafc,
+    color: strip.bodyColor ?? 0xf8fafc,
     roughness: 0.65,
     metalness: 0.04,
     flatShading: true,
   });
   const seamMat = new THREE.MeshStandardMaterial({
-    color: 0xcbd5e1,
+    color: strip.seamColor ?? 0xcbd5e1,
     roughness: 0.75,
     metalness: 0.04,
     flatShading: true,
@@ -91,8 +91,9 @@ export function buildPowerStripVisual(
   }
 
   // Straight power strip supply cord exiting the left end (-X): solid shaft + smooth fade-out tail
+  const cordColorVal = strip.cordColor ?? 0x27272a;
   const cordMat = new THREE.MeshStandardMaterial({
-    color: 0x27272a,
+    color: cordColorVal,
     roughness: 0.8,
   });
   const collar = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 0.3), cordMat);
@@ -125,7 +126,7 @@ export function buildPowerStripVisual(
   fadeAlpha.needsUpdate = true;
 
   const fadeCordMat = new THREE.MeshStandardMaterial({
-    color: 0x27272a,
+    color: cordColorVal,
     roughness: 0.8,
     transparent: true,
     alphaMap: fadeAlpha,
@@ -180,7 +181,7 @@ export function buildPowerStripVisual(
     flatShading: true,
   });
   const plateMat = new THREE.MeshStandardMaterial({
-    color: 0xf1f5f9,
+    color: strip.plateColor ?? 0xf1f5f9,
     roughness: 0.75,
     flatShading: true,
   });
