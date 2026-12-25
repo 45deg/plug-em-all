@@ -10,6 +10,7 @@ import {
   orientationsEqual,
   rotateOrientationWorld,
 } from './orientation';
+import { createPlain2PinPlug, createRotatedTopTripleTap, createShortBentExtension } from './parts';
 import { STAGE_1 } from './stages';
 import type { StageDefinition } from './types';
 
@@ -457,5 +458,37 @@ describe('Multi-port adapters, daisy-chaining, cable/desk/strip collisions & pre
     const evUp = gm.evaluateBoard().devices['side-cable-plug'];
     expect(evUp.status).toBe('valid');
     expect(evUp.collidingWith).toEqual([]);
+  });
+
+  it('does not report phantom self-collision when attaching a triple tap to an extension cord in a 3-pin socket', () => {
+    const ext = createShortBentExtension({ id: 'ext-l', homePosition: { x: 0, y: -0.84, z: 2 } });
+    const tap = createRotatedTopTripleTap({ id: 'rtap', homePosition: { x: 1, y: -0.84, z: 2 } });
+    const gm = new GameStateManager({
+      id: 'ext-3pin-regression',
+      number: 0,
+      title: 'Test',
+      subtitle: '',
+      hint: '',
+      parMoves: 2,
+      rankThresholds: { S: 1000, A: 2000, B: 3000 },
+      strip: {
+        centerX: 0,
+        centerZ: 0,
+        width: 4,
+        height: 0.84,
+        depth: 1.5,
+        deskY: -0.84,
+        sockets: [{ id: 's-3p', label: '3P', type: 'ac', x: 0, y: 0, z: 0, supports3Pin: true }],
+        obstacles: [],
+      },
+      adapters: [ext, tap],
+      devices: [createPlain2PinPlug({ id: 'dummy', homePosition: { x: 2, y: -0.84, z: -2 } })],
+    });
+
+    expect(gm.placeAdapter('ext-l', 's-3p')).toBe(true);
+    expect(gm.placeAdapterOnAdapter('rtap', 'ext-l', 'ext-ac')).toBe(true);
+    const ev = gm.evaluateBoard();
+    expect(ev.adapters['ext-l'].status).toBe('valid');
+    expect(ev.adapters['rtap'].status).toBe('valid');
   });
 });

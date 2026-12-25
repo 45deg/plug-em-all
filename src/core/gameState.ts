@@ -1218,7 +1218,7 @@ export class GameStateManager {
           };
           continue;
         }
-        const boxes = getAdapterWorldBoxes(ad, { x: sock.x, y: sock.y, z: sock.z }, adState.orientation);
+        const boxes = getAdapterWorldBoxes(ad, getSocketSeatedAnchor(sock, ad.pinType), adState.orientation);
         boxesByEntity.set(`adapter:${ad.id}`, { kind: 'adapter', id: ad.id, boxes });
 
         if (!this.isOrientationAccepted3D(sock, ad.pinType, adState.orientation)) {
