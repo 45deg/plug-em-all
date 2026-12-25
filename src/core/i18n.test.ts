@@ -49,7 +49,7 @@ describe('JP/EN localization and SNS share intent builders', () => {
       gameUrl: url,
     };
     const jaMsg = buildShareMessage(jaPayload);
-    expect(jaMsg).toContain('まずはここから');
+    expect(jaMsg).toContain('はじまりのタップ');
     expect(jaMsg).toContain('00:05.93');
     expect(jaMsg).toContain('5手');
     expect(jaMsg).toContain('#PlugEmAll');

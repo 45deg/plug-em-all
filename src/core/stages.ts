@@ -20,7 +20,7 @@ const HOME_Z = -0.88;
 export const STAGE_1: StageDefinition = {
   id: 'stage-1',
   number: 1,
-  title: 'STAGE 1: まずはここから',
+  title: 'STAGE 1: はじまりのタップ',
   titleEn: 'STAGE 1: First Desk',
   subtitle: '標準プラグ・大型ACアダプター・USB-Aを組み合わせて全5台を給電しよう',
   hint: 'ドラッグで移動・タップで90°回転！USBケーブルは引き抜いて他の充電器やタップへ挿せます。',
@@ -123,7 +123,7 @@ const S2_HOME_Z = -1.85;
 export const STAGE_2: StageDefinition = {
   id: 'stage-2',
   number: 2,
-  title: 'STAGE 2: 横にもあった！',
+  title: 'STAGE 2: サイドストーリー',
   titleEn: 'STAGE 2: Side Hustle',
   subtitle: '上面と側面の2面タップ！机へのめり込みを避けて2口USB充電器を活かそう',
   hint: '側面ソケットは2ピン専用＆高さに注意！大型アダプターや2口充電器は上面へ。',
@@ -252,7 +252,7 @@ const S3_DEVICES_Z = -2.45;
 export const STAGE_3: StageDefinition = {
   id: 'stage-3',
   number: 3,
-  title: 'どれが合うかな？',
+  title: 'どれを連れて行く？',
   titleEn: 'Charger Drawer',
   subtitle: 'AC4口・USBなし。5つの充電器から収まる組み合わせを選べ！',
   hint: '5種類の充電器から干渉しない組み合わせを選んで、USB3本を全部給電しよう',
@@ -384,7 +384,7 @@ const S4_DEVICES_Z = -2.45;
 export const STAGE_4: StageDefinition = {
   id: 'stage-4',
   number: 4,
-  title: 'STAGE 4: アースが足りない',
+  title: 'STAGE 4: アースってどこ？',
   titleEn: 'STAGE 4: Double Row Jam',
   subtitle: '2列タップ＋2P専用穴。2P-3P変換と向き違いの穴を活かして全部挿そう',
   hint: '対向列に干渉しないよう向きを工夫し、3Pプラグは変換アダプター経由で挿そう',
@@ -501,7 +501,7 @@ const S5_DEVICES_Z = -2.45;
 export const STAGE_5: StageDefinition = {
   id: 'stage-5',
   number: 5,
-  title: 'STAGE 5: 禁断のタコ足',
+  title: 'STAGE 5: 倍プッシュだ',
   titleEn: 'STAGE 5: Tower of Power',
   subtitle: 'AC3口に機器8台！トリプルタップ2個を駆使して全部挿そう',
   hint: 'トリプルタップ2つを両方使わないと絶対に足りないぞ！向きと段積みを工夫しよう',
