@@ -3,12 +3,13 @@ import {
   boxesIntersect,
   getActiveVariant,
   getAdapterPortExpectedOrientation,
-  getAdapterPortWorldAnchor,
+  getAdapterPortSeatedAnchor,
   getAdapterPortWorldNormal,
   getAdapterWorldBoxes,
   getAllStripObstacles,
   getPlacedDeviceBoxes,
   getPlugWorldBoxes,
+  getSocketSeatedAnchor,
 } from './collision';
 import {
   alignOrientationToNormal,
@@ -303,10 +304,11 @@ export class GameStateManager {
         if (!sock) {
           return { attached: false, rootSocketId: null, anchor: null, orientation: state.orientation };
         }
+        const adDef = this.getAdapter(id);
         return {
           attached: true,
           rootSocketId: sock.id,
-          anchor: { x: sock.x, y: sock.y, z: sock.z },
+          anchor: getSocketSeatedAnchor(sock, adDef?.pinType ?? 'ac-2pin'),
           orientation: state.orientation,
         };
       }
@@ -322,10 +324,16 @@ export class GameStateManager {
             orientation: state.orientation,
           };
         }
+        const adDef = this.getAdapter(id);
         return {
           attached: true,
           rootSocketId: parentPose.rootSocketId,
-          anchor: getAdapterPortWorldAnchor(parentPort, parentPose.anchor, parentPose.orientation),
+          anchor: getAdapterPortSeatedAnchor(
+            parentPort,
+            parentPose.anchor,
+            parentPose.orientation,
+            adDef?.pinType ?? 'ac-2pin'
+          ),
           orientation: state.orientation,
         };
       }
@@ -347,10 +355,12 @@ export class GameStateManager {
       if (!sock) {
         return { attached: false, rootSocketId: null, anchor: null, orientation: p.orientation };
       }
+      const dev = this.getDevice(deviceId);
+      const pinType = dev ? getActiveVariant(dev, p.mode).pinType : 'ac-2pin';
       return {
         attached: true,
         rootSocketId: sock.id,
-        anchor: { x: sock.x, y: sock.y, z: sock.z },
+        anchor: getSocketSeatedAnchor(sock, pinType),
         orientation: p.orientation,
       };
     }
@@ -360,10 +370,12 @@ export class GameStateManager {
       if (!hostPose.attached || !hostPose.anchor || !port) {
         return { attached: false, rootSocketId: null, anchor: null, orientation: p.orientation };
       }
+      const dev = this.getDevice(deviceId);
+      const pinType = dev ? getActiveVariant(dev, p.mode).pinType : 'ac-2pin';
       return {
         attached: true,
         rootSocketId: hostPose.rootSocketId,
-        anchor: getAdapterPortWorldAnchor(port, hostPose.anchor, hostPose.orientation),
+        anchor: getAdapterPortSeatedAnchor(port, hostPose.anchor, hostPose.orientation, pinType),
         orientation: p.orientation,
       };
     }
@@ -584,19 +596,21 @@ export class GameStateManager {
       for (const port of def.ports) {
         const occ = this.getAdapterPortOccupant(id, port.id);
         if (!occ) continue;
-        const portAnchor = getAdapterPortWorldAnchor(port, anchor, ori);
         if (occ.kind === 'device') {
           const dev = this.getDevice(occ.id);
           const p = this.placements[occ.id];
           if (dev && p) {
             const nextDevOri = multiplyOrientation(deltaOri, p.orientation);
             const variant = getActiveVariant(dev, p.mode);
+            const portAnchor = getAdapterPortSeatedAnchor(port, anchor, ori, variant.pinType);
             boxes.push(...getPlugWorldBoxes(variant, portAnchor, nextDevOri));
           }
         } else {
           const childState = this.adapters[occ.id];
-          if (childState) {
+          const childDef = this.getAdapter(occ.id);
+          if (childState && childDef) {
             const nextChildOri = multiplyOrientation(deltaOri, childState.orientation);
+            const portAnchor = getAdapterPortSeatedAnchor(port, anchor, ori, childDef.pinType);
             walk(occ.id, portAnchor, nextChildOri);
           }
         }
@@ -641,7 +655,7 @@ export class GameStateManager {
     const wrongOrientation = !this.isOrientationAccepted3D(socket, variant.pinType, alignedOri);
     const boxes = getPlugWorldBoxes(
       variant,
-      { x: socket.x, y: socket.y, z: socket.z },
+      getSocketSeatedAnchor(socket, variant.pinType),
       alignedOri
     );
 
@@ -700,7 +714,7 @@ export class GameStateManager {
     let wouldCollide = false;
     const hostPose = this.resolveAdapterWorldPose(adapterId);
     if (hostPose.attached && hostPose.anchor) {
-      const portAnchor = getAdapterPortWorldAnchor(port, hostPose.anchor, hostPose.orientation);
+      const portAnchor = getAdapterPortSeatedAnchor(port, hostPose.anchor, hostPose.orientation, variant.pinType);
       const boxes = getPlugWorldBoxes(variant, portAnchor, alignedOri);
       wouldCollide = this.boxesHitAnyObstacle(boxes);
       if (!wouldCollide) {
@@ -747,7 +761,7 @@ export class GameStateManager {
     const wrongOrientation = !this.isOrientationAccepted3D(socket, adapter.pinType, alignedOri);
     const subtreeBoxes = this.collectSubtreePreviewBoxes(
       adapterId,
-      { x: socket.x, y: socket.y, z: socket.z },
+      getSocketSeatedAnchor(socket, adapter.pinType),
       alignedOri
     );
 
@@ -803,7 +817,7 @@ export class GameStateManager {
     let wouldCollide = false;
     const hostPose = this.resolveAdapterWorldPose(hostAdapterId);
     if (hostPose.attached && hostPose.anchor) {
-      const portAnchor = getAdapterPortWorldAnchor(hostPort, hostPose.anchor, hostPose.orientation);
+      const portAnchor = getAdapterPortSeatedAnchor(hostPort, hostPose.anchor, hostPose.orientation, adapter.pinType);
       const subtreeBoxes = this.collectSubtreePreviewBoxes(adapterId, portAnchor, alignedOri);
       wouldCollide = this.boxesHitAnyObstacle(subtreeBoxes);
       if (!wouldCollide) {

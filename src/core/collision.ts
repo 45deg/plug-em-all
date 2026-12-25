@@ -14,6 +14,7 @@ import type {
   DevicePlacementState,
   LocalBox,
   ObstacleBox,
+  PinType,
   PlugVariant,
   PortType,
   PowerStripDefinition,
@@ -229,6 +230,46 @@ export function getActiveVariant(device: DeviceDefinition, mode: PortType): Plug
   return variant;
 }
 
+/**
+ * Return the world-space offset where a child plug/adapter actually seats inside a host socket/port.
+ * On grounded 3-pin AC sockets (`supports3Pin !== false`), the two blade slots sit at local `z = -0.06`,
+ * so a 2-pin plug (`ac-2pin`) shifts along the host socket's local -Z axis to line up with the slots.
+ */
+export function getSeatedAnchorOffset(
+  hostType: PortType,
+  hostSupports3Pin: boolean | undefined,
+  hostBaseOrientation: Orientation3D,
+  childPinType: PinType
+): Vec3 {
+  if (hostType === 'ac' && hostSupports3Pin !== false && childPinType === 'ac-2pin') {
+    return applyOrientation(hostBaseOrientation, { x: 0, y: 0, z: -0.06 });
+  }
+  return { x: 0, y: 0, z: 0 };
+}
+
+/** World-space seated anchor of a plug/adapter inside a power strip socket. */
+export function getSocketSeatedAnchor(socket: SocketDefinition, childPinType: PinType): Vec3 {
+  const baseOri = buildSocketBaseOrientation(
+    socket.normal ?? { x: 0, y: 1, z: 0 },
+    socket.baseRotation ?? 0
+  );
+  const off = getSeatedAnchorOffset(socket.type, socket.supports3Pin, baseOri, childPinType);
+  return { x: socket.x + off.x, y: socket.y + off.y, z: socket.z + off.z };
+}
+
+/** World-space seated anchor of a plug/adapter inside an adapter's output port. */
+export function getAdapterPortSeatedAnchor(
+  port: AdapterPortDefinition,
+  brickAnchor: Vec3,
+  brickOrientation: Orientation3D,
+  childPinType: PinType
+): Vec3 {
+  const baseAnchor = getAdapterPortWorldAnchor(port, brickAnchor, brickOrientation);
+  const portOri = getAdapterPortExpectedOrientation(port, brickOrientation);
+  const off = getSeatedAnchorOffset(port.type, port.supports3Pin, portOri, childPinType);
+  return { x: baseAnchor.x + off.x, y: baseAnchor.y + off.y, z: baseAnchor.z + off.z };
+}
+
 /** Compute world-space collidable boxes for a device directly plugged into a strip socket. */
 export function getPlacedDeviceBoxes(
   device: DeviceDefinition,
@@ -238,7 +279,7 @@ export function getPlacedDeviceBoxes(
   const variant = getActiveVariant(device, placement.mode);
   return getPlugWorldBoxes(
     variant,
-    { x: socket.x, y: socket.y, z: socket.z },
+    getSocketSeatedAnchor(socket, variant.pinType),
     placement.orientation
   );
 }

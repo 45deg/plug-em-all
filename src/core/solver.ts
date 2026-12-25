@@ -3,11 +3,14 @@ import {
   boxesIntersect,
   getActiveVariant,
   getAdapterPortExpectedOrientation,
+  getAdapterPortSeatedAnchor,
   getAdapterPortWorldAnchor,
   getAdapterPortWorldNormal,
   getAdapterWorldBoxes,
   getAllStripObstacles,
   getPlugWorldBoxes,
+  getSeatedAnchorOffset,
+  getSocketSeatedAnchor,
 } from './collision';
 import { GameStateManager } from './gameState';
 import {
@@ -182,7 +185,7 @@ function buildCandidatesForDevice(
         const ori = multiplyOrientation(baseOri, orientationFromYStep(step));
         if (!checker.isOrientationAccepted3D(socket, variant.pinType, ori)) continue;
 
-        const boxes = getPlugWorldBoxes(variant, { x: socket.x, y: socket.y, z: socket.z }, ori);
+        const boxes = getPlugWorldBoxes(variant, getSocketSeatedAnchor(socket, variant.pinType), ori);
         const hitsObstacle = allObstacles.some((obs) =>
           boxes.some((b) => boxesIntersect(b, obs.box))
         );
@@ -235,15 +238,17 @@ function buildCandidatesForDevice(
                 continue;
               }
 
+              const adAnchor = getSocketSeatedAnchor(socket, ad.pinType);
               const brickBoxes = getAdapterWorldBoxes(
                 ad,
-                { x: socket.x, y: socket.y, z: socket.z },
+                adAnchor,
                 adOri
               );
-              const portAnchor = getAdapterPortWorldAnchor(
+              const portAnchor = getAdapterPortSeatedAnchor(
                 port,
-                { x: socket.x, y: socket.y, z: socket.z },
-                adOri
+                adAnchor,
+                adOri,
+                variant.pinType
               );
               const cableBoxes = getPlugWorldBoxes(variant, portAnchor, cableOri);
               const selfCollides = boxListsIntersect(brickBoxes, cableBoxes);
@@ -622,7 +627,16 @@ function analyzeMultiPortOrChainStage(
             if (!checker.isOrientationAcceptedForBase(slot.expectedBaseOri, variant.pinType, slot.supports3Pin, ori)) {
               continue;
             }
-            const boxes = getPlugWorldBoxes(variant, slot.anchor, ori);
+            const devOff = getSeatedAnchorOffset(slot.type, slot.supports3Pin, slot.expectedBaseOri, variant.pinType);
+            const boxes = getPlugWorldBoxes(
+              variant,
+              {
+                x: slot.anchor.x + devOff.x,
+                y: slot.anchor.y + devOff.y,
+                z: slot.anchor.z + devOff.z,
+              },
+              ori
+            );
             const hitsObs =
               allObstacles.some((obs) => boxes.some((b) => boxesIntersect(b, obs.box))) ||
               boxListsIntersect(boxes, adapterBoxes);
@@ -783,7 +797,13 @@ function analyzeMultiPortOrChainStage(
           if (!checker.isOrientationAcceptedForBase(slot.expectedBaseOri, ad.pinType, slot.supports3Pin, adOri)) {
             continue;
           }
-          const boxes = getAdapterWorldBoxes(ad, slot.anchor, adOri);
+          const adOff = getSeatedAnchorOffset(slot.type, slot.supports3Pin, slot.expectedBaseOri, ad.pinType);
+          const adAnchor = {
+            x: slot.anchor.x + adOff.x,
+            y: slot.anchor.y + adOff.y,
+            z: slot.anchor.z + adOff.z,
+          };
+          const boxes = getAdapterWorldBoxes(ad, adAnchor, adOri);
           if (allObstacles.some((obs) => boxes.some((b) => boxesIntersect(b, obs.box)))) {
             continue;
           }
@@ -792,7 +812,7 @@ function analyzeMultiPortOrChainStage(
           }
 
           const newPorts: VirtualPortSlot[] = ad.ports.map((p: AdapterPortDefinition) => {
-            const pAnchor = getAdapterPortWorldAnchor(p, slot.anchor, adOri);
+            const pAnchor = getAdapterPortWorldAnchor(p, adAnchor, adOri);
             const pNormal = getAdapterPortWorldNormal(p, adOri);
             const pBase = getAdapterPortExpectedOrientation(p, adOri);
             void alignOrientationToNormal(pBase, pNormal);
