@@ -503,15 +503,15 @@ export const STAGE_4: StageDefinition = {
   ],
 };
 
-const S5_DESK_Y = -0.88;
-const S5_STRIP_Z = 0.0;
-const S5_SIDE_Z = S5_STRIP_Z - 0.74;
-const S5_OFFSET_X = 0.45;
-const S5_CHARGERS_Z = 2.35;
-const S5_DEVICES_Z = -2.65;
+const S6_DESK_Y = -0.88;
+const S6_STRIP_Z = 0.0;
+const S6_SIDE_Z = S6_STRIP_Z - 0.74;
+const S6_OFFSET_X = 0.45;
+const S6_CHARGERS_Z = 2.35;
+const S6_DEVICES_Z = -2.65;
 
-export const STAGE_5: StageDefinition = {
-  // Keep the original ID for saved records and the intro camera.
+export const STAGE_6: StageDefinition = {
+  // The original stage-6 now appears fifth. Keep its ID for saves and camera presets.
   id: 'stage-6',
   number: 5,
   title: 'STAGE 5: どうしてこうなった',
@@ -524,25 +524,25 @@ export const STAGE_5: StageDefinition = {
   rankThresholds: { S: 38_000, A: 58_000, B: 80_000 },
   strip: {
     centerX: 0,
-    centerZ: S5_STRIP_Z,
+    centerZ: S6_STRIP_Z,
     width: 3.1,
-    height: Math.abs(S5_DESK_Y),
+    height: Math.abs(S6_DESK_Y),
     depth: 1.48,
     bodyColor: '#3f3f46',
     seamColor: '#18181b',
     plateColor: '#f4f4f5',
     cordColor: '#18181b',
     surfaceTheme: 'warehouse',
-    deskY: S5_DESK_Y,
+    deskY: S6_DESK_Y,
     sockets: [
-      { id: 'ac-top', label: 'AC 上', type: 'ac', x: -S5_OFFSET_X, y: 0, z: S5_STRIP_Z, baseRotation: 0, supports3Pin: false },
+      { id: 'ac-top', label: 'AC 上', type: 'ac', x: -S6_OFFSET_X, y: 0, z: S6_STRIP_Z, baseRotation: 0, supports3Pin: false },
       {
         id: 'ac-side',
         label: 'AC 側面',
         type: 'ac',
-        x: S5_OFFSET_X,
+        x: S6_OFFSET_X,
         y: -0.44,
-        z: S5_SIDE_Z,
+        z: S6_SIDE_Z,
         normal: { x: 0, y: 0, z: -1 },
         baseRotation: 0,
         supports3Pin: false,
@@ -557,8 +557,8 @@ export const STAGE_5: StageDefinition = {
           maxX: -0.86,
           minY: 0,
           maxY: 0.28,
-          minZ: S5_STRIP_Z - 0.34,
-          maxZ: S5_STRIP_Z + 0.34,
+          minZ: S6_STRIP_Z - 0.34,
+          maxZ: S6_STRIP_Z + 0.34,
         },
       },
     ],
@@ -566,22 +566,22 @@ export const STAGE_5: StageDefinition = {
   adapters: [
     createCorner3WayTap({
       id: 'triple-tap-w',
-      homePosition: { x: -1.65, y: S5_DESK_Y, z: S5_CHARGERS_Z },
+      homePosition: { x: -1.65, y: S6_DESK_Y, z: S6_CHARGERS_Z },
       variant: 'white',
     }),
     createCorner3WayTap({
       id: 'triple-tap-b',
-      homePosition: { x: -0.5, y: S5_DESK_Y, z: S5_CHARGERS_Z },
+      homePosition: { x: -0.5, y: S6_DESK_Y, z: S6_CHARGERS_Z },
       variant: 'black',
     }),
     create2Pto3PAdapter({
       id: 'conv-3p',
-      homePosition: { x: 0.6, y: S5_DESK_Y, z: S5_CHARGERS_Z },
+      homePosition: { x: 0.6, y: S6_DESK_Y, z: S6_CHARGERS_Z },
       variant: 'black',
     }),
     createSlimDualUsbACharger({
       id: 'slim-dual',
-      homePosition: { x: 1.75, y: S5_DESK_Y, z: S5_CHARGERS_Z },
+      homePosition: { x: 1.75, y: S6_DESK_Y, z: S6_CHARGERS_Z },
       variant: 'white',
       width: 0.76,
     }),
@@ -591,7 +591,7 @@ export const STAGE_5: StageDefinition = {
       id: 'laptop-1',
       name: '大型ACアダプター1',
       shortName: '大型1',
-      homePosition: { x: -2.6, y: S5_DESK_Y, z: S5_DEVICES_Z },
+      homePosition: { x: -2.6, y: S6_DESK_Y, z: S6_DEVICES_Z },
       width: 1.32,
     }),
     createLargeWallWart({
@@ -600,34 +600,34 @@ export const STAGE_5: StageDefinition = {
       shortName: '大型2',
       color: '#9ca3af',
       accentColor: '#6b7280',
-      homePosition: { x: -1.15, y: S5_DESK_Y, z: S5_DEVICES_Z },
+      homePosition: { x: -1.15, y: S6_DESK_Y, z: S6_DEVICES_Z },
       width: 1.2,
     }),
     createGrounded3PinPlug({
       id: 'monitor',
       name: 'モニター電源',
       shortName: '3P',
-      homePosition: { x: 0.0, y: S5_DESK_Y, z: S5_DEVICES_Z },
+      homePosition: { x: 0.0, y: S6_DESK_Y, z: S6_DEVICES_Z },
     }),
     createPlain2PinPlug({
       id: 'lamp-w',
       name: '白2ピンプラグ',
       shortName: '白2P',
-      homePosition: { x: 0.85, y: S5_DESK_Y, z: S5_DEVICES_Z },
+      homePosition: { x: 0.85, y: S6_DESK_Y, z: S6_DEVICES_Z },
       color: '#f4f4f5',
     }),
     createPlain2PinPlug({
       id: 'lamp-b',
       name: '黒2ピンプラグ',
       shortName: '黒2P',
-      homePosition: { x: 1.6, y: S5_DESK_Y, z: S5_DEVICES_Z },
+      homePosition: { x: 1.6, y: S6_DESK_Y, z: S6_DEVICES_Z },
       color: '#27272a',
     }),
     createUsbACable({
       id: 'usb-1',
       name: '白USBケーブル',
       shortName: '白USB',
-      homePosition: { x: 2.35, y: S5_DESK_Y, z: S5_DEVICES_Z },
+      homePosition: { x: 2.35, y: S6_DESK_Y, z: S6_DEVICES_Z },
       variant: 'white',
       initialRotation: 0,
     }),
@@ -635,11 +635,11 @@ export const STAGE_5: StageDefinition = {
       id: 'usb-2',
       name: '黒USBケーブル',
       shortName: '黒USB',
-      homePosition: { x: 3.05, y: S5_DESK_Y, z: S5_DEVICES_Z },
+      homePosition: { x: 3.05, y: S6_DESK_Y, z: S6_DEVICES_Z },
       variant: 'black',
       initialRotation: 2,
     }),
   ],
 };
 
-export const STAGES: StageDefinition[] = [STAGE_1, STAGE_2, STAGE_3, STAGE_4, STAGE_5];
+export const STAGES: StageDefinition[] = [STAGE_1, STAGE_2, STAGE_3, STAGE_4, STAGE_6];

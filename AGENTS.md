@@ -20,7 +20,7 @@ src/
     orientation.ts      # Exact 24-state integer 3x3 rotation matrix helpers
     types.ts            # Pure TS domain types (StageDefinition, AdapterDefinition, etc.)
     parts.ts            # Reusable plug & adapter factory catalog
-    stages.ts           # Stage 1–5 definitions, colors, surface themes, rank thresholds
+    stages.ts           # Stage 1–6 definitions, colors, surface themes, rank thresholds
     collision.ts        # 3D AABB collision (plugs, solid cable segments, strip body, desk)
     gameState.ts        # GameStateManager: snap, rotate, daisy-chain, timer, rank, events
     achievements.ts     # SPECIAL_ACHIEVEMENTS registry (runtime + solver verification)
@@ -58,7 +58,7 @@ public/
 npm run dev            # Start Vite dev server
 npm test               # Run Vitest unit tests (src/core/*.test.ts)
 npm run build          # Type-check (tsc) and build production bundle
-npm run verify-stages  # Verify all stages (solution counts, rates, special achievements)
+npm run verify-stages  # Verify all 6 stages (solution counts, rates, special achievements)
 npm run sweep-stage -- --stage stage-2 --set top-ac-gap=0.78,0.86 --target-rate 10 --sort
 npm run sweep-stage -- --spec ./path/to/sweep.mjs --target-rate 15 --sort
 ```
@@ -76,7 +76,7 @@ npm run sweep-stage -- --spec ./path/to/sweep.mjs --target-rate 15 --sort
    * Mark play-skill achievements (not determined by final geometry) with `skillBased: true`.
 4. **3D Coordinates & Screen Layout:**
    * Default camera looks from `+X` toward `-X`. On screen: **Left = `+Z`**, **Right = `-Z`**, **Top = `-X`**.
-   * Standard stage layout (Stages 3–5): Adapters/Chargers on Left (`+Z`), Power Strip at Center (`Z = 0`), Required Devices on Right (`-Z`) so cables trail cleanly into open space.
+   * Standard stage layout (Stages 3–6): Adapters/Chargers on Left (`+Z`), Power Strip at Center (`Z = 0`), Required Devices on Right (`-Z`) so cables trail cleanly into open space.
    * Leave generous clearance between any side-facing socket (`normal.z < -0.5`) and resting desk objects.
 5. **Snapping & Multi-Story Towers:**
    * `StageScene.findNearestDropTarget()` uses **camera-projected screen-space pixel distance** (NOT XZ distance) so 1st-floor and 2nd-floor ports on stacked triple taps never steal snaps from each other.

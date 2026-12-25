@@ -78,6 +78,7 @@ describe('part catalog & stage invariants', () => {
   });
 
   it('keeps all main stages internally consistent with unique IDs and distinct wall-wart colors', () => {
+    expect(STAGES.map((stage) => stage.number)).toEqual([1, 2, 3, 4, 5]);
     for (const stage of STAGES) {
       const socketIds = new Set(stage.strip.sockets.map((s) => s.id));
       expect(socketIds.size).toBe(stage.strip.sockets.length);
