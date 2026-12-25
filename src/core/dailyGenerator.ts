@@ -137,7 +137,7 @@ function buildCandidate(
   let parMoves = 10;
   let rankThresholds = { S: 25_000, A: 42_000, B: 65_000 };
 
-  // Reusable Daily-exclusive varied brick helper
+  // Reusable Daily-exclusive part builders
   const makeBrick = (id: string, label: string, shortName: string, x: number, wMin: number, wMax: number) =>
     createLargeWallWart({
       id,
@@ -149,6 +149,43 @@ function buildCandidate(
       depth: randRange(rng, 0.72, 0.96),
       height: randRange(rng, 0.88, 1.32),
     });
+
+  const makeExtension = (x: number, z: number, allowInitialRot = false): AdapterDefinition =>
+    rng() < 0.55
+      ? createYSplitterExtension({
+          id: 'ext-y',
+          color: pick(rng, ['#f4f4f5', '#272a30']),
+          homePosition: { x, y: stripDeskY, z },
+          rise: randRange(rng, 0.82, 1.06),
+          reach: randRange(rng, 1.18, 1.42),
+          spread: randRange(rng, 0.52, 0.64),
+        })
+      : createShortBentExtension({
+          id: 'ext-l',
+          color: pick(rng, ['#f4f4f5', '#272a30']),
+          homePosition: { x, y: stripDeskY, z },
+          rise: randRange(rng, 0.82, 1.1),
+          reach: randRange(rng, 0.92, 1.24),
+          initialRotation: allowInitialRot ? pick(rng, [0, 1]) : 0,
+        });
+
+  const makeUsbPair = (ucX: number, uaX: number): DeviceDefinition[] => [
+    createUsbCCable({
+      id: 'uc-1',
+      name: 'USB-C',
+      shortName: 'USB-C',
+      homePosition: { x: ucX, y: stripDeskY, z: devicesZ },
+      variant: pick(rng, ['teal', 'silver', 'dark']),
+    }),
+    createUsbACable({
+      id: 'ua-1',
+      name: 'USB-A',
+      shortName: 'USB-A',
+      homePosition: { x: uaX, y: stripDeskY, z: devicesZ },
+      variant: pick(rng, ['white', 'black']),
+      initialRotation: pick(rng, [0, 2]),
+    }),
+  ];
 
   if (archetype === 'wide-end') {
     // 4 AC split by a central red rocker switch + wide-pitch right end + built-in USB-C port
@@ -179,23 +216,7 @@ function buildCandidate(
       },
     ];
     adapters.push(
-      rng() < 0.55
-        ? createYSplitterExtension({
-            id: 'ext-y',
-            color: pick(rng, ['#f4f4f5', '#272a30']),
-            homePosition: { x: -1.45, y: stripDeskY, z: chargersZ },
-            rise: randRange(rng, 0.82, 1.06),
-            reach: randRange(rng, 1.18, 1.42),
-            spread: randRange(rng, 0.52, 0.64),
-          })
-        : createShortBentExtension({
-            id: 'ext-l',
-            color: pick(rng, ['#f4f4f5', '#272a30']),
-            homePosition: { x: -1.45, y: stripDeskY, z: chargersZ },
-            rise: randRange(rng, 0.82, 1.08),
-            reach: randRange(rng, 0.92, 1.24),
-            initialRotation: pick(rng, [0, 1]),
-          }),
+      makeExtension(-1.45, chargersZ, true),
       createComboUsbCharger({
         id: 'gan-ca',
         homePosition: { x: 0.15, y: stripDeskY, z: chargersZ },
@@ -219,21 +240,7 @@ function buildCandidate(
         shortName: '3P',
         homePosition: { x: 0.25, y: stripDeskY, z: devicesZ },
       }),
-      createUsbCCable({
-        id: 'uc-1',
-        name: 'USB-C',
-        shortName: 'USB-C',
-        homePosition: { x: 1.15, y: stripDeskY, z: devicesZ },
-        variant: pick(rng, ['teal', 'silver', 'dark']),
-      }),
-      createUsbACable({
-        id: 'ua-1',
-        name: 'USB-A',
-        shortName: 'USB-A',
-        homePosition: { x: 1.9, y: stripDeskY, z: devicesZ },
-        variant: pick(rng, ['white', 'black']),
-        initialRotation: pick(rng, [0, 2]),
-      })
+      ...makeUsbPair(1.15, 1.9)
     );
     parMoves = 9;
     rankThresholds = { S: 24_000, A: 38_000, B: 58_000 };
@@ -267,22 +274,7 @@ function buildCandidate(
       { id: 'usb-a', label: 'USB-A', type: 'usb-a', x: Number((usbStartX + 0.56).toFixed(2)), y: 0, z: stripZ, baseRotation: 2 }
     );
     adapters.push(
-      rng() < 0.55
-        ? createYSplitterExtension({
-            id: 'ext-y',
-            color: pick(rng, ['#f4f4f5', '#272a30']),
-            homePosition: { x: -1.4, y: stripDeskY, z: chargersZ },
-            rise: randRange(rng, 0.82, 1.06),
-            reach: randRange(rng, 1.18, 1.4),
-            spread: randRange(rng, 0.52, 0.62),
-          })
-        : createShortBentExtension({
-            id: 'ext-l',
-            color: pick(rng, ['#f4f4f5', '#272a30']),
-            homePosition: { x: -1.4, y: stripDeskY, z: chargersZ },
-            rise: randRange(rng, 0.82, 1.08),
-            reach: randRange(rng, 0.92, 1.22),
-          }),
+      makeExtension(-1.4, chargersZ),
       create2Pto3PAdapter({
         id: 'conv-3p',
         homePosition: { x: 0.0, y: stripDeskY, z: chargersZ },
@@ -310,21 +302,7 @@ function buildCandidate(
         homePosition: { x: 0.9, y: stripDeskY, z: devicesZ },
         color: pick(rng, ['#f4f4f5', '#27272a']),
       }),
-      createUsbCCable({
-        id: 'uc-1',
-        name: 'USB-C',
-        shortName: 'USB-C',
-        homePosition: { x: 1.65, y: stripDeskY, z: devicesZ },
-        variant: pick(rng, ['teal', 'silver', 'dark']),
-      }),
-      createUsbACable({
-        id: 'ua-1',
-        name: 'USB-A',
-        shortName: 'USB-A',
-        homePosition: { x: 2.35, y: stripDeskY, z: devicesZ },
-        variant: pick(rng, ['white', 'black']),
-        initialRotation: pick(rng, [0, 2]),
-      })
+      ...makeUsbPair(1.65, 2.35)
     );
     parMoves = 9;
     rankThresholds = { S: 21_000, A: 35_000, B: 54_000 };
@@ -359,22 +337,7 @@ function buildCandidate(
         homePosition: { x: -1.65, y: stripDeskY, z: chargersZ },
         color: pick(rng, ['#475569', '#334155']),
       }),
-      rng() < 0.55
-        ? createYSplitterExtension({
-            id: 'ext-y',
-            color: pick(rng, ['#f4f4f5', '#272a30']),
-            homePosition: { x: -0.35, y: stripDeskY, z: chargersZ },
-            rise: randRange(rng, 0.84, 1.08),
-            reach: randRange(rng, 1.18, 1.42),
-            spread: randRange(rng, 0.52, 0.62),
-          })
-        : createShortBentExtension({
-            id: 'ext-l',
-            color: pick(rng, ['#f4f4f5', '#272a30']),
-            homePosition: { x: -0.35, y: stripDeskY, z: chargersZ },
-            rise: randRange(rng, 0.84, 1.1),
-            reach: randRange(rng, 0.94, 1.2),
-          }),
+      makeExtension(-0.35, chargersZ),
       create2Pto3PAdapter({
         id: 'conv-3p',
         homePosition: { x: 0.85, y: stripDeskY, z: chargersZ },
@@ -450,22 +413,7 @@ function buildCandidate(
         homePosition: { x: 0.25, y: stripDeskY, z: chargersZ + 0.35 },
         color: pick(rng, ['#475569', '#334155']),
       }),
-      rng() < 0.5
-        ? createYSplitterExtension({
-            id: 'ext-y',
-            color: pick(rng, ['#f4f4f5', '#272a30']),
-            homePosition: { x: 1.65, y: stripDeskY, z: chargersZ + 0.35 },
-            rise: randRange(rng, 0.82, 1.06),
-            reach: randRange(rng, 1.18, 1.4),
-            spread: randRange(rng, 0.52, 0.62),
-          })
-        : createShortBentExtension({
-            id: 'ext-l',
-            color: pick(rng, ['#f4f4f5', '#272a30']),
-            homePosition: { x: 1.65, y: stripDeskY, z: chargersZ + 0.35 },
-            rise: randRange(rng, 0.84, 1.08),
-            reach: randRange(rng, 0.94, 1.22),
-          })
+      makeExtension(1.65, chargersZ + 0.35)
     );
     devices.push(
       makeBrick('lap-1', '大型AC1', '大型1', -2.4, 1.24, 1.52),
@@ -534,22 +482,7 @@ function buildCandidate(
         depth: randRange(rng, 0.78, 0.96),
         height: randRange(rng, 0.86, 1.12),
       }),
-      rng() < 0.55
-        ? createYSplitterExtension({
-            id: 'ext-y',
-            color: pick(rng, ['#f4f4f5', '#272a30']),
-            homePosition: { x: 1.35, y: stripDeskY, z: chargersZ },
-            rise: randRange(rng, 0.82, 1.08),
-            reach: randRange(rng, 1.18, 1.4),
-            spread: randRange(rng, 0.52, 0.62),
-          })
-        : createShortBentExtension({
-            id: 'ext-l',
-            color: pick(rng, ['#f4f4f5', '#272a30']),
-            homePosition: { x: 1.35, y: stripDeskY, z: chargersZ },
-            rise: randRange(rng, 0.84, 1.1),
-            reach: randRange(rng, 0.92, 1.2),
-          })
+      makeExtension(1.35, chargersZ)
     );
     devices.push(
       makeBrick('lap-1', '大型AC1', '大型1', -2.35, 1.3, 1.56),

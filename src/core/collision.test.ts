@@ -1,0 +1,122 @@
+import { describe, expect, it } from 'vitest';
+import {
+  boxesIntersect,
+  boxListsIntersect,
+  COLLISION_EPSILON,
+  getAdapterPortSeatedAnchor,
+  getSeatedAnchorOffset,
+  getSocketSeatedAnchor,
+  getStripEnvironmentObstacles,
+} from './collision';
+import { buildSocketBaseOrientation, ORIENTATION_IDENTITY } from './orientation';
+import type { AdapterPortDefinition, SocketDefinition } from './types';
+
+describe('collision helpers & grounded 3-pin blade slot offsets', () => {
+  it('shifts ac-2pin plugs by local z = -0.06 inside grounded 3-pin sockets', () => {
+    const top3Pin: SocketDefinition = {
+      id: 's1',
+      label: 'S1',
+      type: 'ac',
+      x: 1.0,
+      y: 0,
+      z: 0.5,
+      baseRotation: 0,
+      supports3Pin: true,
+    };
+    expect(getSocketSeatedAnchor(top3Pin, 'ac-2pin')).toEqual({ x: 1.0, y: 0, z: 0.44 });
+    // 3-pin plugs stay centered because their ground pin matches the D-hole
+    expect(getSocketSeatedAnchor(top3Pin, 'ac-3pin')).toEqual({ x: 1.0, y: 0, z: 0.5 });
+  });
+
+  it('does not shift plugs inside 2-pin-only or USB sockets', () => {
+    const twoPinOnly: SocketDefinition = {
+      id: 's2',
+      label: 'S2',
+      type: 'ac',
+      x: 0,
+      y: 0,
+      z: 0,
+      supports3Pin: false,
+    };
+    const usbA: SocketDefinition = {
+      id: 'u1',
+      label: 'U1',
+      type: 'usb-a',
+      x: 2,
+      y: 0,
+      z: 0,
+    };
+    expect(getSocketSeatedAnchor(twoPinOnly, 'ac-2pin')).toEqual({ x: 0, y: 0, z: 0 });
+    expect(getSocketSeatedAnchor(usbA, 'usb-a')).toEqual({ x: 2, y: 0, z: 0 });
+  });
+
+  it('rotates the -0.06 blade slot offset for 90°-rotated and side-facing 3-pin sockets', () => {
+    const rot90: SocketDefinition = {
+      id: 's90',
+      label: 'S90',
+      type: 'ac',
+      x: 0,
+      y: 0,
+      z: 0,
+      baseRotation: 1,
+      supports3Pin: true,
+    };
+    const off90 = getSocketSeatedAnchor(rot90, 'ac-2pin');
+    expect(Math.hypot(off90.x, off90.y, off90.z)).toBeCloseTo(0.06, 6);
+    expect(off90.y).toBe(0);
+    expect(off90.z).toBe(0);
+
+    const sideBase = buildSocketBaseOrientation({ x: 1, y: 0, z: 0 }, 0);
+    const sideOff = getSeatedAnchorOffset('ac', true, sideBase, 'ac-2pin');
+    expect(Math.hypot(sideOff.x, sideOff.y, sideOff.z)).toBeCloseTo(0.06, 6);
+    expect(sideOff.x).toBe(0);
+  });
+
+  it('applies the -0.06 slot offset on 3-pin adapter output ports', () => {
+    const port3p: AdapterPortDefinition = {
+      id: 'ac-3p',
+      type: 'ac',
+      localOffset: { x: 0, y: 0.68, z: 0 },
+      baseRotation: 0,
+      supports3Pin: true,
+    };
+    expect(
+      getAdapterPortSeatedAnchor(port3p, { x: 0, y: 0, z: 0 }, ORIENTATION_IDENTITY, 'ac-2pin')
+    ).toEqual({ x: 0, y: 0.68, z: -0.06 });
+    expect(
+      getAdapterPortSeatedAnchor(port3p, { x: 0, y: 0, z: 0 }, ORIENTATION_IDENTITY, 'ac-3pin')
+    ).toEqual({ x: 0, y: 0.68, z: 0 });
+  });
+
+  it('treats face-touching boxes within COLLISION_EPSILON as non-overlapping', () => {
+    const a = { minX: 0, maxX: 1, minY: 0, maxY: 1, minZ: 0, maxZ: 1 };
+    const touching = { minX: 1 - COLLISION_EPSILON * 0.5, maxX: 2, minY: 0, maxY: 1, minZ: 0, maxZ: 1 };
+    const overlapping = { minX: 0.9, maxX: 2, minY: 0, maxY: 1, minZ: 0, maxZ: 1 };
+    expect(boxesIntersect(a, touching)).toBe(false);
+    expect(boxesIntersect(a, overlapping)).toBe(true);
+  });
+
+  it('grants rounded-corner XZ relief only in boxListsIntersect for barely clipped diagonal corners', () => {
+    const a = { minX: 0, maxX: 1, minY: 0, maxY: 1, minZ: 0, maxZ: 1 };
+    // Overlap in XZ corner is 0.05 x 0.05 (well inside the 0.09 rounded corner radius)
+    const cornerTouch = { minX: 0.95, maxX: 1.95, minY: 0, maxY: 1, minZ: 0.95, maxZ: 1.95 };
+    expect(boxesIntersect(a, cornerTouch)).toBe(true);
+    expect(boxListsIntersect([a], [cornerTouch])).toBe(false);
+  });
+
+  it('builds strip chassis and desk surface environment obstacles', () => {
+    const obstacles = getStripEnvironmentObstacles({
+      centerX: 0,
+      centerZ: 0,
+      width: 4,
+      height: 0.8,
+      depth: 1.5,
+      deskY: -0.8,
+      sockets: [],
+      obstacles: [],
+    });
+    expect(obstacles.map((o) => o.id)).toEqual(['__strip-body__', '__desk-surface__']);
+    expect(obstacles[0].box.maxY).toBe(0);
+    expect(obstacles[1].box.maxY).toBe(-0.8);
+  });
+});

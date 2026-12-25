@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { getAdapterPortWorldNormal } from '../core/collision';
+import { getAdapterPortWorldNormal, getSeatedAnchorOffset } from '../core/collision';
 import type { GameSnapshot, GameStateManager } from '../core/gameState';
 import {
   alignOrientationToNormal,
@@ -728,16 +728,17 @@ export class StageScene {
         if (sock) {
           const isMisaligned = adEval?.status === 'wrong_orientation';
           const n = sock.normal ?? { x: 0, y: 1, z: 0 };
-          pos.set(
-            sock.x + (isMisaligned ? n.x * 0.28 : 0),
-            sock.y + (isMisaligned ? n.y * 0.28 : 0),
-            sock.z + (isMisaligned ? n.z * 0.28 : 0)
+          const slotOff = getSeatedAnchorOffset(
+            sock.type,
+            sock.supports3Pin,
+            buildSocketBaseOrientation(n, sock.baseRotation ?? 0),
+            ad.pinType
           );
-          // 2-pin plugs seat into the two blade slots (local z = -0.06) on grounded 3-pin sockets
-          if (ad.pinType === 'ac-2pin' && sock.type === 'ac' && sock.supports3Pin !== false) {
-            const baseQ = orientationToQuaternion(buildSocketBaseOrientation(n, sock.baseRotation ?? 0));
-            pos.add(new THREE.Vector3(0, 0, -0.06).applyQuaternion(baseQ));
-          }
+          pos.set(
+            sock.x + slotOff.x + (isMisaligned ? n.x * 0.28 : 0),
+            sock.y + slotOff.y + (isMisaligned ? n.y * 0.28 : 0),
+            sock.z + slotOff.z + (isMisaligned ? n.z * 0.28 : 0)
+          );
           quat.copy(oriQuat);
           visual.prongsGroup.visible = isMisaligned;
         }
@@ -755,17 +756,19 @@ export class StageScene {
               adState.orientation
             );
           pos.copy(portPose.pos);
-          if (
-            hostPort &&
-            ad.pinType === 'ac-2pin' &&
-            hostPort.type === 'ac' &&
-            hostPort.supports3Pin !== false
-          ) {
-            const localPortQ = orientationToQuaternion(
-              buildSocketBaseOrientation(hostPort.normal ?? { x: 0, y: 1, z: 0 }, hostPort.baseRotation ?? 0)
+          if (hostPort && hostState) {
+            const slotOff = getSeatedAnchorOffset(
+              hostPort.type,
+              hostPort.supports3Pin,
+              multiplyOrientation(
+                hostState.orientation,
+                buildSocketBaseOrientation(hostPort.normal ?? { x: 0, y: 1, z: 0 }, hostPort.baseRotation ?? 0)
+              ),
+              ad.pinType
             );
-            const hostBaseQ = portPose.brickQuat.clone().multiply(localPortQ);
-            pos.add(new THREE.Vector3(0, 0, -0.06).applyQuaternion(hostBaseQ));
+            pos.x += slotOff.x;
+            pos.y += slotOff.y;
+            pos.z += slotOff.z;
           }
           if (portPose.isSidewaysOnDesk) {
             quat.copy(RESTING_SIDEWAYS_QUAT).multiply(oriQuat);
@@ -818,20 +821,20 @@ export class StageScene {
         if (socket) {
           const isMisaligned = evaluation.status === 'wrong_orientation';
           const n = socket.normal ?? { x: 0, y: 1, z: 0 };
-          pos.set(
-            socket.x + (isMisaligned ? n.x * 0.28 : 0),
-            socket.y + (isMisaligned ? n.y * 0.28 : 0),
-            socket.z + (isMisaligned ? n.z * 0.28 : 0)
-          );
           const devVariant = dev.variants[placement.mode];
-          if (
-            devVariant?.pinType === 'ac-2pin' &&
-            socket.type === 'ac' &&
-            socket.supports3Pin !== false
-          ) {
-            const baseQ = orientationToQuaternion(buildSocketBaseOrientation(n, socket.baseRotation ?? 0));
-            pos.add(new THREE.Vector3(0, 0, -0.06).applyQuaternion(baseQ));
-          }
+          const slotOff = devVariant
+            ? getSeatedAnchorOffset(
+                socket.type,
+                socket.supports3Pin,
+                buildSocketBaseOrientation(n, socket.baseRotation ?? 0),
+                devVariant.pinType
+              )
+            : { x: 0, y: 0, z: 0 };
+          pos.set(
+            socket.x + slotOff.x + (isMisaligned ? n.x * 0.28 : 0),
+            socket.y + slotOff.y + (isMisaligned ? n.y * 0.28 : 0),
+            socket.z + slotOff.z + (isMisaligned ? n.z * 0.28 : 0)
+          );
           quat.copy(oriQuat);
           visual.prongsGroup.visible = isMisaligned;
           visual.setCableCompact(false);
@@ -851,17 +854,19 @@ export class StageScene {
               placement.orientation
             );
           pos.copy(portPose.pos);
-          if (
-            hostPort &&
-            devVariant?.pinType === 'ac-2pin' &&
-            hostPort.type === 'ac' &&
-            hostPort.supports3Pin !== false
-          ) {
-            const localPortQ = orientationToQuaternion(
-              buildSocketBaseOrientation(hostPort.normal ?? { x: 0, y: 1, z: 0 }, hostPort.baseRotation ?? 0)
+          if (hostPort && hostState && devVariant) {
+            const slotOff = getSeatedAnchorOffset(
+              hostPort.type,
+              hostPort.supports3Pin,
+              multiplyOrientation(
+                hostState.orientation,
+                buildSocketBaseOrientation(hostPort.normal ?? { x: 0, y: 1, z: 0 }, hostPort.baseRotation ?? 0)
+              ),
+              devVariant.pinType
             );
-            const hostBaseQ = portPose.brickQuat.clone().multiply(localPortQ);
-            pos.add(new THREE.Vector3(0, 0, -0.06).applyQuaternion(hostBaseQ));
+            pos.x += slotOff.x;
+            pos.y += slotOff.y;
+            pos.z += slotOff.z;
           }
           if (portPose.isSidewaysOnDesk) {
             quat.copy(RESTING_SIDEWAYS_QUAT).multiply(oriQuat);
