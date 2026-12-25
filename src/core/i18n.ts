@@ -311,11 +311,12 @@ export function buildShareMessage(payload: SharePayload): string {
   const timeStr = formatTimeMs(payload.clearTimeMs);
   const title = getStageDisplayTitle(payload.stage, payload.lang);
   if (payload.lang === 'en') {
+    const moveUnit = payload.moveCount === 1 ? 'move' : 'moves';
     const bestTag = payload.isNewBest ? ' 🏆NEW BEST!' : '';
-    return `Plug 'Em All! ⚡ ${title} cleared!\nRank ${payload.rank} | ⏱ ${timeStr}${bestTag} (${payload.moveCount} moves)\n#PlugEmAll`;
+    return `Plugged in ${title} in ${timeStr}! ⚡\nRank ${payload.rank} · ${payload.moveCount} ${moveUnit}${bestTag}\n#PlugEmAll`;
   }
   const bestTag = payload.isNewBest ? ' 🏆自己ベスト!' : '';
-  return `Plug 'Em All!「全部挿したい！」⚡ ${title} クリア！\nランク${payload.rank}｜⏱ ${timeStr}${bestTag}（${payload.moveCount}手）\n#PlugEmAll #全部挿したい`;
+  return `「${title}」を ${timeStr} で全部挿した！⚡\nランク${payload.rank}｜${payload.moveCount}手${bestTag}\n#全部挿したい #PlugEmAll`;
 }
 
 /** Build full clipboard share text including the clickable game URL. */
