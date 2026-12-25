@@ -227,7 +227,6 @@ function createMultiPortAndChainTestStage(): StageDefinition {
           id: 'ac-top-1',
           label: 'AC Top 1',
           type: 'ac',
-          maxWatts: 1500,
           x: -1.0,
           y: 0,
           z: 0,
@@ -239,7 +238,6 @@ function createMultiPortAndChainTestStage(): StageDefinition {
           id: 'ac-top-2',
           label: 'AC Top 2',
           type: 'ac',
-          maxWatts: 1500,
           x: 0.4,
           y: 0,
           z: 0,
@@ -251,7 +249,6 @@ function createMultiPortAndChainTestStage(): StageDefinition {
           id: 'ac-side',
           label: 'AC Side',
           type: 'ac',
-          maxWatts: 1500,
           x: 2.0,
           y: -0.36,
           z: 0,
@@ -275,8 +272,7 @@ function createMultiPortAndChainTestStage(): StageDefinition {
           {
             id: 'ac-out',
             type: 'ac',
-            maxWatts: 1500,
-            localOffset: { x: 0, y: 0.6, z: 0 },
+              localOffset: { x: 0, y: 0.6, z: 0 },
             supports3Pin: true,
           },
         ],
@@ -293,14 +289,12 @@ function createMultiPortAndChainTestStage(): StageDefinition {
           {
             id: 'usb-1',
             type: 'usb-a',
-            maxWatts: 12,
             localOffset: { x: -0.18, y: 0.8, z: 0 },
             baseRotation: 0,
           },
           {
             id: 'usb-2',
             type: 'usb-a',
-            maxWatts: 12,
             localOffset: { x: 0.18, y: 0.8, z: 0 },
             baseRotation: 0,
           },
@@ -315,7 +309,6 @@ function createMultiPortAndChainTestStage(): StageDefinition {
         icon: '📱',
         color: '#f8fafc',
         accentColor: '#e2e8f0',
-        requiredWatts: 10,
         defaultMode: 'usb-a',
         homePosition: { x: 0, y: -0.72, z: -2 },
         variants: {
@@ -337,7 +330,6 @@ function createMultiPortAndChainTestStage(): StageDefinition {
         icon: '🎧',
         color: '#272a30',
         accentColor: '#3f444e',
-        requiredWatts: 5,
         defaultMode: 'usb-a',
         homePosition: { x: 0.5, y: -0.72, z: -2 },
         variants: {
@@ -359,7 +351,6 @@ function createMultiPortAndChainTestStage(): StageDefinition {
         icon: '🔌',
         color: '#272a30',
         accentColor: '#3f444e',
-        requiredWatts: 20,
         defaultMode: 'ac',
         homePosition: { x: -2, y: -0.72, z: -2 },
         variants: {

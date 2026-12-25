@@ -5,7 +5,6 @@ export interface FlatSolverModel {
   totalCandidates: number;
   candSocketBit: Int32Array;
   candHitsObstacle: Uint8Array;
-  candUnderpowered: Uint8Array;
   candModeCode: Uint8Array; // 0=ac, 1=usb-a, 2=usb-c
   candGeometryKey: string[];
   candAssignKey: string[];
@@ -29,7 +28,6 @@ export interface ShardResult {
   totalPinAlignedCombinations: number;
   validSolutionCount: number;
   obstacleFailureCount: number;
-  underpoweredFailureCount: number;
   plugCollisionFailureCount: number;
   uniqueGeoKeys: string[];
   uniqueAssignKeys: string[];

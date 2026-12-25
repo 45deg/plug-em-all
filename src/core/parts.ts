@@ -21,7 +21,6 @@ export function createPlain2PinPlug(
     icon: '💡',
     color,
     accentColor: opts.accentColor ?? (isLight ? '#d4d4d8' : '#3f3f46'),
-    requiredWatts: 18,
     defaultMode: 'ac',
     homePosition: opts.homePosition,
     variants: {
@@ -71,7 +70,6 @@ export function createLargeWallWart(
     icon: '🔌',
     color: opts.color ?? '#22262c',
     accentColor: opts.accentColor ?? '#3f4752',
-    requiredWatts: 65,
     defaultMode: 'ac',
     homePosition: opts.homePosition,
     variants: {
@@ -121,7 +119,6 @@ export function createGrounded3PinPlug(
     icon: '🖥️',
     color: opts.color ?? '#27272a',
     accentColor: opts.accentColor ?? '#52525b',
-    requiredWatts: 35,
     defaultMode: 'ac',
     homePosition: opts.homePosition,
     variants: {
@@ -172,7 +169,6 @@ export function createUsbACable(
     icon: isWhite ? '📱' : '🎧',
     color: opts.color ?? (isWhite ? '#f8fafc' : '#272a30'),
     accentColor: opts.accentColor ?? (isWhite ? '#e2e8f0' : '#3f444e'),
-    requiredWatts: isWhite ? 10 : 5,
     defaultMode: 'usb-a',
     homePosition: opts.homePosition,
     variants: {
@@ -260,7 +256,6 @@ export function createSingleUsbACharger(opts: {
       {
         id: 'usb-1',
         type: 'usb-a',
-        maxWatts: 12,
         localOffset: isWhite ? { x: 0.22, y: 1.0, z: 0 } : { x: 0.21, y: 0.86, z: 0 },
         baseRotation: opts.portBaseRotation ?? (isWhite ? 2 : 0),
         initialDeviceId: opts.initialDeviceId,
@@ -289,7 +284,6 @@ export function createDualUsbACharger(opts: {
       {
         id: 'usb-1',
         type: 'usb-a',
-        maxWatts: 12,
         localOffset: { x: -0.27, y: 0.92, z: 0 },
         baseRotation: 0,
         initialDeviceId: opts.initialDeviceIds?.[0],
@@ -297,7 +291,6 @@ export function createDualUsbACharger(opts: {
       {
         id: 'usb-2',
         type: 'usb-a',
-        maxWatts: 12,
         localOffset: { x: 0.27, y: 0.92, z: 0 },
         baseRotation: 2,
         initialDeviceId: opts.initialDeviceIds?.[1],

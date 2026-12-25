@@ -289,7 +289,6 @@ export function localizeWarningReason(reason: string | undefined, lang: Language
   if (reason.includes('机の天板')) return 'Hitting the desk surface!';
   if (reason.includes('電源タップ本体')) return 'Colliding with the power strip body!';
   if (reason.includes('隣のプラグ')) return 'Colliding with a neighboring plug or cable!';
-  if (reason.includes('出力不足')) return 'Insufficient wattage for this device!';
   if (reason.includes('端子形状')) return 'Incompatible port type!';
   if (reason.includes('AC')) return 'Plug into an AC outlet!';
   return STRINGS.en.defaultConflict;

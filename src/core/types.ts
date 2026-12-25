@@ -74,7 +74,6 @@ export interface DeviceDefinition {
   icon: string;
   color: string;
   accentColor: string;
-  requiredWatts: number;
   defaultMode: PortType;
   /** Fixed staging home position on the desk surface when unplugged. */
   homePosition: Vec3;
@@ -85,7 +84,6 @@ export interface SocketDefinition {
   id: string;
   label: string;
   type: PortType;
-  maxWatts: number;
   x: number;
   y: number;
   z: number;
@@ -127,7 +125,6 @@ export interface AdapterPortDefinition {
   /** Unique port ID within this adapter (e.g. 'usb-1', 'usb-2', 'ac-1'). */
   id: string;
   type: PortType;
-  maxWatts: number;
   /** Local offset of the port insertion face relative to the adapter's AC pin anchor (0,0,0). */
   localOffset: Vec3;
   /** Outward surface normal of this port in adapter-local space (defaults to {0, 1, 0}). */
@@ -201,8 +198,7 @@ export type DeviceValidationStatus =
   | 'valid'
   | 'conflict'
   | 'wrong_port'
-  | 'wrong_orientation'
-  | 'underpowered';
+  | 'wrong_orientation';
 
 export interface DeviceEvaluation {
   deviceId: string;

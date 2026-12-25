@@ -33,12 +33,12 @@ export const STAGE_1: StageDefinition = {
     depth: 1.52,
     deskY: DESK_Y,
     sockets: [
-      { id: 'ac-1', label: 'AC 1', type: 'ac', maxWatts: 1500, x: -1.75, y: 0, z: STRIP_Z, baseRotation: 0, supports3Pin: true },
-      { id: 'ac-2', label: 'AC 2', type: 'ac', maxWatts: 1500, x: -0.75, y: 0, z: STRIP_Z, baseRotation: 0, supports3Pin: true },
-      { id: 'ac-3', label: 'AC 3', type: 'ac', maxWatts: 1500, x: 0.25, y: 0, z: STRIP_Z, baseRotation: 0, supports3Pin: true },
-      { id: 'ac-4', label: 'AC 4', type: 'ac', maxWatts: 1500, x: 1.25, y: 0, z: STRIP_Z, baseRotation: 0, supports3Pin: true },
-      { id: 'usb-a-1', label: 'USB-A 1', type: 'usb-a', maxWatts: 12, x: 2.36, y: 0, z: STRIP_Z - 0.3, baseRotation: 0 },
-      { id: 'usb-a-2', label: 'USB-A 2', type: 'usb-a', maxWatts: 12, x: 2.36, y: 0, z: STRIP_Z + 0.3, baseRotation: 0 },
+      { id: 'ac-1', label: 'AC 1', type: 'ac', x: -1.75, y: 0, z: STRIP_Z, baseRotation: 0, supports3Pin: true },
+      { id: 'ac-2', label: 'AC 2', type: 'ac', x: -0.75, y: 0, z: STRIP_Z, baseRotation: 0, supports3Pin: true },
+      { id: 'ac-3', label: 'AC 3', type: 'ac', x: 0.25, y: 0, z: STRIP_Z, baseRotation: 0, supports3Pin: true },
+      { id: 'ac-4', label: 'AC 4', type: 'ac', x: 1.25, y: 0, z: STRIP_Z, baseRotation: 0, supports3Pin: true },
+      { id: 'usb-a-1', label: 'USB-A 1', type: 'usb-a', x: 2.36, y: 0, z: STRIP_Z - 0.3, baseRotation: 0 },
+      { id: 'usb-a-2', label: 'USB-A 2', type: 'usb-a', x: 2.36, y: 0, z: STRIP_Z + 0.3, baseRotation: 0 },
     ],
     obstacles: [
       {
@@ -137,15 +137,14 @@ export const STAGE_2: StageDefinition = {
     deskY: S2_DESK_Y,
     sockets: [
       // Top grounded 3-pin AC outlets (tight 0.86 pitch: dual-usb collides with 3-pin monitor on ANY adjacent pair!)
-      { id: 'ac-top-1', label: 'AC 上1', type: 'ac', maxWatts: 1500, x: -1.24, y: 0, z: S2_STRIP_Z, baseRotation: 0, supports3Pin: true },
-      { id: 'ac-top-2', label: 'AC 上2', type: 'ac', maxWatts: 1500, x: -0.38, y: 0, z: S2_STRIP_Z, baseRotation: 0, supports3Pin: true },
-      { id: 'ac-top-3', label: 'AC 上3', type: 'ac', maxWatts: 1500, x: 0.48, y: 0, z: S2_STRIP_Z, baseRotation: 0, supports3Pin: true },
+      { id: 'ac-top-1', label: 'AC 上1', type: 'ac', x: -1.24, y: 0, z: S2_STRIP_Z, baseRotation: 0, supports3Pin: true },
+      { id: 'ac-top-2', label: 'AC 上2', type: 'ac', x: -0.38, y: 0, z: S2_STRIP_Z, baseRotation: 0, supports3Pin: true },
+      { id: 'ac-top-3', label: 'AC 上3', type: 'ac', x: 0.48, y: 0, z: S2_STRIP_Z, baseRotation: 0, supports3Pin: true },
       // Desk-facing 2-pin side outlets (normal = {0, 0, -1})!
       {
         id: 'ac-side-1',
         label: 'AC 側面1',
         type: 'ac',
-        maxWatts: 1500,
         x: -0.84,
         y: -0.36,
         z: S2_SIDE_Z,
@@ -157,7 +156,6 @@ export const STAGE_2: StageDefinition = {
         id: 'ac-side-2',
         label: 'AC 側面2',
         type: 'ac',
-        maxWatts: 1500,
         x: 0.24,
         y: -0.36,
         z: S2_SIDE_Z,
@@ -166,7 +164,7 @@ export const STAGE_2: StageDefinition = {
         supports3Pin: false,
       },
       // Single top USB-A port
-      { id: 'usb-a-1', label: 'USB-A', type: 'usb-a', maxWatts: 12, x: 1.78, y: 0, z: S2_STRIP_Z, baseRotation: 0 },
+      { id: 'usb-a-1', label: 'USB-A', type: 'usb-a', x: 1.78, y: 0, z: S2_STRIP_Z, baseRotation: 0 },
     ],
     obstacles: [
       {

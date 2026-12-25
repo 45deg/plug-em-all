@@ -454,10 +454,7 @@ function renderUI(snap: GameSnapshot, event?: GameEvent): void {
   powerPillEl.classList.toggle('complete', snap.isCleared);
 
   const devIssues = Object.values(evaluation.devices).filter(
-    (d) =>
-      d.status === 'conflict' ||
-      d.status === 'wrong_orientation' ||
-      d.status === 'underpowered'
+    (d) => d.status === 'conflict' || d.status === 'wrong_orientation'
   );
   const adapterIssues = Object.values(evaluation.adapters).filter(
     (a) => a.status === 'conflict' || a.status === 'wrong_orientation'

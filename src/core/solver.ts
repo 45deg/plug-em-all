@@ -59,7 +59,6 @@ export interface CandidateMeta {
   adapterOrientation: Orientation3D | null;
   boxes: Box3D[];
   hitsObstacle: boolean;
-  underpowered: boolean;
   geometryKey: string;
   assignKey: string;
 }
@@ -107,7 +106,6 @@ export interface StageAnalysisResult {
   >;
   failureBreakdown: {
     obstacleCollision: number;
-    underpowered: number;
     plugToPlugCollision: number;
   };
   solutions: StageSolution[];
@@ -188,7 +186,6 @@ function buildCandidatesForDevice(
         const hitsObstacle = allObstacles.some((obs) =>
           boxes.some((b) => boxesIntersect(b, obs.box))
         );
-        const underpowered = socket.maxWatts < dev.requiredWatts;
 
         aligned.push({
           deviceIndex,
@@ -204,7 +201,6 @@ function buildCandidatesForDevice(
           adapterOrientation: null,
           boxes,
           hitsObstacle,
-          underpowered,
           geometryKey: makeGeometryKey(dev.id, mode, socket.id, null, boxes),
           assignKey: `${dev.id}@${socket.id}`,
         });
@@ -256,7 +252,6 @@ function buildCandidatesForDevice(
               const hitsObstacle =
                 selfCollides ||
                 allObstacles.some((obs) => boxes.some((b) => boxesIntersect(b, obs.box)));
-              const underpowered = port.maxWatts < dev.requiredWatts;
 
               aligned.push({
                 deviceIndex,
@@ -273,7 +268,6 @@ function buildCandidatesForDevice(
                 adapterOrientation: adOri,
                 boxes,
                 hitsObstacle,
-                underpowered,
                 geometryKey: makeGeometryKey(dev.id, mode, socket.id, `${ad.id}:${port.id}`, boxes),
                 assignKey: `${dev.id}(${ad.id}:${port.id})@${socket.id}`,
               });
@@ -299,8 +293,8 @@ export function prepareStageSearchModel(stage: StageDefinition): PreparedStageMo
   }));
 
   const sorted = [...perDeviceRaw].sort((a, b) => {
-    const validA = a.aligned.filter((c) => !c.hitsObstacle && !c.underpowered).length;
-    const validB = b.aligned.filter((c) => !c.hitsObstacle && !c.underpowered).length;
+    const validA = a.aligned.filter((c) => !c.hitsObstacle).length;
+    const validB = b.aligned.filter((c) => !c.hitsObstacle).length;
     return validA - validB;
   });
 
@@ -324,7 +318,6 @@ export function prepareStageSearchModel(stage: StageDefinition): PreparedStageMo
   const totalCandidates = candidates.length;
   const candSocketBit = new Int32Array(totalCandidates);
   const candHitsObstacle = new Uint8Array(totalCandidates);
-  const candUnderpowered = new Uint8Array(totalCandidates);
   const candModeCode = new Uint8Array(totalCandidates);
   const candGeometryKey: string[] = new Array(totalCandidates);
   const candAssignKey: string[] = new Array(totalCandidates);
@@ -333,7 +326,6 @@ export function prepareStageSearchModel(stage: StageDefinition): PreparedStageMo
     const c = candidates[i];
     candSocketBit[i] = c.resourceMask;
     candHitsObstacle[i] = c.hitsObstacle ? 1 : 0;
-    candUnderpowered[i] = c.underpowered ? 1 : 0;
     candModeCode[i] = c.adapterId !== null || c.mode === 'ac' ? 0 : c.mode === 'usb-a' ? 1 : 2;
     candGeometryKey[i] = c.geometryKey;
     candAssignKey[i] = c.assignKey;
@@ -348,10 +340,10 @@ export function prepareStageSearchModel(stage: StageDefinition): PreparedStageMo
       const endB = offB + deviceCounts[dB];
       for (let i = offA; i < endA; i++) {
         const cA = candidates[i];
-        if (cA.hitsObstacle || cA.underpowered) continue;
+        if (cA.hitsObstacle) continue;
         for (let j = offB; j < endB; j++) {
           const cB = candidates[j];
-          if (cB.hitsObstacle || cB.underpowered) continue;
+          if (cB.hitsObstacle) continue;
           if ((cA.resourceMask & cB.resourceMask) !== 0) continue;
           if (boxListsIntersect(cA.boxes, cB.boxes)) {
             conflictMatrix[i * totalCandidates + j] = 1;
@@ -379,7 +371,6 @@ export function prepareStageSearchModel(stage: StageDefinition): PreparedStageMo
       totalCandidates,
       candSocketBit,
       candHitsObstacle,
-      candUnderpowered,
       candModeCode,
       candGeometryKey,
       candAssignKey,
@@ -442,7 +433,6 @@ export function mergeShardResults(
   let totalPinAlignedCombinations = 0;
   let validSolutionCount = 0;
   let obstacleCollision = 0;
-  let underpowered = 0;
   let plugToPlugCollision = 0;
 
   const uniqueGeoAll = new Set<string>();
@@ -460,7 +450,6 @@ export function mergeShardResults(
     totalPinAlignedCombinations += sr.totalPinAlignedCombinations;
     validSolutionCount += sr.validSolutionCount;
     obstacleCollision += sr.obstacleFailureCount;
-    underpowered += sr.underpoweredFailureCount;
     plugToPlugCollision += sr.plugCollisionFailureCount;
 
     for (const k of sr.uniqueGeoKeys) uniqueGeoAll.add(k);
@@ -521,7 +510,6 @@ export function mergeShardResults(
     solutionsByRoute,
     failureBreakdown: {
       obstacleCollision,
-      underpowered,
       plugToPlugCollision,
     },
     solutions,
@@ -545,7 +533,6 @@ interface PlacedAdapterNode {
 interface VirtualPortSlot {
   key: string;
   type: PortType;
-  maxWatts: number;
   supports3Pin: boolean;
   anchor: Vec3;
   expectedBaseOri: Orientation3D;
@@ -572,7 +559,6 @@ function analyzeMultiPortOrChainStage(
   const baseSlots: VirtualPortSlot[] = stage.strip.sockets.map((s) => ({
     key: `strip:${s.id}`,
     type: s.type,
-    maxWatts: s.maxWatts,
     supports3Pin: s.supports3Pin !== false,
     anchor: { x: s.x, y: s.y, z: s.z },
     expectedBaseOri: buildSocketBaseOrientation(s.normal ?? { x: 0, y: 1, z: 0 }, s.baseRotation ?? 0),
@@ -585,7 +571,6 @@ function analyzeMultiPortOrChainStage(
   let totalPinAlignedCombinations = 0;
   let validSolutionCount = 0;
   let obstacleCollision = 0;
-  let underpowered = 0;
   let plugToPlugCollision = 0;
   const uniqueGeoAll = new Set<string>();
   const uniqueAssignAll = new Set<string>();
@@ -610,7 +595,6 @@ function analyzeMultiPortOrChainStage(
       entry: SolutionEntry;
       boxes: Box3D[];
       hitsObstacle: boolean;
-      underpowered: boolean;
       geoKey: string;
       assignKey: string;
       routeBucket: 'ac' | 'usb-a' | 'usb-c';
@@ -621,7 +605,6 @@ function analyzeMultiPortOrChainStage(
         entry: SolutionEntry;
         boxes: Box3D[];
         hitsObstacle: boolean;
-        underpowered: boolean;
         geoKey: string;
         assignKey: string;
         routeBucket: 'ac' | 'usb-a' | 'usb-c';
@@ -643,7 +626,6 @@ function analyzeMultiPortOrChainStage(
             const hitsObs =
               allObstacles.some((obs) => boxes.some((b) => boxesIntersect(b, obs.box))) ||
               boxListsIntersect(boxes, adapterBoxes);
-            const underp = slot.maxWatts < dev.requiredWatts;
             const chainSig =
               slot.adapterChain.length > 0
                 ? slot.adapterChain.map((c) => `${c.adapterId}:${c.portId}`).join('>')
@@ -674,7 +656,6 @@ function analyzeMultiPortOrChainStage(
               },
               boxes,
               hitsObstacle: hitsObs,
-              underpowered: underp,
               geoKey: makeGeometryKey(dev.id, mode, slot.rootSocketId, chainSig, boxes),
               assignKey: `${dev.id}${chainSig ? `(${chainSig})` : ''}@${slot.rootSocketId}`,
               routeBucket,
@@ -751,11 +732,6 @@ function analyzeMultiPortOrChainStage(
           obstacleCollision += 1;
           continue;
         }
-        if (cand.underpowered) {
-          totalPinAlignedCombinations += 1;
-          underpowered += 1;
-          continue;
-        }
         let hitsPlug = false;
         for (const prev of chosen) {
           if (boxListsIntersect(prev.boxes, cand.boxes)) {
@@ -823,7 +799,6 @@ function analyzeMultiPortOrChainStage(
             return {
               key: `adapter:${ad.id}:${p.id}`,
               type: p.type,
-              maxWatts: p.maxWatts,
               supports3Pin: p.supports3Pin !== false,
               anchor: pAnchor,
               expectedBaseOri: pBase,
@@ -887,7 +862,6 @@ function analyzeMultiPortOrChainStage(
     solutionsByRoute,
     failureBreakdown: {
       obstacleCollision,
-      underpowered,
       plugToPlugCollision,
     },
     solutions,
@@ -930,7 +904,6 @@ export function formatStageAnalysis(res: StageAnalysisResult): string {
     ` ------------------------------------------------------------`,
     ` [NG内訳（ピン向き一致ベース）]`,
     `   - 障害物・机・タップ干渉   : ${res.failureBreakdown.obstacleCollision.toLocaleString()} 通り`,
-    `   - 出力不足（W数不足）      : ${res.failureBreakdown.underpowered.toLocaleString()} 通り`,
     `   - プラグ・ケーブル3D干渉   : ${res.failureBreakdown.plugToPlugCollision.toLocaleString()} 通り`,
     ` ------------------------------------------------------------`,
     ` [ルート別内訳]`,

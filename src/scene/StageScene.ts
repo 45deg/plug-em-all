@@ -730,7 +730,7 @@ export class StageScene {
         let isBad = false;
         if (dragging.kind === 'device') {
           const preview = this.game.previewDeviceOnSocket(dragging.id, socketId);
-          isBad = preview.wouldCollide || preview.wrongOrientation || preview.underpowered;
+          isBad = preview.wouldCollide || preview.wrongOrientation;
         } else {
           const preview = this.game.previewAdapterOnSocket(dragging.id, socketId);
           isBad = preview.wouldCollide || preview.wrongOrientation;
@@ -770,7 +770,7 @@ export class StageScene {
           let isBad = false;
           if (dragging.kind === 'device') {
             const preview = this.game.previewDeviceOnAdapter(dragging.id, adapterId, port.id);
-            isBad = preview.wouldCollide || preview.wrongOrientation || preview.underpowered;
+            isBad = preview.wouldCollide || preview.wrongOrientation;
           } else {
             const preview = this.game.previewAdapterOnAdapter(dragging.id, adapterId, port.id);
             isBad = preview.wouldCollide || preview.wrongOrientation;
@@ -929,7 +929,7 @@ export class StageScene {
           THREE.MathUtils.lerp(hitPos.z, sock.z, 0.58)
         );
         const preview = this.game.previewDeviceOnSocket(id, socketId, alignedOri);
-        const isBad = preview.wouldCollide || preview.wrongOrientation || preview.underpowered;
+        const isBad = preview.wouldCollide || preview.wrongOrientation;
         const offset = preview.wrongOrientation ? 0.28 : 0.01;
         this.showGhost(
           `dev:${id}:${placement.mode}`,
@@ -946,7 +946,7 @@ export class StageScene {
         const alignedOri = alignOrientationToNormal(placement.orientation, portNormal);
         const alignedQuat = orientationToQuaternion(alignedOri);
         const preview = this.game.previewDeviceOnAdapter(id, adapterId, portId);
-        const isBad = preview.wouldCollide || preview.wrongOrientation || preview.underpowered;
+        const isBad = preview.wouldCollide || preview.wrongOrientation;
         const ghostQuat = portPose.isSidewaysOnDesk
           ? RESTING_SIDEWAYS_QUAT.clone().multiply(alignedQuat)
           : alignedQuat.clone();
@@ -1416,8 +1416,7 @@ export class StageScene {
         const isConflict =
           !isDragged &&
           (evalItem?.status === 'conflict' ||
-            evalItem?.status === 'wrong_orientation' ||
-            evalItem?.status === 'underpowered');
+            evalItem?.status === 'wrong_orientation');
 
         const isDemoHi =
           this.demoHighlight?.kind === 'device' && this.demoHighlight.id === deviceId;

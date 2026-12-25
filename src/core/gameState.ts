@@ -620,18 +620,17 @@ export class GameStateManager {
     canSnap: boolean;
     wouldCollide: boolean;
     wrongOrientation: boolean;
-    underpowered: boolean;
   } {
     const dev = this.getDevice(deviceId);
     const socket = this.getSocket(socketId);
     const current = this.placements[deviceId];
     if (!dev || !socket || !current || socket.type !== current.mode) {
-      return { canSnap: false, wouldCollide: false, wrongOrientation: false, underpowered: false };
+      return { canSnap: false, wouldCollide: false, wrongOrientation: false };
     }
 
     const occ = this.getSocketOccupant(socketId);
     if (occ && !(occ.kind === 'device' && occ.id === deviceId)) {
-      return { canSnap: false, wouldCollide: false, wrongOrientation: false, underpowered: false };
+      return { canSnap: false, wouldCollide: false, wrongOrientation: false };
     }
 
     const variant = getActiveVariant(dev, current.mode);
@@ -661,7 +660,6 @@ export class GameStateManager {
       canSnap: true,
       wouldCollide,
       wrongOrientation,
-      underpowered: socket.maxWatts < dev.requiredWatts,
     };
   }
 
@@ -673,21 +671,20 @@ export class GameStateManager {
     canSnap: boolean;
     wouldCollide: boolean;
     wrongOrientation: boolean;
-    underpowered: boolean;
   } {
     const dev = this.getDevice(deviceId);
     const port = this.getAdapterPort(adapterId, portId);
     const placement = this.placements[deviceId];
     const adState = this.adapters[adapterId];
     if (!dev || !port || !placement || !adState) {
-      return { canSnap: false, wouldCollide: false, wrongOrientation: false, underpowered: false };
+      return { canSnap: false, wouldCollide: false, wrongOrientation: false };
     }
     if (port.type !== placement.mode) {
-      return { canSnap: false, wouldCollide: false, wrongOrientation: false, underpowered: false };
+      return { canSnap: false, wouldCollide: false, wrongOrientation: false };
     }
     const occ = this.getAdapterPortOccupant(adapterId, port.id);
     if (occ && !(occ.kind === 'device' && occ.id === deviceId)) {
-      return { canSnap: false, wouldCollide: false, wrongOrientation: false, underpowered: false };
+      return { canSnap: false, wouldCollide: false, wrongOrientation: false };
     }
 
     const variant = getActiveVariant(dev, placement.mode);
@@ -721,7 +718,6 @@ export class GameStateManager {
       canSnap: true,
       wouldCollide,
       wrongOrientation,
-      underpowered: port.maxWatts < dev.requiredWatts,
     };
   }
 
@@ -1306,13 +1302,6 @@ export class GameStateManager {
               '穴'
             ),
           };
-        } else if (sock.maxWatts < dev.requiredWatts) {
-          devicesEval[dev.id] = {
-            deviceId: dev.id,
-            status: 'underpowered',
-            collidingWith: [],
-            reason: `出力不足 (${sock.maxWatts}W / 必要 ${dev.requiredWatts}W)`,
-          };
         } else {
           devicesEval[dev.id] = { deviceId: dev.id, status: 'valid', collidingWith: [] };
         }
@@ -1350,16 +1339,7 @@ export class GameStateManager {
         const boxes = getPlugWorldBoxes(variant, worldPose.anchor, worldPose.orientation);
         boxesByEntity.set(`device:${dev.id}`, { kind: 'device', id: dev.id, boxes });
 
-        if (port.maxWatts < dev.requiredWatts) {
-          devicesEval[dev.id] = {
-            deviceId: dev.id,
-            status: 'underpowered',
-            collidingWith: [],
-            reason: `出力不足 (${port.maxWatts}W / 必要 ${dev.requiredWatts}W)`,
-          };
-        } else {
-          devicesEval[dev.id] = { deviceId: dev.id, status: 'valid', collidingWith: [] };
-        }
+        devicesEval[dev.id] = { deviceId: dev.id, status: 'valid', collidingWith: [] };
       } else {
         devicesEval[dev.id] = { deviceId: dev.id, status: 'unplugged', collidingWith: [] };
       }
@@ -1457,8 +1437,7 @@ export class GameStateManager {
       if (ev.status === 'valid') poweredCount += 1;
       if (
         ev.status === 'conflict' ||
-        ev.status === 'wrong_orientation' ||
-        ev.status === 'underpowered'
+        ev.status === 'wrong_orientation'
       ) {
         conflictCount += 1;
       }

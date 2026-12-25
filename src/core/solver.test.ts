@@ -27,7 +27,6 @@ describe('Stage solution verifier (with reusable AC-to-USB adapters & parallel s
     const accounted =
       analysis.validSolutionCount +
       analysis.failureBreakdown.obstacleCollision +
-      analysis.failureBreakdown.underpowered +
       analysis.failureBreakdown.plugToPlugCollision;
     expect(accounted).toBe(analysis.totalPinAlignedCombinations);
 
@@ -109,7 +108,6 @@ describe('Stage solution verifier (with reusable AC-to-USB adapters & parallel s
             id: 'ac-1',
             label: 'AC 1',
             type: 'ac' as const,
-            maxWatts: 1500,
             x: 0,
             y: 0,
             z: 0,
@@ -132,8 +130,7 @@ describe('Stage solution verifier (with reusable AC-to-USB adapters & parallel s
             {
               id: 'ac-out',
               type: 'ac' as const,
-              maxWatts: 1500,
-              localOffset: { x: 0, y: 0.5, z: 0 },
+                localOffset: { x: 0, y: 0.5, z: 0 },
               supports3Pin: true,
             },
           ],
@@ -147,8 +144,8 @@ describe('Stage solution verifier (with reusable AC-to-USB adapters & parallel s
           homePosition: { x: 1, y: -0.72, z: -1.5 },
           boxes: [{ cx: 0, cy: 0.35, cz: 0, w: 0.9, h: 0.7, d: 0.6, part: 'body' as const }],
           ports: [
-            { id: 'u1', type: 'usb-a' as const, maxWatts: 12, localOffset: { x: -0.25, y: 0.7, z: 0 }, baseRotation: 0 as const },
-            { id: 'u2', type: 'usb-a' as const, maxWatts: 12, localOffset: { x: 0.25, y: 0.7, z: 0 }, baseRotation: 0 as const },
+            { id: 'u1', type: 'usb-a' as const, localOffset: { x: -0.25, y: 0.7, z: 0 }, baseRotation: 0 as const },
+            { id: 'u2', type: 'usb-a' as const, localOffset: { x: 0.25, y: 0.7, z: 0 }, baseRotation: 0 as const },
           ],
         },
       ],

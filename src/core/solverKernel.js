@@ -41,7 +41,7 @@ export function countMultiplicityDP(perDeviceSocketCounts, startIdx, initialMask
  * can dynamically load-balance work across all CPU cores.
  */
 export function buildSearchShards(model, targetShardCount) {
-  const { numDevices, deviceOffsets, deviceCounts, candSocketBit, candHitsObstacle, candUnderpowered, conflictMatrix, totalCandidates } =
+  const { numDevices, deviceOffsets, deviceCounts, candSocketBit, candHitsObstacle, conflictMatrix, totalCandidates } =
     model;
 
   if (numDevices === 0) return [{ chosenIds: [], usedMask: 0 }];
@@ -67,8 +67,8 @@ export function buildSearchShards(model, targetShardCount) {
   for (let a = 0; a < depth1.length; a++) {
     const p = depth1[a];
     const id0 = p.chosenIds[0];
-    // If device 0 itself fails obstacle/wattage, keep as 1 fast-pruned shard
-    if (candHitsObstacle[id0] || candUnderpowered[id0]) {
+    // If device 0 itself fails obstacle, keep as 1 fast-pruned shard
+    if (candHitsObstacle[id0]) {
       depth2.push(p);
       continue;
     }
@@ -102,7 +102,6 @@ export function solveShardKernel(model, shard, options = {}) {
     deviceCounts,
     candSocketBit,
     candHitsObstacle,
-    candUnderpowered,
     candModeCode,
     candGeometryKey,
     candAssignKey,
@@ -114,7 +113,6 @@ export function solveShardKernel(model, shard, options = {}) {
   let totalPinAlignedCombinations = 0;
   let validSolutionCount = 0;
   let obstacleFailureCount = 0;
-  let underpoweredFailureCount = 0;
   let plugCollisionFailureCount = 0;
 
   const uniqueGeometrySet = collectUniqueSets ? new Set() : null;
@@ -147,21 +145,20 @@ export function solveShardKernel(model, shard, options = {}) {
 
   const chosen = new Int32Array(numDevices);
 
-  // Validate shard prefix first (exact accounting for obstacle / underpowered / pairwise collision)
+  // Validate shard prefix first (exact accounting for obstacle / pairwise collision)
   const prefixLen = shard.chosenIds.length;
   for (let i = 0; i < prefixLen; i++) {
     const cid = shard.chosenIds[i];
     chosen[i] = cid;
 
-    if (candHitsObstacle[cid] || candUnderpowered[cid]) {
+    if (candHitsObstacle[cid]) {
       // Only count completions from i+1 using mask up through i!
       let prefixMask = 0;
       for (let k = 0; k <= i; k++) prefixMask |= candSocketBit[chosen[k]];
       // If prefix already extended past i, we only want to count THIS shard's completions (from prefixLen)
       const sub = countRemaining(prefixLen, shard.usedMask);
       totalPinAlignedCombinations += sub;
-      if (candHitsObstacle[cid]) obstacleFailureCount += sub;
-      else underpoweredFailureCount += sub;
+      obstacleFailureCount += sub;
       return finalize();
     }
 
@@ -245,11 +242,10 @@ export function solveShardKernel(model, shard, options = {}) {
       if ((usedMask & bit) !== 0) continue;
       const nextMask = usedMask | bit;
 
-      if (candHitsObstacle[cid] || candUnderpowered[cid]) {
+      if (candHitsObstacle[cid]) {
         const sub = countRemaining(idx + 1, nextMask);
         totalPinAlignedCombinations += sub;
-        if (candHitsObstacle[cid]) obstacleFailureCount += sub;
-        else underpoweredFailureCount += sub;
+        obstacleFailureCount += sub;
         continue;
       }
 
@@ -292,7 +288,6 @@ export function solveShardKernel(model, shard, options = {}) {
       totalPinAlignedCombinations,
       validSolutionCount,
       obstacleFailureCount,
-      underpoweredFailureCount,
       plugCollisionFailureCount,
       uniqueGeoKeys: collectUniqueSets ? Array.from(uniqueGeometrySet) : [],
       uniqueAssignKeys: collectUniqueSets ? Array.from(uniqueAssignmentSet) : [],
