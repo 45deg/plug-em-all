@@ -1,6 +1,7 @@
 import {
   create2Pto3PAdapter,
   createCompactCubeUsbACharger,
+  createCorner3WayTap,
   createDualUsbACharger,
   createGrounded3PinPlug,
   createLargeWallWart,
@@ -491,4 +492,109 @@ export const STAGE_4: StageDefinition = {
   ],
 };
 
-export const STAGES: StageDefinition[] = [STAGE_1, STAGE_2, STAGE_3, STAGE_4];
+const S5_DESK_Y = -0.74;
+const S5_STRIP_Z = 0.0;
+const S5_PITCH = 1.1;
+const S5_CHARGERS_Z = 2.25;
+const S5_DEVICES_Z = -2.45;
+
+export const STAGE_5: StageDefinition = {
+  id: 'stage-5',
+  number: 5,
+  title: 'STAGE 5: タコ足・トリプルタップ',
+  titleEn: 'STAGE 5: Triple Tap Daisy-Chain',
+  subtitle: 'AC3口のミニタップ。トリプルタップと2口充電器で立体的にタコ足配線！',
+  hint: 'トリプルタップにプラグや充電器を多段接続して、全部の機器を挿そう',
+  parMoves: 8,
+  rankThresholds: { S: 16000, A: 26000, B: 42000 },
+  strip: {
+    centerX: 0,
+    centerZ: S5_STRIP_Z,
+    width: S5_PITCH * 2 + 2.0,
+    height: 0.74,
+    depth: 1.48,
+    bodyColor: '#e7e5e4',
+    seamColor: '#a8a29e',
+    plateColor: '#fafaf9',
+    cordColor: '#44403c',
+    deskY: S5_DESK_Y,
+    sockets: [
+      { id: 'ac-1', label: 'AC 1', type: 'ac', x: -S5_PITCH, y: 0, z: S5_STRIP_Z, baseRotation: 0, supports3Pin: false },
+      { id: 'ac-2', label: 'AC 2', type: 'ac', x: 0, y: 0, z: S5_STRIP_Z, baseRotation: 0, supports3Pin: false },
+      { id: 'ac-3', label: 'AC 3', type: 'ac', x: S5_PITCH, y: 0, z: S5_STRIP_Z, baseRotation: 0, supports3Pin: true },
+    ],
+    obstacles: [
+      {
+        id: 'power-switch',
+        label: '主電源スイッチ',
+        box: {
+          minX: -(S5_PITCH + 0.85),
+          maxX: -(S5_PITCH + 0.42),
+          minY: 0,
+          maxY: 0.28,
+          minZ: S5_STRIP_Z - 0.34,
+          maxZ: S5_STRIP_Z + 0.34,
+        },
+      },
+    ],
+  },
+  adapters: [
+    createCorner3WayTap({
+      id: 'triple-tap',
+      homePosition: { x: -0.95, y: S5_DESK_Y, z: S5_CHARGERS_Z },
+      variant: 'white',
+    }),
+    createDualUsbACharger({
+      id: 'dual-usb',
+      homePosition: { x: 0.95, y: S5_DESK_Y, z: S5_CHARGERS_Z },
+      variant: 'black',
+    }),
+  ],
+  devices: [
+    createLargeWallWart({
+      id: 'laptop',
+      name: '大型ACアダプター',
+      shortName: '大型AC',
+      homePosition: { x: -2.25, y: S5_DESK_Y, z: S5_DEVICES_Z },
+      width: 1.2,
+    }),
+    createGrounded3PinPlug({
+      id: 'monitor',
+      name: 'モニター電源',
+      shortName: '3P',
+      homePosition: { x: -0.95, y: S5_DESK_Y, z: S5_DEVICES_Z },
+    }),
+    createPlain2PinPlug({
+      id: 'lamp-w',
+      name: '白2ピンプラグ',
+      shortName: '白2P',
+      homePosition: { x: 0.05, y: S5_DESK_Y, z: S5_DEVICES_Z },
+      color: '#f4f4f5',
+    }),
+    createPlain2PinPlug({
+      id: 'lamp-b',
+      name: '黒2ピンプラグ',
+      shortName: '黒2P',
+      homePosition: { x: 0.82, y: S5_DESK_Y, z: S5_DEVICES_Z },
+      color: '#27272a',
+    }),
+    createUsbACable({
+      id: 'usb-1',
+      name: '白USBケーブル',
+      shortName: '白USB',
+      homePosition: { x: 1.6, y: S5_DESK_Y, z: S5_DEVICES_Z },
+      variant: 'white',
+      initialRotation: 0,
+    }),
+    createUsbACable({
+      id: 'usb-2',
+      name: '黒USBケーブル',
+      shortName: '黒USB',
+      homePosition: { x: 2.32, y: S5_DESK_Y, z: S5_DEVICES_Z },
+      variant: 'black',
+      initialRotation: 2,
+    }),
+  ],
+};
+
+export const STAGES: StageDefinition[] = [STAGE_1, STAGE_2, STAGE_3, STAGE_4, STAGE_5];

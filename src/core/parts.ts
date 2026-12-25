@@ -408,3 +408,49 @@ export function create2Pto3PAdapter(opts: {
     ],
   };
 }
+
+/** Classic compact 3-way AC triple tap (top + front + back 2-pin outlets for 3D daisy-chaining!). */
+export function createCorner3WayTap(opts: {
+  id: string;
+  homePosition: Vec3;
+  variant?: 'white' | 'black';
+  initialRotation?: RotationStep;
+}): AdapterDefinition {
+  const isWhite = (opts.variant ?? 'white') === 'white';
+  return {
+    id: opts.id,
+    name: '3個口トリプルタップ',
+    color: isWhite ? '#f8fafc' : '#272a30',
+    accentColor: isWhite ? '#cbd5e1' : '#3f444e',
+    pinType: 'ac-2pin',
+    initialRotation: opts.initialRotation ?? 0,
+    homePosition: opts.homePosition,
+    boxes: [{ cx: 0, cy: 0.36, cz: 0, w: 0.78, h: 0.72, d: 0.78, part: 'body' }],
+    ports: [
+      {
+        id: 'ac-top',
+        type: 'ac',
+        localOffset: { x: 0, y: 0.72, z: 0 },
+        normal: { x: 0, y: 1, z: 0 },
+        baseRotation: 0,
+        supports3Pin: false,
+      },
+      {
+        id: 'ac-front',
+        type: 'ac',
+        localOffset: { x: 0, y: 0.36, z: 0.39 },
+        normal: { x: 0, y: 0, z: 1 },
+        baseRotation: 0,
+        supports3Pin: false,
+      },
+      {
+        id: 'ac-back',
+        type: 'ac',
+        localOffset: { x: 0, y: 0.36, z: -0.39 },
+        normal: { x: 0, y: 0, z: -1 },
+        baseRotation: 0,
+        supports3Pin: false,
+      },
+    ],
+  };
+}
