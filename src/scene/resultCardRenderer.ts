@@ -151,7 +151,7 @@ export async function renderResultCardDataUrl(opts: ResultCardOptions): Promise<
   ctx.fillStyle = '#64748b';
   ctx.font = `800 18px ${font}`;
   ctx.textBaseline = 'top';
-  ctx.fillText(opts.lang === 'ja' ? "PLUG 'EM ALL — 全部挿したい！" : "PLUG 'EM ALL", leftX, cardY + 42);
+  ctx.fillText(opts.lang === 'ja' ? "PLUG 'EM ALL! — 全部挿したい！" : "PLUG 'EM ALL!", leftX, cardY + 42);
 
   // Stage Clear Heading
   ctx.fillStyle = '#0f172a';

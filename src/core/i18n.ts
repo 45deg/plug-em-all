@@ -107,7 +107,7 @@ export interface UIStrings {
 
 const STRINGS: Record<Language, UIStrings> = {
   ja: {
-    pageTitle: "Plug 'Em All — 全部挿したい！",
+    pageTitle: "Plug 'Em All! — 全部挿したい！",
     titleKicker: '3D POWER STRIP PUZZLE',
     titleSubtitle: '全部挿したい！',
     playButton: '▶ スタート',
@@ -185,7 +185,7 @@ const STRINGS: Record<Language, UIStrings> = {
     defaultConflict: '物理的に干渉しています',
   },
   en: {
-    pageTitle: "Plug 'Em All — 3D Power Strip Puzzle",
+    pageTitle: "Plug 'Em All! — 3D Power Strip Puzzle",
     titleKicker: '3D POWER STRIP PUZZLE',
     titleSubtitle: '',
     playButton: '▶ PLAY',
@@ -312,10 +312,10 @@ export function buildShareMessage(payload: SharePayload): string {
   const title = getStageDisplayTitle(payload.stage, payload.lang);
   if (payload.lang === 'en') {
     const bestTag = payload.isNewBest ? ' 🏆NEW BEST!' : '';
-    return `Plug 'Em All ⚡ ${title} cleared!\nRank ${payload.rank} | ⏱ ${timeStr}${bestTag} (${payload.moveCount} moves)\n#PlugEmAll`;
+    return `Plug 'Em All! ⚡ ${title} cleared!\nRank ${payload.rank} | ⏱ ${timeStr}${bestTag} (${payload.moveCount} moves)\n#PlugEmAll`;
   }
   const bestTag = payload.isNewBest ? ' 🏆自己ベスト!' : '';
-  return `Plug 'Em All「全部挿したい！」⚡ ${title} クリア！\nランク${payload.rank}｜⏱ ${timeStr}${bestTag}（${payload.moveCount}手）\n#PlugEmAll #全部挿したい`;
+  return `Plug 'Em All!「全部挿したい！」⚡ ${title} クリア！\nランク${payload.rank}｜⏱ ${timeStr}${bestTag}（${payload.moveCount}手）\n#PlugEmAll #全部挿したい`;
 }
 
 /** Build full clipboard share text including the clickable game URL. */
