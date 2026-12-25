@@ -620,4 +620,126 @@ export const STAGE_5: StageDefinition = {
   ],
 };
 
-export const STAGES: StageDefinition[] = [STAGE_1, STAGE_2, STAGE_3, STAGE_4, STAGE_5];
+const S6_DESK_Y = -0.74;
+const S6_STRIP_Z = 0.0;
+const S6_PITCH = 1.05;
+const S6_CHARGERS_Z = 2.3;
+const S6_DEVICES_Z = -2.55;
+
+export const STAGE_6: StageDefinition = {
+  id: 'stage-6',
+  number: 6,
+  title: 'STAGE 6: どうしてこうなった',
+  titleEn: "STAGE 6: Wait, That's Illegal",
+  subtitle: 'ACたった2口！全アダプター総動員で7台すべてを挿しきれ！',
+  hint: '2口にトリプルタップ×2＋3P変換＋2口充電器を全部組み合わせよう！',
+  parMoves: 12,
+  rankThresholds: { S: 38_000, A: 58_000, B: 80_000 },
+  strip: {
+    centerX: 0,
+    centerZ: S6_STRIP_Z,
+    width: S6_PITCH + 2.3,
+    height: 0.74,
+    depth: 1.48,
+    bodyColor: '#3f3f46',
+    seamColor: '#18181b',
+    plateColor: '#f4f4f5',
+    cordColor: '#18181b',
+    surfaceTheme: 'warehouse',
+    deskY: S6_DESK_Y,
+    sockets: [
+      { id: 'ac-1', label: 'AC 1', type: 'ac', x: -S6_PITCH / 2, y: 0, z: S6_STRIP_Z, baseRotation: 0, supports3Pin: false },
+      { id: 'ac-2', label: 'AC 2', type: 'ac', x: S6_PITCH / 2, y: 0, z: S6_STRIP_Z, baseRotation: 0, supports3Pin: false },
+    ],
+    obstacles: [
+      {
+        id: 'power-switch',
+        label: '主電源スイッチ',
+        box: {
+          minX: -(S6_PITCH / 2 + 0.96),
+          maxX: -(S6_PITCH / 2 + 0.48),
+          minY: 0,
+          maxY: 0.28,
+          minZ: S6_STRIP_Z - 0.34,
+          maxZ: S6_STRIP_Z + 0.34,
+        },
+      },
+    ],
+  },
+  adapters: [
+    createCorner3WayTap({
+      id: 'triple-tap-w',
+      homePosition: { x: -1.65, y: S6_DESK_Y, z: S6_CHARGERS_Z },
+      variant: 'white',
+    }),
+    createCorner3WayTap({
+      id: 'triple-tap-b',
+      homePosition: { x: -0.5, y: S6_DESK_Y, z: S6_CHARGERS_Z },
+      variant: 'black',
+    }),
+    create2Pto3PAdapter({
+      id: 'conv-3p',
+      homePosition: { x: 0.6, y: S6_DESK_Y, z: S6_CHARGERS_Z },
+      variant: 'black',
+    }),
+    createDualUsbACharger({
+      id: 'dual-usb',
+      homePosition: { x: 1.75, y: S6_DESK_Y, z: S6_CHARGERS_Z },
+      variant: 'white',
+    }),
+  ],
+  devices: [
+    createLargeWallWart({
+      id: 'laptop-1',
+      name: '大型ACアダプター1',
+      shortName: '大型1',
+      homePosition: { x: -2.6, y: S6_DESK_Y, z: S6_DEVICES_Z },
+      width: 1.32,
+    }),
+    createLargeWallWart({
+      id: 'laptop-2',
+      name: '大型ACアダプター2',
+      shortName: '大型2',
+      homePosition: { x: -1.15, y: S6_DESK_Y, z: S6_DEVICES_Z },
+      width: 1.2,
+    }),
+    createGrounded3PinPlug({
+      id: 'monitor',
+      name: 'モニター電源',
+      shortName: '3P',
+      homePosition: { x: 0.0, y: S6_DESK_Y, z: S6_DEVICES_Z },
+    }),
+    createPlain2PinPlug({
+      id: 'lamp-w',
+      name: '白2ピンプラグ',
+      shortName: '白2P',
+      homePosition: { x: 0.85, y: S6_DESK_Y, z: S6_DEVICES_Z },
+      color: '#f4f4f5',
+    }),
+    createPlain2PinPlug({
+      id: 'lamp-b',
+      name: '黒2ピンプラグ',
+      shortName: '黒2P',
+      homePosition: { x: 1.6, y: S6_DESK_Y, z: S6_DEVICES_Z },
+      color: '#27272a',
+    }),
+    createUsbACable({
+      id: 'usb-1',
+      name: '白USBケーブル',
+      shortName: '白USB',
+      homePosition: { x: 2.35, y: S6_DESK_Y, z: S6_DEVICES_Z },
+      variant: 'white',
+      initialRotation: 0,
+    }),
+    createUsbACable({
+      id: 'usb-2',
+      name: '黒USBケーブル',
+      shortName: '黒USB',
+      homePosition: { x: 3.05, y: S6_DESK_Y, z: S6_DEVICES_Z },
+      variant: 'black',
+      initialRotation: 2,
+    }),
+  ],
+};
+
+export const STAGES: StageDefinition[] = [STAGE_1, STAGE_2, STAGE_3, STAGE_4, STAGE_5, STAGE_6];
