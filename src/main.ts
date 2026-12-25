@@ -56,7 +56,6 @@ const titleKickerEl = document.getElementById('title-kicker')!;
 const titleJpSubtitleEl = document.getElementById('title-jp-subtitle')!;
 const titleProgressPillEl = document.getElementById('title-progress-pill')!;
 const titleStageListEl = document.getElementById('title-stage-list')!;
-const titleHintEl = document.getElementById('title-hint')!;
 const btnTitlePlay = document.getElementById('btn-title-play') as HTMLButtonElement;
 const btnTitleTutorial = document.getElementById('btn-title-tutorial') as HTMLButtonElement;
 const btnTitleStats = document.getElementById('btn-title-stats') as HTMLButtonElement;
@@ -234,7 +233,7 @@ function applyLanguageUI(): void {
   btnTitlePlay.textContent = t.playButton;
   btnTitleTutorial.textContent = t.tutorialButton;
   btnTitleStats.textContent = lang === 'ja' ? '📊 スタッツ' : '📊 Stats';
-  titleHintEl.textContent = t.titleHint;
+
 
   movesPillEl.title = t.hudMovesTooltip;
   btnReset.title = t.resetTooltip;
