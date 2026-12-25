@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { getClearShowcasePreset, getIntroCameraPreset } from './cameraPresets';
-import { getAdapterPortWorldNormal, getSeatedAnchorOffset } from '../core/collision';
+import { getActiveVariant, getAdapterPortWorldNormal, getRestingGroundOffset, getSeatedAnchorOffset } from '../core/collision';
 import type { GameSnapshot, GameStateManager } from '../core/gameState';
 import {
   alignOrientationToNormal,
@@ -718,9 +718,10 @@ export class StageScene {
           visual.prongsGroup.visible = isMisaligned;
         }
       } else {
+        const groundOff = getRestingGroundOffset(ad.boxes, adState.orientation);
         pos.set(
           ad.homePosition.x,
-          ad.homePosition.y + 0.004 + visual.restingHalfDepth,
+          ad.homePosition.y + 0.004 + groundOff,
           ad.homePosition.z
         );
         quat.copy(RESTING_SIDEWAYS_QUAT).multiply(oriQuat);
@@ -829,9 +830,11 @@ export class StageScene {
         );
         const offX = sharesPadWithAdapter ? 0.44 : 0;
         const offZ = sharesPadWithAdapter ? 0.18 : 0;
+        const devVariant = getActiveVariant(dev, placement.mode);
+        const groundOff = getRestingGroundOffset(devVariant.boxes, placement.orientation);
         pos.set(
           dev.homePosition.x + offX,
-          dev.homePosition.y + 0.004 + visual.restingHalfDepth,
+          dev.homePosition.y + 0.004 + groundOff,
           dev.homePosition.z + offZ
         );
         quat.copy(RESTING_SIDEWAYS_QUAT).multiply(oriQuat);

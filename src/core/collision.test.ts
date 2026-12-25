@@ -4,11 +4,12 @@ import {
   boxListsIntersect,
   COLLISION_EPSILON,
   getAdapterPortSeatedAnchor,
+  getRestingGroundOffset,
   getSeatedAnchorOffset,
   getSocketSeatedAnchor,
   getStripEnvironmentObstacles,
 } from './collision';
-import { buildSocketBaseOrientation, ORIENTATION_IDENTITY } from './orientation';
+import { buildSocketBaseOrientation, ORIENTATION_IDENTITY, orientationFromYStep } from './orientation';
 import type { AdapterPortDefinition, SocketDefinition } from './types';
 
 describe('collision helpers & grounded 3-pin blade slot offsets', () => {
@@ -118,5 +119,20 @@ describe('collision helpers & grounded 3-pin blade slot offsets', () => {
     expect(obstacles.map((o) => o.id)).toEqual(['__strip-body__', '__desk-surface__']);
     expect(obstacles[0].box.maxY).toBe(0);
     expect(obstacles[1].box.maxY).toBe(-0.8);
+  });
+
+  it('computes exact resting ground offset for symmetric, asymmetric, and rotated parts', () => {
+    const asym = [{ cx: 0, cy: 0.46, cz: 0.14, w: 1.16, h: 0.92, d: 0.86, part: 'body' as const }];
+    // At 0°: minZ = 0.14 - 0.43 = -0.29 -> offset = +0.29 (flush on desk!)
+    expect(getRestingGroundOffset(asym, ORIENTATION_IDENTITY)).toBeCloseTo(0.29, 6);
+    // At 180°: minZ flips to -0.14 - 0.43 = -0.57 -> offset = +0.57 (never sinks into desk!)
+    expect(getRestingGroundOffset(asym, orientationFromYStep(2))).toBeCloseTo(0.57, 6);
+
+    // Extension cord: head far out at +Z should NOT make the resting cord float high above the desk
+    const extBoxes = [
+      { cx: 0, cy: 0.3, cz: 0, w: 0.44, h: 0.6, d: 0.4, part: 'body' as const },
+      { cx: 0, cy: 1.06, cz: 1.12, w: 0.44, h: 0.4, d: 0.6, part: 'body' as const },
+    ];
+    expect(getRestingGroundOffset(extBoxes, ORIENTATION_IDENTITY)).toBeCloseTo(0.2, 6);
   });
 });

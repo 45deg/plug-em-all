@@ -270,6 +270,22 @@ export function getAdapterPortSeatedAnchor(
   return { x: baseAnchor.x + off.x, y: baseAnchor.y + off.y, z: baseAnchor.z + off.z };
 }
 
+/**
+ * Return the vertical offset needed so a sideways-resting part's lowest body face sits flush on the desk.
+ * StageScene's RESTING_SIDEWAYS_QUAT applies rotateX(-90°), mapping (x, y, z) -> (x, z, -y), so world minY = minZ.
+ */
+export function getRestingGroundOffset(boxes: LocalBox[], orientation: Orientation3D): number {
+  const bodyBoxes = boxes.filter((b) => b.part === 'body');
+  const source = bodyBoxes.length > 0 ? bodyBoxes : boxes;
+  if (source.length === 0) return 0;
+  let minZ = Infinity;
+  for (const box of source) {
+    const wb = localBoxToWorldBox3D(box, { x: 0, y: 0, z: 0 }, orientation);
+    if (wb.minZ < minZ) minZ = wb.minZ;
+  }
+  return -minZ;
+}
+
 /** Compute world-space collidable boxes for a device directly plugged into a strip socket. */
 export function getPlacedDeviceBoxes(
   device: DeviceDefinition,
